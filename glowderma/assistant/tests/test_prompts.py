@@ -40,7 +40,7 @@ def test_app_rules_stay_without_guidance() -> None:
 )  # fmt: skip
 def test_mandatory_rules_are_in_the_code_constant(rule: str) -> None:
     assert rule in prompts.APP_RULES
-    assert prompts.RULES_VERSION == "2026-11-19.1"
+    assert prompts.RULES_VERSION == "2026-11-29.1"
 
 
 def test_rule_4_no_longer_invites_leaving_keys_out() -> None:
@@ -108,8 +108,21 @@ def test_task_lists_keys_limits_languages_and_goal() -> None:
         goal=enums.AssistantImproveGoal.SHORTER,
         image_count=1,
     )
-    assert "- texts.ru.description — description — Russian — 2000" in prompt
-    assert "- images.7.alt.uz — alt text of image 7 — Uzbek (Latin script) — 160" in prompt
+    # Keys are grouped under the language their value is written in, each with what the field is.
+    russian = prompt.index("### Write these in Russian")
+    uzbek = prompt.index("### Write these in Uzbek (Latin script)")
+    described = prompt.index("- texts.ru.description — description (the full text")
+    assert uzbek < prompt.index("- images.7.alt.uz — alt text of image 7 — 160") < russian < described
+    assert "according to the data, for whom) — 2000" in prompt
+    assert "wrong language" not in prompt  # only a second request for those keys says so
+    again = prompts.user_prompt(
+        mode=enums.AssistantMode.IMPROVE,
+        targets=["texts.ru.description"],
+        limits={"texts.ru.description": 2000},
+        data={},
+        repair=True,
+    )
+    assert "wrong language" in again and "translate the facts" in again
     assert "make the texts shorter" in prompt
     assert "1 product photo(s) are attached" in prompt
 

@@ -77,12 +77,20 @@ def test_unsupported_number_and_percentage_are_rejected() -> None:
     )
 
 
+def key_in_the_language_of(text: str, field: str = "usage") -> str:
+    """A key whose language is the text's (a text under another language's key is refused as such)."""
+    if any("а" <= char.lower() <= "я" for char in text):
+        return f"texts.ru.{field}"
+    uzbek = any(word in text.lower().split() for word in ("soat", "ekzemani", "davomida"))
+    return f"texts.{'uz' if uzbek else 'en'}.{field}"
+
+
 @pytest.mark.parametrize(
     "text",
     ["Наносите 1–2 раза в день", "24 soat davomida namlaydi", "Apply 2 times a day", "Шаг 3"],
 )
 def test_a_small_bare_count_is_only_flagged(text: str) -> None:
-    verdict = validation.check("texts.ru.usage", text, facts(), mode=FILL)
+    verdict = validation.check(key_in_the_language_of(text), text, facts(), mode=FILL)
     assert verdict.rejected is None
     assert verdict.warnings == [validation.W_UNVERIFIED_NUMBER]
 
@@ -154,7 +162,7 @@ def test_spf_is_rejected_unless_the_data_says_it() -> None:
     ],
 )
 def test_certification_and_medical_claims_are_flagged(text: str) -> None:
-    verdict = validation.check("texts.en.description", text, facts(), mode=FILL)
+    verdict = validation.check(key_in_the_language_of(text, "description"), text, facts(), mode=FILL)
     assert verdict.rejected is None
     assert validation.W_UNSUPPORTED_CLAIM in verdict.warnings
 
@@ -310,3 +318,54 @@ def test_extracted_info() -> None:
         "brand": "Glow"
     }
     assert validation.extracted_info({"suggestions": []}) == {}
+
+
+@pytest.mark.parametrize(
+    ("key", "text"),
+    [
+        ("texts.ru.description", "Glikol kislotasi va myrtacine o‘z ichiga oladi"),  # Uzbek under Russian
+        ("hero.ru.benefit1", "Kuniga 1-2 marta tozalangan teriga surting"),
+        ("texts.ru.usage", "Apply to clean skin twice a day"),  # English under Russian
+        ("hero.ru.headline", "Soch ildizi uchun essensiya"),  # an Uzbek phrase is not a brand name
+        ("texts.uz.description", "Лёгкая сыворотка для проблемной кожи"),  # Russian under Uzbek
+        ("texts.en.description", "Сыворотка для ежедневного ухода"),
+        (
+            "texts.uz.short_description",
+            "A light serum for the daily care of your skin",
+        ),  # English under Uzbek
+        ("texts.en.short_description", "Muammoli teri uchun yengil serum, har kuni"),  # Uzbek under English
+    ],
+)
+def test_a_text_in_another_language_than_its_key_is_refused(key: str, text: str) -> None:
+    assert validation.wrong_language(key, text) is True
+    assert validation.check(key, text, facts(), mode=FILL).rejected == validation.R_WRONG_LANGUAGE
+
+
+@pytest.mark.parametrize(
+    ("key", "text"),
+    [
+        ("texts.ru.name", "Keracnyl Serum"),  # a brand and product line are Latin in every language
+        ("hero.ru.headline", "Ducray Keracnyl"),
+        ("hero.ru.badge", "SPF"),
+        ("texts.ru.description", "Сыворотка Keracnyl Serum с Niacinamide для проблемной кожи"),
+        ("texts.ru.ingredients", "Aqua, Glycolic Acid, Niacinamide"),  # INCI is not a language
+        ("texts.uz.description", "Muammoli teri uchun yengil serum"),
+        ("texts.uz.name", "Keracnyl Serum"),
+        ("texts.en.description", "A light serum for blemish-prone skin"),
+        ("texts.en.name", "Gialuron Serum"),
+        ("hero.icon.1", "droplet"),
+        ("seo.ru.title", "Keracnyl Serum — купить в Ташкенте"),
+    ],
+)
+def test_names_brands_and_ingredient_lists_are_not_mistaken_for_another_language(key: str, text: str) -> None:
+    assert validation.wrong_language(key, text) is False
+
+
+def test_one_sentence_under_two_fields_is_suggested_once() -> None:
+    text = "Muammoli teri uchun yengil kundalik serum"
+    values = {"texts.uz.short_description": text, "texts.uz.usage": text, "texts.uz.name": "Keracnyl"}
+    suggestions, warnings = validation.build_suggestions(
+        values, targets=list(values), snapshot={}, facts=facts(), mode=FILL
+    )
+    assert [item["key"] for item in suggestions] == ["texts.uz.short_description", "texts.uz.name"]
+    assert {"code": "rejected", "key": "texts.uz.usage", "reason": "duplicate"} in warnings

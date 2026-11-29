@@ -60,7 +60,9 @@ def _enum_property(item_schema: dict[str, Any]) -> tuple[str, list[Any]] | None:
 def _text(path: str, schema: dict[str, Any]) -> str:
     if path.startswith("hero.icon."):  # a hero slide benefit's icon: a name the website can draw
         return "sparkles"
-    text = f"[fake] {path}".strip()
+    # A Russian key gets a (partly) Cyrillic value: the assistant refuses a text in the wrong language.
+    tag = "[тест]" if ".ru." in path or path.endswith(".ru") else "[fake]"
+    text = f"{tag} {path}".strip()
     limit = schema.get("maxLength")
     return text[: int(limit)] if isinstance(limit, int) and limit > 0 else text
 

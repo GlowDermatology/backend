@@ -79,6 +79,70 @@ HERO_MAX_LENGTHS = {
 }
 ICON_MAX_LENGTH = 12
 R_UNKNOWN_ICON = "unknown_icon"
+R_WRONG_LANGUAGE = "wrong_language"
+R_DUPLICATE = "duplicate"
+DUPLICATE_MIN_CHARS = 20  # shorter equal values (a name, a badge) may rightly repeat
+
+# --- the language a value is written in --------------------------------------------------------------------
+# A model sometimes answers a key in another of the three languages (an Uzbek benefit under a Russian key).
+# The check is deliberately simple and conservative: the script (Russian is Cyrillic, Uzbek and English are
+# Latin here) and a few function words that tell Uzbek from English. Brand and product-line names are Latin
+# in every language, so a short name-like value without Cyrillic is fine under a Russian key, and ingredient
+# lists (INCI) and icon names are never checked.
+_CYRILLIC_RE = re.compile(r"[а-яёА-ЯЁўқғҳЎҚҒҲ]")
+_LATIN_RE = re.compile(r"[a-zA-Z]")
+_WORD_RE = re.compile(r"[a-zа-яёўқғҳ‘’ʻ'`-]+")
+_UZ_MARK_RE = re.compile(r"[og][‘’ʻ'`]")  # o‘ and g‘
+UZ_WORDS = frozenset(
+    "va uchun bilan ham yoki har bu shu emas kerak hamda orqali qarshi kuniga marta teri terini teriga "
+    "terining tarkibida mahsulot qiladi beradi oladi saqlaydi yordam".split()
+)
+EN_WORDS = frozenset(
+    "the and for with of to your skin is that this from in on it helps daily against without care".split()
+)
+NAME_LIKE = frozenset({"name", "headline", "badge", "title"})
+LANGUAGE_FREE = frozenset({"ingredients"})
+MIN_WORDS = 4  # shorter Latin texts are names more often than sentences
+MIN_LATIN_SENTENCE = 8  # letters: below this a value is a code or a unit, not a text in some language
+
+
+def wrong_language(key: str, value: str) -> bool:
+    """Whether ``value`` is clearly not written in the language of ``key``."""
+    parsed = parse_key(key)
+    if parsed is None or key.startswith("hero.icon."):
+        return False
+    _kind, language, name, _image = parsed
+    if name in LANGUAGE_FREE:
+        return False
+    cyrillic, latin = len(_CYRILLIC_RE.findall(value)), len(_LATIN_RE.findall(value))
+    letters = cyrillic + latin
+    if not letters:
+        return False
+    lowered = value.lower()
+    words = _WORD_RE.findall(lowered)
+    uz_hits = len(UZ_WORDS.intersection(words)) + (1 if _UZ_MARK_RE.search(lowered) else 0)
+    en_hits = len(EN_WORDS.intersection(words))
+    if language == "ru":
+        if cyrillic == 0:
+            if name in NAME_LIKE:  # "Keracnyl Serum" is a name in every language
+                return uz_hits >= 1 or en_hits >= 2  # noqa: PLR2004
+            return latin >= MIN_LATIN_SENTENCE
+        mostly_latin = cyrillic / letters < 0.4  # noqa: PLR2004
+        return mostly_latin and len(words) >= MIN_WORDS and max(uz_hits, en_hits) >= 2  # noqa: PLR2004
+    if cyrillic / letters > 0.3:  # noqa: PLR2004 - Uzbek (Latin) and English keys
+        return True
+    if len(words) < MIN_WORDS:
+        return False
+    if language == "uz":
+        return en_hits >= 2 and uz_hits == 0  # noqa: PLR2004
+    return uz_hits >= 2 and en_hits == 0  # noqa: PLR2004
+
+
+def wrong_language_keys(values: Mapping[str, str]) -> list[str]:
+    """The answered keys whose value is in another language (the job asks for those once more)."""
+    return [key for key, value in values.items() if wrong_language(key, normalize(key, value))]
+
+
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 # a unit right after a number makes it a quantity (never a harmless count)
 _UNIT_AFTER_RE = re.compile(
@@ -252,6 +316,9 @@ def check(key: str, value: str, facts: Facts, *, mode: str) -> Verdict:
             return verdict
         if unknown:
             verdict.warnings.append(W_UNVERIFIED_NUMBER)
+    if wrong_language(key, value):
+        verdict.rejected = R_WRONG_LANGUAGE
+        return verdict
     if facts.pos_label and _bare(value) == facts.pos_label:
         verdict.rejected = R_POS_LABEL
         return verdict
@@ -335,10 +402,18 @@ def build_suggestions(
     suggestions: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     from_photos = mode == enums.AssistantMode.PHOTOS
+    seen: set[tuple[str, str]] = set()  # (language, text): one sentence answered under two fields
     for key in targets:
         if key not in values:
             continue
         value = normalize(key, values[key])
+        parsed = parse_key(key)
+        said = (parsed[1] if parsed else "", collapse(value))
+        if len(said[1]) >= DUPLICATE_MIN_CHARS and not key.startswith("images."):
+            if said in seen:  # the model put one field's text under another
+                warnings.append({"code": "rejected", "key": key, "reason": R_DUPLICATE})
+                continue
+            seen.add(said)
         current = str(snapshot.get(key) or "")
         if value == normalize(key, current):
             warnings.append({"code": "unchanged", "key": key})  # nothing to suggest

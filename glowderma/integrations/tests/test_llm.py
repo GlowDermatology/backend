@@ -92,7 +92,7 @@ def test_fake_answers_one_item_per_enum_key(fake: FakeContentModel) -> None:
     result = fake.generate(request(), api_key=KEY)
     assert result.data == {
         "suggestions": [
-            {"key": "texts.ru.description", "value": "[fake] texts.ru.desc"},
+            {"key": "texts.ru.description", "value": "[тест] texts.ru.desc"},
             {"key": "seo.uz.title", "value": "[fake] seo.uz.title"},
         ],
         "notes": ["[fake] notes"],

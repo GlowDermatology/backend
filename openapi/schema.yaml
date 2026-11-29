@@ -22365,9 +22365,11 @@ components:
             additionalProperties: {}
           description: 'Job-level notes by `code`: `rejected` {key, reason} (reason
             `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`,
-            `unknown_icon`), `skipped` {key, reason} (the model could not write the
-            key truthfully; short English reason), `unchanged` {key} (it equals the
-            current value), `dropped` {count}, `extracted` {brand, volume} (photos).'
+            `unknown_icon`, `wrong_language`: not in the key''s language, `duplicate`:
+            the same text as another field), `skipped` {key, reason} (the model could
+            not write the key truthfully; short English reason), `unchanged` {key}
+            (it equals the current value), `dropped` {count}, `extracted` {brand,
+            volume} (photos).'
       required:
       - suggestions
       - warnings

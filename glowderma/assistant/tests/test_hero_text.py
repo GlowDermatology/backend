@@ -206,3 +206,33 @@ def test_the_endpoint(staff_client: APIClient, anon_client: APIClient, fake_llm:
     bare = make_slide(make_product(description_uz="", ingredients_uz=""))
     assert staff_client.post(URL, {"slide_id": bare.pk}, format="json").json()["code"] == "hero_text_no_facts"
     assert anon_client.post(URL, body, format="json").status_code == 401
+
+
+def test_a_key_answered_in_another_language_is_asked_once_more(fake_llm: FakeContentModel) -> None:
+    job = start(make_slide(), languages=["ru"], fields=["headline", "subtitle", "benefit1"])
+    fake_llm.push(
+        answer(
+            ("hero.ru.headline", "Keracnyl Serum"),  # a name: fine in Latin
+            ("hero.ru.subtitle", "Muammoli teri uchun yengil serum"),  # Uzbek under a Russian key
+            ("hero.ru.benefit1", "Glikol kislotasi o‘z ichiga oladi"),
+            ("hero.icon.1", "flask"),
+        )
+    )
+    fake_llm.push(
+        answer(
+            ("hero.ru.subtitle", "Лёгкая сыворотка для проблемной кожи"),
+            ("hero.ru.benefit1", "Tarkibida glikol kislotasi bor"),  # still Uzbek: refused, not shown
+        )
+    )
+    done = run(job)
+    suggested = {item["key"]: item["suggested"] for item in done.suggestions}
+    assert suggested == {
+        "hero.ru.headline": "Keracnyl Serum",
+        "hero.ru.subtitle": "Лёгкая сыворотка для проблемной кожи",
+        "hero.icon.1": "flask",
+    }
+    assert {"code": "rejected", "key": "hero.ru.benefit1", "reason": "wrong_language"} in done.warnings
+    first, second = fake_llm.calls[-2:]
+    assert "wrong language" not in first.prompt and "wrong language" in second.prompt
+    assert "hero.ru.subtitle" in second.prompt and "hero.ru.headline —" not in second.prompt
+    assert done.input_tokens == 1800 and done.output_tokens == 600  # both calls are counted

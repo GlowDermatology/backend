@@ -84,7 +84,7 @@ def test_generate_poll_review_apply(
     assert first == {
         "key": "texts.ru.name",
         "current": "",
-        "suggested": "[fake] texts.ru.name",
+        "suggested": "[тест] texts.ru.name",
         "warnings": [],
         "origin": "ai",
         "checked": True,

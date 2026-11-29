@@ -722,6 +722,46 @@ def _generate(
     raise LLMBadOutput("answer shape")  # pragma: no cover - the loop returns or raises
 
 
+def _repair_languages(
+    model: Any,
+    request: GenerationRequest,
+    key: Secret,
+    values: dict[str, str],
+    data: dict[str, Any],
+    usage: list[int],
+    deadline: float,
+    *,
+    mode: str,
+    job: GenerationJob,
+) -> dict[str, str]:
+    """Asks once more for the keys answered in another language (a Russian key written in Uzbek), and keeps
+    a new value only when it is in the right one. Any failure of this second call leaves the first answer
+    as it was: those keys are then reported as rejected (``wrong_language``), never shown as suggestions."""
+    wrong = validation.wrong_language_keys(values)
+    if not wrong:
+        return values
+    again = replace(
+        request,
+        prompt=prompts.user_prompt(
+            mode=mode, targets=wrong, limits=_limits(wrong), data=data, goal=job.goal, repair=True
+        ),
+        response_schema=prompts.response_schema(wrong, mode=mode),
+        images=(),
+        max_output_tokens=answer_budget(wrong, 0),
+    )
+    try:
+        fixed, _dropped, _answer = _generate(model, again, key, wrong, usage, deadline)
+    except LLMError:
+        logger.info("assistant job %s: %s keys stayed in the wrong language", job.pk, len(wrong))
+        return values
+    merged = dict(values)
+    for target, value in fixed.items():
+        if not validation.wrong_language(target, validation.normalize(target, value)):
+            merged[target] = value
+    logger.info("assistant job %s: %s keys asked again for their language", job.pk, len(wrong))
+    return merged
+
+
 def run_job(job_id: int) -> GenerationJob | None:
     """The worker's whole run of a job (idempotent per delivery: an alive or finished job is skipped)."""
     deadline = _clock() + RUN_BUDGET_SECONDS
@@ -773,6 +813,7 @@ def run_job(job_id: int) -> GenerationJob | None:
         model = llm_registry.get_content_model(config.provider)
         heartbeat(job)
         values, dropped, answer = _generate(model, request, key, targets, usage, deadline)
+        values = _repair_languages(model, request, key, values, data, usage, deadline, mode=mode, job=job)
         suggestions, warnings = validation.build_suggestions(
             values,
             targets=targets,
