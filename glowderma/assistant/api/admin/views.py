@@ -16,7 +16,7 @@ from rest_framework.response import Response
 
 from glowderma.accounts.api.base import AdminAPIView
 from glowderma.accounts.api.throttles import StaffRateThrottle
-from glowderma.assistant import selectors, services
+from glowderma.assistant import hero_text, selectors, services
 from glowderma.assistant.api.admin.schemas import (
     ASSISTANT_JOB_ACCEPT_POST,
     ASSISTANT_JOB_APPLY_POST,
@@ -26,6 +26,7 @@ from glowderma.assistant.api.admin.schemas import (
     ASSISTANT_STATUS_GET,
     BANNER_IMAGE_START_POST,
     BANNER_IMAGE_USE_POST,
+    HERO_TEXT_START_POST,
     SCENE_JOB_ACCEPT_POST,
     SCENE_JOB_DETAIL_GET,
     SCENE_JOB_DISCARD_POST,
@@ -44,6 +45,7 @@ from glowderma.assistant.api.admin.serializers import (
     AssistantJobSerializer,
     BannerImageCreateSerializer,
     BannerImageUseSerializer,
+    HeroTextCreateSerializer,
     SceneAcceptSerializer,
     SceneJobCreateSerializer,
     SceneJobSerializer,
@@ -109,6 +111,26 @@ class AssistantJobStartView(AdminAPIView):
             if result.job
             else None,
         }
+        return Response(body, status=202 if result.created else 200)
+
+
+class HeroTextStartView(AdminAPIView):
+    throttle_classes = [StaffRateThrottle, AssistantGenerateThrottle]
+
+    @HERO_TEXT_START_POST
+    @idempotent(required=False)
+    def post(self, request: Request) -> Response:
+        serializer = HeroTextCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        result = hero_text.start(
+            data["slide_id"],
+            languages=data.get("languages") or hero_text.LANGUAGES,
+            fields=data.get("parts") or hero_text.FIELDS,
+            current=data.get("current") or {},
+            actor=request.user,
+        )
+        body = {"job": AssistantJobSerializer(result.job, context={"request": request}).data}
         return Response(body, status=202 if result.created else 200)
 
 

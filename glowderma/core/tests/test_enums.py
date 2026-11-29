@@ -223,7 +223,7 @@ AUDIT_RANGE_TABLE: dict[str, list[str]] = {
 }
 # AI product content assistant (admin contract §2.19, §3.1; feat/ai-assistant).
 ASSISTANT_TABLE: dict[str, list[str]] = {
-    "AssistantMode": ["fill_missing", "languages", "improve", "photos", "test"],
+    "AssistantMode": ["fill_missing", "languages", "improve", "photos", "hero", "test"],
     "AssistantJobOutcome": ["pending", "applied", "partial", "discarded"],
     "AssistantImproveGoal": ["professional", "clear", "natural", "seo", "shorter"],
 }

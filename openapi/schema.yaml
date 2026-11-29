@@ -561,6 +561,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/assistant/hero-text/:
+    post:
+      operationId: admin_assistant_hero_text_create
+      description: 'Write a hero slide''s texts (§2.22) with AI from its product''s
+        own data: `headline`, `subtitle`, `badge`, `benefit1`-`benefit3` (`parts`)
+        in the chosen `languages` and one icon per benefit (keys `hero.<lang>.<field>`,
+        `hero.icon.<n>`). 202 a new job (mode `hero`), 200 the one still running for
+        that product. Poll `assistant/jobs/{id}/`; the suggestions are taken into
+        the slide''s unsaved form and recorded with `assistant/jobs/{id}/accept/`
+        (the slide is never written by the job). The assistant''s own limits and checks
+        apply. 409 `assistant_busy` while another AI job runs for the product, `hero_text_no_facts`
+        when the product has no description, ingredients or directions to write from,
+        `assistant_disabled`, `assistant_not_configured`, `budget_exceeded`.'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeroTextCreateRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroTextStart'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroTextStart'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/assistant/jobs/{id}/:
     get:
       operationId: admin_assistant_jobs_retrieve
@@ -22069,6 +22147,7 @@ components:
             * `languages` - languages
             * `improve` - improve
             * `photos` - photos
+            * `hero` - hero
             * `test` - test
         languages:
           type: array
@@ -22141,10 +22220,10 @@ components:
             type: object
             additionalProperties: {}
           description: 'Job-level notes by `code`: `rejected` {key, reason} (reason
-            `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`),
-            `skipped` {key, reason} (the model could not write the key truthfully;
-            short English reason), `unchanged` {key} (the suggestion equals the current
-            value), `dropped` {count}, `extracted` {brand, volume} (photos).'
+            `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`,
+            `unknown_icon`), `skipped` {key, reason} (the model could not write the
+            key truthfully; short English reason), `unchanged` {key} (it equals the
+            current value), `dropped` {count}, `extracted` {brand, volume} (photos).'
       required:
       - suggestions
       - warnings
@@ -22154,6 +22233,7 @@ components:
       - languages
       - improve
       - photos
+      - hero
       - test
       type: string
       description: |-
@@ -22161,6 +22241,7 @@ components:
         * `languages` - languages
         * `improve` - improve
         * `photos` - photos
+        * `hero` - hero
         * `test` - test
     AssistantStart:
       type: object
@@ -26151,6 +26232,44 @@ components:
             $ref: '#/components/schemas/HeroSlide'
       required:
       - results
+    HeroTextCreateRequest:
+      type: object
+      description: '``POST assistant/hero-text/``: the texts of a hero slide (§2.22),
+        for its product.'
+      properties:
+        slide_id:
+          type: integer
+          minimum: 1
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentLanguageEnum'
+          description: Languages to write; omitted or empty = all three.
+          maxItems: 3
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartsEnum'
+          description: What to write (again); omitted or empty = everything. A benefit
+            brings its icon.
+          maxItems: 6
+        current:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 200
+          description: 'The form''s current values by key (`hero.<lang>.<field>`,
+            `hero.icon.<n>`): each suggestion''s `current`; a suggestion equal to
+            it is reported as `unchanged`.'
+      required:
+      - slide_id
+    HeroTextStart:
+      type: object
+      properties:
+        job:
+          $ref: '#/components/schemas/AssistantJob'
+      required:
+      - job
     HeroTexts120:
       type: object
       properties:
@@ -29300,6 +29419,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StaffListItem'
+    PartsEnum:
+      enum:
+      - headline
+      - subtitle
+      - badge
+      - benefit1
+      - benefit2
+      - benefit3
+      type: string
+      description: |-
+        * `headline` - headline
+        * `subtitle` - subtitle
+        * `badge` - badge
+        * `benefit1` - benefit1
+        * `benefit2` - benefit2
+        * `benefit3` - benefit3
     PasswordTokenInfo:
       type: object
       description: '``POST auth/password-token/check/`` (200): whose link it is, for

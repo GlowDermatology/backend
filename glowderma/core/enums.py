@@ -328,6 +328,7 @@ class AssistantMode(TextChoices):
     LANGUAGES = "languages", "Yetishmayotgan tillar"
     IMPROVE = "improve", "Tanlangan matnlarni yaxshilash"
     PHOTOS = "photos", "Rasmlardan ma’lumot"
+    HERO = "hero", "Karusel slaydi matni"  # a hero slide's texts (taken into the slide's form, never applied)
     TEST = "test", "Sinov"  # a prompt test from the ops console (never one of the admin panel's jobs)
 
 

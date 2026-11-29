@@ -20,6 +20,8 @@ from glowderma.assistant.api.admin.serializers import (
     BannerImageCreateSerializer,
     BannerImageUseResponseSerializer,
     BannerImageUseSerializer,
+    HeroTextCreateSerializer,
+    HeroTextStartSerializer,
     SceneAcceptResponseSerializer,
     SceneAcceptSerializer,
     SceneJobCreateSerializer,
@@ -47,6 +49,22 @@ ASSISTANT_JOB_START_POST = extend_schema(
     ),
     request=AssistantJobCreateSerializer,
     responses={200: AssistantStartSerializer, 202: AssistantStartSerializer, **ADMIN_ERRORS},
+)
+
+HERO_TEXT_START_POST = extend_schema(
+    operation_id="admin_assistant_hero_text_create",
+    description=(
+        "Write a hero slide's texts (§2.22) with AI from its product's own data: `headline`, `subtitle`, "
+        "`badge`, `benefit1`-`benefit3` (`parts`) in the chosen `languages` and one icon per benefit (keys "
+        "`hero.<lang>.<field>`, `hero.icon.<n>`). 202 a new job (mode `hero`), 200 the one still running "
+        "for that product. Poll `assistant/jobs/{id}/`; the suggestions are taken into the slide's unsaved "
+        "form and recorded with `assistant/jobs/{id}/accept/` (the slide is never written by the job). The "
+        "assistant's own limits and checks apply. 409 `assistant_busy` while another AI job runs for the "
+        "product, `hero_text_no_facts` when the product has no description, ingredients or directions to "
+        "write from, `assistant_disabled`, `assistant_not_configured`, `budget_exceeded`."
+    ),
+    request=HeroTextCreateSerializer,
+    responses={200: HeroTextStartSerializer, 202: HeroTextStartSerializer, **ADMIN_ERRORS},
 )
 
 ASSISTANT_JOB_DETAIL_GET = extend_schema(
@@ -230,6 +248,7 @@ __all__ = [
     "ASSISTANT_STATUS_GET",
     "BANNER_IMAGE_START_POST",
     "BANNER_IMAGE_USE_POST",
+    "HERO_TEXT_START_POST",
     "SCENES_STATUS_GET",
     "SCENE_JOB_ACCEPT_POST",
     "SCENE_JOB_DETAIL_GET",

@@ -407,7 +407,7 @@ def start_job(
 ) -> StartResult:
     """Queue a generation for the product (``created``) or return its active job; ``job=None`` when the
     mode finds nothing to do. ``draft`` = the admin's unsaved form values (see the module docstring)."""
-    if mode == enums.AssistantMode.TEST:
+    if mode in (enums.AssistantMode.TEST, enums.AssistantMode.HERO):  # their own entry points
         raise ValidationError({"mode": [field_error("invalid_choice", TEST_MODE_REFUSED)]})
     assistant = get_settings()
     if not assistant.enabled:
@@ -917,6 +917,8 @@ def apply_job(job_id: int, items: Sequence[ApplyItem], *, actor: Any, request: A
     """Write the selected suggestions; keys whose product value changed since generation are conflicts."""
     with transaction.atomic():
         job = _locked_reviewable(job_id)
+        if job.mode == enums.AssistantMode.HERO:  # a slide's texts go into the slide's form (accept_job)
+            raise JobNotReviewable()
         product = catalog_selectors.get_product(job.product_id) if job.product_id else None
         if product is None:
             raise NotFound

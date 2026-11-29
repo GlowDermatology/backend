@@ -503,6 +503,10 @@ msgstr "ИИ не обработал это фото. Попробуйте др�
 msgid "AI bu so‘rovni bajarmadi. Ma’lumotlarni tekshirib, qayta urinib ko‘ring."
 msgstr "AI не выполнил этот запрос. Проверьте данные и попробуйте снова."
 
+#: glowderma/assistant/hero_text.py
+msgid "AI hozir shu mahsulot ustida ishlayapti: tugashini kutib, qayta urinib ko‘ring."
+msgstr "ИИ уже работает над этим товаром: дождитесь окончания и попробуйте снова."
+
 #: glowderma/assistant/scenes/services.py
 #: glowderma/assistant/services.py
 msgid "AI javobini tushunib bo‘lmadi. Qayta urinib ko‘ring."
@@ -3009,6 +3013,10 @@ msgstr "Канал"
 msgid "Kanallar"
 msgstr "Каналы"
 
+#: model metadata
+msgid "Karusel slaydi matni"
+msgstr "Текст слайда карусели"
+
 #: config/settings/ops_admin.py
 #: glowderma/reporting/templates/reporting/dashboards/sales.html
 #: model metadata
@@ -3479,6 +3487,10 @@ msgstr "Как отделять товар от фона: зелёный фон 
 #: glowderma/assistant/scenes/services.py
 msgid "Mahsulotning belgilangan qismi AI tomonidan chizilgan: tekshirib, tasdiqlang."
 msgstr "Отмеченная часть товара дорисована ИИ: проверьте и подтвердите."
+
+#: glowderma/assistant/hero_text.py
+msgid "Mahsulotning tavsifi, tarkibi yoki qo‘llash usuli yozilmagan: AI yozadigan ma’lumot yo‘q. Avval mahsulot kartasini to‘ldiring."
+msgstr "У товара нет описания, состава или способа применения: ИИ не из чего писать. Сначала заполните карточку товара."
 
 #: glowderma.core.api.exceptions.FIELD_MESSAGES
 #: glowderma/core/api/exceptions.py

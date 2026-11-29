@@ -28,6 +28,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from glowderma.catalog.models import HERO_BADGE_MAX, HERO_BENEFIT_MAX, HERO_HEADLINE_MAX, HERO_SUBTITLE_MAX
 from glowderma.catalog.services import (
     ALT_MAX_LENGTH,
     LANGUAGES,
@@ -62,8 +63,22 @@ SKIP_REASON_MAX = 200
 _KEY_RE = re.compile(
     r"^(?:texts\.(?P<tl>uz|ru|en)\.(?P<tf>[a-z_]+)"
     r"|seo\.(?P<sl>uz|ru|en)\.(?P<sf>[a-z]+)"
-    r"|images\.(?P<img>[1-9][0-9]{0,18})\.alt\.(?P<al>uz|ru|en))$"
+    r"|images\.(?P<img>[1-9][0-9]{0,18})\.alt\.(?P<al>uz|ru|en)"
+    r"|hero\.(?P<hl>uz|ru|en)\.(?P<hf>headline|subtitle|badge|benefit[1-3])"
+    r"|hero\.icon\.(?P<hi>[1-3]))$"
 )
+# A hero slide's texts (``hero.<lang>.<field>``) and its benefits' icons (``hero.icon.<n>``: one name of
+# the website's icon allowlist, the same for every language).
+HERO_MAX_LENGTHS = {
+    "headline": HERO_HEADLINE_MAX,
+    "subtitle": HERO_SUBTITLE_MAX,
+    "badge": HERO_BADGE_MAX,
+    "benefit1": HERO_BENEFIT_MAX,
+    "benefit2": HERO_BENEFIT_MAX,
+    "benefit3": HERO_BENEFIT_MAX,
+}
+ICON_MAX_LENGTH = 12
+R_UNKNOWN_ICON = "unknown_icon"
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 # a unit right after a number makes it a quantity (never a harmless count)
 _UNIT_AFTER_RE = re.compile(
@@ -105,8 +120,9 @@ class BadAnswer(ValueError):
 def parse_key(key: str) -> tuple[str, str, str, int | None] | None:
     """``(kind, language, field, image_id)`` of a product key the assistant may write, else ``None``.
 
-    ``kind`` is ``texts`` / ``seo`` / ``images`` (field ``alt``). Slug, price, status, category, Billz ids,
-    volume and stock are not in this vocabulary, so nothing can ever target them."""
+    ``kind`` is ``texts`` / ``seo`` / ``images`` (field ``alt``) / ``hero`` (a hero slide's texts, and
+    ``icon1``-``icon3`` with the language ``en``). Slug, price, status, category, Billz ids, volume and stock
+    are not in this vocabulary, so nothing can ever target them."""
     match = _KEY_RE.match(key) if isinstance(key, str) else None
     if match is None:
         return None
@@ -114,6 +130,10 @@ def parse_key(key: str) -> tuple[str, str, str, int | None] | None:
         return ("texts", match["tl"], match["tf"], None) if match["tf"] in TEXT_FIELDS else None
     if match["sl"]:
         return ("seo", match["sl"], match["sf"], None) if match["sf"] in SEO_FIELDS else None
+    if match["hl"]:
+        return "hero", match["hl"], match["hf"], None
+    if match["hi"]:
+        return "hero", "en", f"icon{match['hi']}", None
     return "images", match["al"], "alt", int(match["img"])
 
 
@@ -126,6 +146,8 @@ def max_length(key: str) -> int:
         return TEXT_MAX_LENGTHS[name]
     if kind == "seo":
         return SEO_MAX_LENGTHS[name]
+    if kind == "hero":
+        return HERO_MAX_LENGTHS.get(name, ICON_MAX_LENGTH)
     return ALT_MAX_LENGTH
 
 
@@ -211,6 +233,10 @@ def check(key: str, value: str, facts: Facts, *, mode: str) -> Verdict:
         return verdict
     if len(value) > max_length(key):
         verdict.rejected = R_TOO_LONG
+        return verdict
+    if key.startswith("hero.icon."):  # a name of the allowlist, nothing to lint
+        if value not in enums.HeroBenefitIcon.values:
+            verdict.rejected = R_UNKNOWN_ICON
         return verdict
     lowered = value.lower()
     from_photos = mode == enums.AssistantMode.PHOTOS

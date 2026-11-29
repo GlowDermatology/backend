@@ -12,6 +12,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.AssistantJobStartView.as_view(),
         name="admin-assistant-jobs-start",
     ),
+    path("assistant/hero-text/", views.HeroTextStartView.as_view(), name="admin-assistant-hero-text"),
     path("assistant/jobs/<int:pk>/", views.AssistantJobDetailView.as_view(), name="admin-assistant-job"),
     path(
         "assistant/jobs/<int:pk>/accept/",

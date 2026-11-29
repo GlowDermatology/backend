@@ -7,7 +7,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from glowderma.assistant import services
+from glowderma.assistant import hero_text, services
 from glowderma.assistant.models import GenerationJob
 from glowderma.assistant.scenes import services as scene_services
 from glowderma.catalog.api.admin.serializers import (
@@ -30,6 +30,37 @@ MAX_ITEMS = 120
 class AssistantStatusSerializer(serializers.Serializer[Any]):
     enabled = serializers.BooleanField(help_text="The editor shows the AI assistant button.")
     max_images = serializers.IntegerField(help_text="Photos sent with a `photos` request (at most).")
+
+
+class HeroTextCreateSerializer(serializers.Serializer[dict[str, Any]]):
+    """``POST assistant/hero-text/``: the texts of a hero slide (§2.22), for its product."""
+
+    slide_id = serializers.IntegerField(min_value=1)
+    languages = BoundedListField(
+        child=serializers.ChoiceField(choices=enums.ContentLanguage.values),
+        max_items=3,
+        required=False,
+        help_text="Languages to write; omitted or empty = all three.",
+    )
+    parts = BoundedListField(
+        child=serializers.ChoiceField(choices=hero_text.FIELDS),
+        max_items=len(hero_text.FIELDS),
+        required=False,
+        help_text="What to write (again); omitted or empty = everything. A benefit brings its icon.",
+    )
+    current = serializers.DictField(
+        child=serializers.CharField(allow_blank=True, max_length=200),
+        required=False,
+        help_text=(
+            "The form's current values by key (`hero.<lang>.<field>`, `hero.icon.<n>`): each suggestion's "
+            "`current`; a suggestion equal to it is reported as `unchanged`."
+        ),
+    )
+
+    def validate_current(self, value: dict[str, str]) -> dict[str, str]:
+        if len(value) > 3 * len(hero_text.FIELDS) + 3:
+            raise serializers.ValidationError(field_error("max_items", limit=21))
+        return value
 
 
 class AssistantJobCreateSerializer(serializers.Serializer[dict[str, Any]]):
@@ -96,8 +127,9 @@ class AssistantJobResultSerializer(serializers.Serializer[Any]):
         child=serializers.DictField(),
         help_text=(
             "Job-level notes by `code`: `rejected` {key, reason} (reason `too_long`, `unsupported_number`, "
-            "`unsupported_spf`, `empty`, `pos_label`), `skipped` {key, reason} (the model could not write "
-            "the key truthfully; short English reason), `unchanged` {key} (the suggestion equals the current "
+            "`unsupported_spf`, `empty`, `pos_label`, `unknown_icon`), `skipped` {key, reason} (the model "
+            "could not write the key truthfully; short English reason), `unchanged` {key} (it equals the "
+            "current "
             "value), `dropped` {count}, `extracted` {brand, volume} (photos)."
         ),
     )
@@ -154,6 +186,10 @@ class AssistantJobSerializer(serializers.Serializer[GenerationJob]):
 class AssistantStartSerializer(serializers.Serializer[Any]):
     nothing_to_fill = serializers.BooleanField()
     job = AssistantJobSerializer(allow_null=True)
+
+
+class HeroTextStartSerializer(serializers.Serializer[Any]):
+    job = AssistantJobSerializer()
 
 
 class AssistantApplyItemSerializer(serializers.Serializer[dict[str, Any]]):

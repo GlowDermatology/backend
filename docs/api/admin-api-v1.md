@@ -2014,6 +2014,23 @@ Every write takes an optional `Idempotency-Key` and is audited (§3). The websit
 the `shop:home` cache tag, which every public change revalidates. A date passing is picked up within the
 landing's one-minute cache lifetime.
 
+**AI texts.** `POST assistant/hero-text/` `{slide_id, languages?, parts?, current?}` asks the product
+assistant (§2.19) for the slide's texts from its product's own data: `parts` ⊆ `headline`, `subtitle`, `badge`,
+`benefit1`, `benefit2`, `benefit3` (omitted = all) in `languages` (omitted = all three), plus one icon per
+benefit asked for. → 202 `{job}` (an assistant job, mode `hero`), 200 the hero job still running for that
+product. Poll `assistant/jobs/{id}/`: each suggestion is `{key, current, suggested, warnings, max_length, …}`
+with keys `hero.<lang>.<part>` and `hero.icon.<n>`; `current` is what the caller sent in `current`, and a
+suggestion equal to it is reported as `unchanged`, so writing one part again never touches the others. The job
+writes nothing: the editor takes the chosen suggestions into its unsaved form and records the choice with
+`assistant/jobs/{id}/accept/` (`apply` is a 409 for a hero job). It uses the assistant's switch, provider, style
+guidance, daily limit and budgets, and every answer passes the assistant's checks: a text over its limit, a
+number or an SPF value the product data does not have, or an icon outside `HeroBenefitIcon` is rejected
+(`rejected` with `too_long`, `unsupported_number`, `unsupported_spf`, `unknown_icon`); a certification or
+medical claim the data does not make is flagged `unsupported_claim` for the person to check; a key the model
+could not write truthfully comes back `skipped` with its reason. 409 `hero_text_no_facts` when the product has
+no description, ingredients or directions to write from, `assistant_busy` while another AI job runs for the
+product, and the assistant's own 409s.
+
 **Pictures on disk.** A picture is stored as `hero/<slide id>/<content hash>.webp`, so the draft and the live
 copy may name the same file. A file is deleted only when neither copy names it, after the transaction commits.
 

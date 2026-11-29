@@ -69,6 +69,8 @@ MODE_PURPOSES: dict[str, tuple[str, ...]] = {
         enums.PromptPurpose.SEO,
     ),
     enums.AssistantMode.PHOTOS: (enums.PromptPurpose.IMAGE_EXTRACT,),
+    # A hero slide's texts follow the shop's own writing style (the «describe» guidance).
+    enums.AssistantMode.HERO: (enums.PromptPurpose.DESCRIBE,),
 }
 
 TASKS: dict[str, str] = {
@@ -96,6 +98,20 @@ TASKS: dict[str, str] = {
     ),
 }
 
+TASKS[enums.AssistantMode.HERO] = (
+    "Write the listed texts of one promotional slide for this product on the shop's home page. They are set "
+    "large over a photograph, so every text is short and must be about THIS product: say what it is and "
+    "what the product data says it does or contains, never a phrase that would fit any cosmetic product. "
+    "The headline is the product's own name without the brand in front (or a short line built on it). The "
+    "subtitle is one short sentence on what the product is for. A badge is one or two words and only when "
+    "the data supports it (for example a product line or a skin type); otherwise skip it. Benefits 1-3 are "
+    "three different short facts from the data (an ingredient it contains, its texture, who or what it is "
+    "for, how it is used); benefit N says the same thing in every language. Each icon key names the one "
+    "icon that fits benefit N best. Never mention prices, discounts, stock, ratings or reviews. If the "
+    "product data has no description, ingredients or directions to take a benefit from, skip that key and "
+    "say which information is missing."
+)
+
 GOALS: dict[str, str] = {
     enums.AssistantImproveGoal.PROFESSIONAL: "more professional",
     enums.AssistantImproveGoal.CLEAR: "clearer",
@@ -113,6 +129,12 @@ FIELD_LABELS = {
     "title": "SEO title",
     "alt": "image alt text (what the photo shows)",
 }
+HERO_LABELS = {
+    "headline": "slide headline (the product's name without the brand, or a short line built on it)",
+    "subtitle": "slide subtitle (one short sentence: what the product is for)",
+    "badge": "slide badge (one or two words; skip unless the data supports it)",
+}
+ICON_NAMES = ", ".join(enums.HeroBenefitIcon.values)
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +156,12 @@ def system_instruction(guidance: Sequence[Guidance]) -> str:
 
 def _target_label(key: str) -> str:
     parts = key.split(".")
+    if parts[0] == "hero":
+        if parts[1] == "icon":
+            return f"icon of benefit {parts[2]}: exactly one of {ICON_NAMES}"
+        if parts[2].startswith("benefit"):
+            return f"benefit {parts[2][-1]} (a short product-specific fact, the same in every language)"
+        return HERO_LABELS[parts[2]]
     if parts[0] == "seo":
         return "SEO meta description" if parts[2] == "description" else "SEO title"
     if parts[0] == "images":
@@ -144,6 +172,8 @@ def _target_label(key: str) -> str:
 def key_language(key: str) -> str:
     """The language of a target key (``texts.ru.name`` → ``ru``, ``images.7.alt.en`` → ``en``)."""
     parts = key.split(".")
+    if parts[0] == "hero" and parts[1] == "icon":
+        return "en"  # an icon's name, the same for every language
     return parts[3] if parts[0] == "images" else parts[1]
 
 
