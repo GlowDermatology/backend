@@ -10,6 +10,11 @@ from glowderma.customers.api.admin.views import (
     CustomerSessionDetailView,
     CustomerSessionsViewSet,
     CustomerViewSet,
+    HeroSlideActionView,
+    HeroSlideDetailView,
+    HeroSlidePictureView,
+    HeroSlidesOrderView,
+    HeroSlidesView,
     HomeSectionDetailView,
     HomeSectionsView,
 )
@@ -37,4 +42,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
     ),
     path("home-sections/", HomeSectionsView.as_view(), name="admin-home-sections"),
     path("home-sections/<str:key>/", HomeSectionDetailView.as_view(), name="admin-home-section-detail"),
+    # ``order/`` is declared before the detail routes so the reserved segment is never read as an id.
+    path("hero-slides/", HeroSlidesView.as_view(), name="admin-hero-slides"),
+    path("hero-slides/order/", HeroSlidesOrderView.as_view(), name="admin-hero-slides-order"),
+    path("hero-slides/<int:pk>/", HeroSlideDetailView.as_view(), name="admin-hero-slide-detail"),
+    path("hero-slides/<int:pk>/picture/", HeroSlidePictureView.as_view(), name="admin-hero-slide-picture"),
+    path("hero-slides/<int:pk>/<str:action>/", HeroSlideActionView.as_view(), name="admin-hero-slide-action"),
 ]

@@ -437,10 +437,6 @@ msgstr "The AI did not process this photo. Try another photo."
 msgid "AI bu so‘rovni bajarmadi. Ma’lumotlarni tekshirib, qayta urinib ko‘ring."
 msgstr "The AI did not complete this request. Check the data and try again."
 
-#: glowderma/assistant/scenes/library.py
-msgid "AI hozir javob bermadi: birozdan so‘ng qayta saqlab ko‘ring."
-msgstr "The AI did not answer: try saving again in a moment."
-
 #: glowderma/assistant/scenes/services.py
 #: glowderma/assistant/services.py
 msgid "AI javobini tushunib bo‘lmadi. Qayta urinib ko‘ring."
@@ -1452,7 +1448,6 @@ msgstr "This slug is already taken."
 msgid "Bu takliflar hali tayyor emas yoki allaqachon ko‘rib chiqilgan."
 msgstr "These suggestions are not ready yet or were already reviewed."
 
-#: glowderma/assistant/scenes/library.py
 #: glowderma/assistant/scenes/services.py
 msgid "Bu tavsif bo‘yicha sahna yaratib bo‘lmaydi: unda odamlar, qo‘llar, yozuv yoki brend bo‘lmasligi kerak. Faqat fon va atrofni tasvirlang."
 msgstr "A scene can't be made from this description: it must not contain people, hands, text or brands. Describe only the background and surroundings."
@@ -1952,8 +1947,13 @@ msgid "Eskirgan: %(ago)s"
 msgstr "Stale: %(ago)s"
 
 #: admin history (professionals.Professional)
+#: model metadata
 msgid "E’lon qilingan"
 msgstr "Published"
+
+#: glowderma/catalog/hero.py
+msgid "E’lon qilingan slayd o‘chirilmaydi: avval uni saytdan oling."
+msgstr "A published slide cannot be deleted: take it off the website first."
 
 #: glowderma/site_config/templates/site_config/console/settings.html
 msgid "E’lon qilinmagan"
@@ -1970,6 +1970,14 @@ msgstr "Publishing…"
 #: glowderma/site_config/templates/site_config/console/settings.html
 msgid "E’lon qilish"
 msgstr "Publish"
+
+#: glowderma/catalog/hero.py
+msgid "E’lon qilish uchun 5:4 rasm kerak."
+msgstr "A 5:4 picture is needed to publish."
+
+#: glowderma/catalog/hero.py
+msgid "E’lon qilish uchun sarlavha (o‘zbekcha) kerak."
+msgstr "A headline (in Uzbek) is needed to publish."
 
 #: glowderma/site_config/templates/site_config/console/settings.html
 msgid "E’lon qilishdan oldin o‘zgarishlarni saqlang."
@@ -3040,6 +3048,7 @@ msgstr "Recalculate, bypassing the cache"
 msgid "Kesilgan qism juda kichik: kamida 200 piksel bo‘lsin."
 msgstr "The crop is too small: keep at least 200 pixels."
 
+#: glowderma/catalog/hero.py
 #: glowderma/catalog/services.py
 msgid "Kesish chegarasi rasm ichida va kerakli shaklda bo‘lishi kerak."
 msgstr "The crop must lie inside the image and have the required shape."
@@ -3090,6 +3099,10 @@ msgstr "Added by"
 #: glowderma/delivery/admin.py
 msgid "Klasslar"
 msgstr "Classes"
+
+#: model metadata
+msgid "Klinik uslub"
+msgstr "Clinical style"
 
 #: config/settings/ops_admin.py
 msgid "Klinika"
@@ -3334,6 +3347,10 @@ msgstr "The product was changed elsewhere: refresh the page and try again."
 msgid "Mahsulot chegarasi, qo‘l va kesilganlikni aniqlaydigan arzon model."
 msgstr "The low-cost model that finds the product's box, hands and cut-off edges."
 
+#: model metadata
+msgid "Mahsulot markazda"
+msgstr "Product in the centre"
+
 #: glowderma/assistant/templates/assistant/console/settings.html
 msgid "Mahsulot matnlari uchun AI yordamchi: yoqish, byudjetlar va cheklovlar. Har bir o‘zgarish audit jurnaliga yoziladi va keyingi so‘rovdan boshlab ishlaydi (qayta ishga tushirish shart emas)."
 msgstr "The AI assistant for product texts: on/off, budgets and limits. Every change is written to the audit log and applies from the next request (no restart needed)."
@@ -3460,6 +3477,14 @@ msgstr "Contact person"
 #: glowderma/delivery/admin.py
 msgid "Mas’ul telefoni"
 msgstr "Contact phone"
+
+#: model metadata
+msgid "Matn chapda"
+msgstr "Text on the left"
+
+#: model metadata
+msgid "Matn o‘ngda"
+msgstr "Text on the right"
 
 #: glowderma/site_config/forms.py
 msgid "Matnlar saqlandi"
@@ -3806,15 +3831,15 @@ msgstr "Sample product (ID)"
 msgid "Namuna mahsulotda sinash"
 msgstr "Test on a sample product"
 
-#: glowderma/assistant/scenes/library.py
+#: glowderma/assistant/scenes/services.py
 msgid "Namuna rasmda mahsulot bor: u har bir sahnaga tushib qoladi. Faqat sahnaning o‘zi (sirt, fon, bezaklar) bor rasm yuklang."
 msgstr "The reference shows a product: it would appear in every scene. Upload a picture of the scene alone (surface, backdrop, props)."
 
-#: glowderma/assistant/scenes/library.py
+#: glowderma/assistant/scenes/services.py
 msgid "Namuna rasmda odam yoki qo‘l bor. Faqat sahnaning o‘zi bor rasm yuklang."
 msgstr "The reference shows a person or a hand. Upload a picture of the scene alone."
 
-#: glowderma/assistant/scenes/library.py
+#: glowderma/assistant/scenes/services.py
 msgid "Namuna rasmda yozuv yoki logotip bor. Yozuvsiz rasm yuklang."
 msgstr "The reference shows text or a logo. Upload a picture without text."
 
@@ -4020,6 +4045,10 @@ msgstr "Object"
 #: glowderma.core.labels.AUDIT_LOG_EXPORT_HEADERS
 msgid "Obyekt ID"
 msgstr "Object ID"
+
+#: model metadata
+msgid "Och parda, to‘q matn"
+msgstr "Light veil, dark text"
 
 #: admin history (delivery.WarehouseHours)
 msgid "Ochiladi"
@@ -4829,6 +4858,14 @@ msgstr "The image must not exceed 5 MB."
 msgid "Rasm bilan ishlash rejimida modelga yuboriladigan rasmlar soni (8 tagacha)."
 msgstr "How many images the photo mode sends to the model (up to 8)."
 
+#: glowderma/catalog/hero.py
+msgid "Rasm juda kichik: tanlangan qism kamida 1000 piksel enida bo‘lsin."
+msgstr "The picture is too small: the chosen part must be at least 1000 pixels wide."
+
+#: glowderma/catalog/hero.py
+msgid "Rasm juda kichik: tanlangan qism kamida 640 piksel enida bo‘lsin."
+msgstr "The picture is too small: the chosen part must be at least 640 pixels wide."
+
 #: glowderma/assistant/scenes/services.py
 msgid "Rasm o‘zgartirilgan yoki o‘chirilgan: qaytadan yarating."
 msgstr "The photo was changed or deleted: create it again."
@@ -5032,6 +5069,8 @@ msgid "Sahnani tasvirlang (ko‘pi bilan 400 belgi)."
 msgstr "Describe the scene (at most 400 characters)."
 
 #: glowderma/assistant/scenes/library.py
+#: glowderma/assistant/scenes/services.py
+#: glowderma/assistant/scenes/template_edits.py
 msgid "Sahnani tasvirlang yoki namuna rasm yuklang."
 msgstr "Describe the scene or upload a reference picture."
 
@@ -5147,6 +5186,10 @@ msgstr "Site"
 msgid "Sayt sozlamalari"
 msgstr "Site settings"
 
+#: model metadata
+msgid "Saytdagi"
+msgstr "On the website"
+
 #: glowderma/professionals/api/admin/views/specialists.py
 msgid "Se"
 msgstr "Tue"
@@ -5210,6 +5253,10 @@ msgstr "End session"
 msgid "Sh"
 msgstr "Sat"
 
+#: glowderma/assistant/scenes/template_jobs.py
+msgid "Shablon hali saqlanmoqda: AI tekshiruvi tugashini kuting."
+msgstr "The template is still being saved: wait for the AI check to finish."
+
 #: model metadata
 msgid "Shablon namunasi"
 msgstr "Template preview"
@@ -5229,6 +5276,10 @@ msgstr "Template “%(status)s”: %(text)s"
 #: glowderma/assistant/templates/assistant/console/scenes.html
 msgid "Shablonlar"
 msgstr "Templates"
+
+#: model metadata
+msgid "Shablonni saqlash"
+msgstr "Template save"
 
 #: glowderma.core.labels.WEEKDAYS
 #: model metadata
@@ -5298,6 +5349,14 @@ msgstr "Policy v%(version)s"
 #: glowderma/accounts/console/notices.py
 msgid "Siz konsoldan chiqdingiz."
 msgstr "You have signed out of the console."
+
+#: glowderma/catalog/hero.py
+msgid "Slayd arxivda: avval uni qaytaring."
+msgstr "The slide is archived: restore it first."
+
+#: glowderma/catalog/hero.py
+msgid "Slayd e’lon qilinmagan."
+msgstr "The slide is not published."
 
 #: admin history (professionals.Professional)
 msgid "Slot qadami (daq.)"
@@ -5891,6 +5950,10 @@ msgstr "Payments and refunds"
 #: glowderma/commerce/admin.py
 msgid "To‘lovlar"
 msgstr "Payments"
+
+#: model metadata
+msgid "To‘q parda, och matn"
+msgstr "Dark veil, light text"
 
 #: model metadata
 msgid "To‘xtatildi"
@@ -6688,6 +6751,10 @@ msgid "Zaxira kodni kiriting."
 msgstr "Enter a recovery code."
 
 #: model metadata
+msgid "afzalliklar"
+msgstr "benefits"
+
+#: model metadata
 msgid "aksiya"
 msgstr "promotion"
 
@@ -6871,6 +6938,18 @@ msgstr "reversal entry"
 #: model metadata
 msgid "bekor qilish yuborilgan"
 msgstr "cancellation sent"
+
+#: model metadata
+msgid "belgi (en)"
+msgstr "badge (en)"
+
+#: model metadata
+msgid "belgi (ru)"
+msgstr "badge (ru)"
+
+#: model metadata
+msgid "belgi (uz)"
+msgstr "badge (uz)"
 
 #: model metadata
 msgid "belgilar"
@@ -7558,6 +7637,14 @@ msgid "kanal"
 msgstr "channel"
 
 #: model metadata
+msgid "karusel slaydi"
+msgstr "carousel slide"
+
+#: model metadata
+msgid "karusel slaydlari"
+msgstr "carousel slides"
+
+#: model metadata
 msgid "kategoriya"
 msgstr "category"
 
@@ -8073,6 +8160,10 @@ msgstr[0] "discrepancy"
 msgstr[1] "discrepancies"
 
 #: model metadata
+msgid "nusxa"
+msgstr "copy"
+
+#: model metadata
 msgid "obyekt ID"
 msgstr "object ID"
 
@@ -8303,6 +8394,10 @@ msgstr "in Uzbek"
 #: model metadata
 msgid "parametrlar"
 msgstr "parameters"
+
+#: model metadata
+msgid "parda kuchi"
+msgstr "veil strength"
 
 #: model metadata
 msgid "parol"
@@ -8592,8 +8687,16 @@ msgid "rad etilgan"
 msgstr "rejected at"
 
 #: model metadata
+msgid "rang"
+msgstr "tone"
+
+#: model metadata
 msgid "rasm"
 msgstr "image"
+
+#: model metadata
+msgid "rasm (5:4)"
+msgstr "picture (5:4)"
 
 #: model metadata
 msgid "rasm bo‘yi"
@@ -8821,6 +8924,18 @@ msgstr "synced at"
 #: model metadata
 msgid "siyosat"
 msgstr "policy"
+
+#: model metadata
+msgid "slayd"
+msgstr "slide"
+
+#: model metadata
+msgid "slayd mazmuni"
+msgstr "slide content"
+
+#: model metadata
+msgid "slayd mazmunlari"
+msgstr "slide contents"
 
 #: model metadata
 msgid "slot qadami (daq.)"
@@ -9086,6 +9201,18 @@ msgstr "test error"
 #: model metadata
 msgid "telefon"
 msgstr "phone"
+
+#: model metadata
+msgid "telefon rasmi (4:5)"
+msgstr "phone picture (4:5)"
+
+#: model metadata
+msgid "telefon rasmi bo‘yi"
+msgstr "phone picture height"
+
+#: model metadata
+msgid "telefon rasmi eni"
+msgstr "phone picture width"
 
 #: model metadata
 msgid "temperatura"
@@ -9637,9 +9764,3 @@ msgstr "№"
 #: glowderma/commerce/admin.py
 msgid "№%(number)s raqamli buyurtma topilmadi."
 msgstr "Order №%(number)s was not found."
-
-msgid "Shablonni saqlash"
-msgstr "Template save"
-
-msgid "Shablon hali saqlanmoqda: AI tekshiruvi tugashini kuting."
-msgstr "The template is still being saved: wait for the AI check to finish."

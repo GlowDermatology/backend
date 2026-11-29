@@ -96,6 +96,7 @@ def test_empty_storefront(at_hour: Callable[[int], None]) -> None:
         "content_language": "uz",
         "online_sales_enabled": True,
         "stats": {"products": 0, "products_in_stock": 0, "categories": 0, "specialists": 0, "clinics": 0},
+        "hero": [],
         "spotlight": [],
         "rails": [],
         "categories": None,

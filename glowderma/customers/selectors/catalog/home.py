@@ -1,6 +1,9 @@
-"""The storefront landing page (``GET home/``): the shop's numbers, the spotlight, the product rails, the
-categories and specialists staff picked, and the cashback tiers, in a bounded number of queries whatever the
-catalog size.
+"""The storefront landing page (``GET home/``): the shop's numbers, the hero slides, the spotlight, the
+product rails, the categories and specialists staff picked, and the cashback tiers, in a bounded number of
+queries whatever the catalog size.
+
+``hero`` is the promotional slides staff published (admin «Bosh sahifa», ``catalog.hero``) that show now: in
+their dates, their product visible. The website's hero shows them; with none it shows the spotlight.
 
 Each section is automatic (``landing.automatic``) unless staff filled it by hand (``landing.picks``, admin
 «Bosh sahifa»): a hand-filled spotlight keeps its order (no hourly rotation), and a hand-filled
@@ -12,7 +15,8 @@ lists every active category and every listed specialist, as before).
 landing's unfiltered feed starts there, so it never repeats the rail. A hand-filled ``new`` rail is not the
 newest products, so the feed then starts at the newest (``null``).
 
-Queries: the automatic lists (``landing.automatic``), the picks (``landing.picks``), one product read and one
+Queries: the automatic lists (``landing.automatic``), the picks (``landing.picks``), the hero slides shown
+now (one read and its prefetch), one product read and one
 ``product_cards`` call (stock + images, + the cart when signed in) over the union of every id, five counts
 and the active cashback policy (with its tiers).
 """
@@ -23,10 +27,12 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from glowderma.catalog import hero as catalog_hero
 from glowderma.catalog import selectors as catalog_selectors
 from glowderma.commerce import selectors as commerce_selectors
 from glowderma.core import enums, integration_modes, timeutils
 from glowderma.customers.selectors.catalog import categories, feed, products
+from glowderma.customers.selectors.catalog import hero as landing_hero
 from glowderma.customers.selectors.landing import automatic, picks
 from glowderma.loyalty import selectors as loyalty_selectors
 from glowderma.professionals import selectors as professional_selectors
@@ -67,6 +73,7 @@ def home_payload(lang: str, customer_id: int | None = None, now: datetime | None
     }
     rail_ids = {key: chosen.products.get(key, automatic_rails[key]) for key in RAIL_KEYS}
     manual_spotlight = chosen.products.get(enums.HomeSectionKey.SPOTLIGHT)
+    slides = catalog_hero.shown_now(instant)
     # The feed continues after the automatic `new` rail, so the landing never shows those products twice.
     feed_cursor = (
         feed.encode_cursor(feed.FeedCursor(created_at=lists.newest[-1][1], id=lists.newest[-1][0]))
@@ -77,6 +84,7 @@ def home_payload(lang: str, customer_id: int | None = None, now: datetime | None
         dict.fromkeys(
             [*lists.new, *lists.promo, *lists.bestsellers, *lists.low_stock, *(manual_spotlight or [])]
             + [pk for key in RAIL_KEYS for pk in rail_ids[key]]
+            + [slide.product_id for slide, _ in slides]
         )
     )
     rows = {row.pk: row for row in products.customer_products().filter(pk__in=union)} if union else {}
@@ -120,6 +128,11 @@ def home_payload(lang: str, customer_id: int | None = None, now: datetime | None
             "specialists": professional_selectors.booking_catalogue().count(),
             "clinics": professional_selectors.active_locations().count(),
         },
+        "hero": [
+            landing_hero.slide_payload(slide.pk, live, cards[slide.product_id], lang)
+            for slide, live in slides
+            if slide.product_id in cards
+        ][: catalog_hero.HERO_SLIDES_SHOWN],
         "spotlight": spotlight,
         "rails": rails,
         "categories": chosen.categories,

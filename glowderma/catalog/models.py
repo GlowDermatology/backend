@@ -535,3 +535,128 @@ class HomePick(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.section} #{self.position + 1}"
+
+
+# A hero slide's limits: the texts are set large in a narrow column, so they are short on purpose.
+HERO_HEADLINE_MAX = 60
+HERO_SUBTITLE_MAX = 120
+HERO_BADGE_MAX = 24
+HERO_BENEFIT_MAX = 48
+HERO_BENEFITS_MAX = 3
+HERO_SLIDES_SHOWN = 8  # the carousel's frames
+HERO_OVERLAY_DEFAULT = 70
+
+
+class HeroSlide(TimeStampedModel):
+    """A promotional slide of the landing's hero carousel, for one product (several slides may show the same
+    product). Its texts, pictures and looks are in :class:`HeroSlideContent`; the price, the stock and the
+    cashback are read from the product when the page is built, never stored here."""
+
+    product = models.ForeignKey(
+        "catalog.Product", on_delete=models.CASCADE, related_name="hero_slides", verbose_name="mahsulot"
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=enums.HeroSlideStatus.choices,
+        default=enums.HeroSlideStatus.DRAFT,
+        verbose_name="holat",
+    )
+    position = models.PositiveIntegerField(default=0, verbose_name="tartib")
+    starts_at = models.DateTimeField(null=True, blank=True, verbose_name="boshlanishi")
+    ends_at = models.DateTimeField(null=True, blank=True, verbose_name="tugashi")
+    published_at = models.DateTimeField(null=True, blank=True, verbose_name="e’lon qilingan")
+    created_by = models.ForeignKey(
+        "accounts.StaffUser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="yaratgan",
+    )
+    updated_by = models.ForeignKey(
+        "accounts.StaffUser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="oxirgi o‘zgartirgan",
+    )
+
+    class Meta:
+        verbose_name = "karusel slaydi"
+        verbose_name_plural = "karusel slaydlari"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(starts_at__isnull=True) | Q(ends_at__isnull=True) | Q(ends_at__gt=F("starts_at")),
+                name="catalog_heroslide_ends_after_starts",
+            ),
+        ]
+        indexes = [models.Index(fields=["status", "position", "id"], name="catalog_heroslide_shown")]
+        ordering = ["position", "id"]
+
+    def __str__(self) -> str:
+        return f"#{self.pk} ({self.get_status_display()})"
+
+
+class HeroSlideContent(TimeStampedModel):
+    """What a slide shows, twice: the ``draft`` staff edit and the ``live`` copy the website shows. Publishing
+    copies the draft over the live copy, so an edit of a published slide is not public until then.
+
+    The two copies of a slide may name the same stored picture (``hero/<slide>/<hash>.webp``); a file is
+    deleted only when neither names it (``catalog.hero``)."""
+
+    slide = models.ForeignKey(
+        HeroSlide, on_delete=models.CASCADE, related_name="contents", verbose_name="slayd"
+    )
+    stage = models.CharField(max_length=8, choices=enums.HeroSlideStage.choices, verbose_name="nusxa")
+    # the 5:4 picture (computers, tablets) and its optional 4:5 composition for phones
+    image = models.FileField(
+        upload_to=media.hero_image_path, max_length=255, blank=True, verbose_name="rasm (5:4)"
+    )
+    image_width = models.PositiveIntegerField(null=True, blank=True, verbose_name="rasm eni")
+    image_height = models.PositiveIntegerField(null=True, blank=True, verbose_name="rasm bo‘yi")
+    image_mobile = models.FileField(
+        upload_to=media.hero_image_path, max_length=255, blank=True, verbose_name="telefon rasmi (4:5)"
+    )
+    image_mobile_width = models.PositiveIntegerField(null=True, blank=True, verbose_name="telefon rasmi eni")
+    image_mobile_height = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="telefon rasmi bo‘yi"
+    )
+    headline_uz = models.CharField(max_length=HERO_HEADLINE_MAX, blank=True, verbose_name="sarlavha (uz)")
+    headline_ru = models.CharField(max_length=HERO_HEADLINE_MAX, blank=True, verbose_name="sarlavha (ru)")
+    headline_en = models.CharField(max_length=HERO_HEADLINE_MAX, blank=True, verbose_name="sarlavha (en)")
+    subtitle_uz = models.CharField(max_length=HERO_SUBTITLE_MAX, blank=True, verbose_name="tavsif (uz)")
+    subtitle_ru = models.CharField(max_length=HERO_SUBTITLE_MAX, blank=True, verbose_name="tavsif (ru)")
+    subtitle_en = models.CharField(max_length=HERO_SUBTITLE_MAX, blank=True, verbose_name="tavsif (en)")
+    badge_uz = models.CharField(max_length=HERO_BADGE_MAX, blank=True, verbose_name="belgi (uz)")
+    badge_ru = models.CharField(max_length=HERO_BADGE_MAX, blank=True, verbose_name="belgi (ru)")
+    badge_en = models.CharField(max_length=HERO_BADGE_MAX, blank=True, verbose_name="belgi (en)")
+    # up to three: [{"icon": HeroBenefitIcon, "uz": "...", "ru": "...", "en": "..."}]
+    benefits = models.JSONField(default=list, blank=True, verbose_name="afzalliklar")
+    layout = models.CharField(
+        max_length=16,
+        choices=enums.HeroLayout.choices,
+        default=enums.HeroLayout.EDITORIAL_LEFT,
+        verbose_name="joylashuv",
+    )
+    tone = models.CharField(
+        max_length=10, choices=enums.HeroTone.choices, default=enums.HeroTone.ESPRESSO, verbose_name="rang"
+    )
+    # how strong the veil behind the text is, 0-100
+    overlay = models.PositiveSmallIntegerField(default=HERO_OVERLAY_DEFAULT, verbose_name="parda kuchi")
+
+    class Meta:
+        verbose_name = "slayd mazmuni"
+        verbose_name_plural = "slayd mazmunlari"
+        constraints = [
+            models.UniqueConstraint(fields=["slide", "stage"], name="catalog_herocontent_slide_stage"),
+            models.CheckConstraint(condition=Q(overlay__lte=100), name="catalog_herocontent_overlay_range"),
+            # what the website shows always has its picture and its headline
+            models.CheckConstraint(
+                condition=~Q(stage=enums.HeroSlideStage.LIVE) | (~Q(image="") & ~Q(headline_uz="")),
+                name="catalog_herocontent_live_complete",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"#{self.slide_id} {self.get_stage_display()}"

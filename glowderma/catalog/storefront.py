@@ -1,13 +1,22 @@
 """What the website shows from ``catalog`` (``core.storefront``): products (every list, page and the landing:
 one tag; and the categories' product counts and banner links), categories (their names are on product cards
-too), banners and the landing's hand-picked sections.
+too), banners, the landing's hand-picked sections and its hero slides.
 
 ``connect`` watches the models' saves and deletes; the ``QuerySet.update()`` / ``bulk_*`` writes in
 ``catalog.services`` (orders, the Billz sync, the landing picks) call ``storefront.changed`` themselves."""
 
 from __future__ import annotations
 
-from glowderma.catalog.models import Banner, Category, HomePick, Product, ProductImage, ProductStock
+from glowderma.catalog.models import (
+    Banner,
+    Category,
+    HeroSlide,
+    HeroSlideContent,
+    HomePick,
+    Product,
+    ProductImage,
+    ProductStock,
+)
 from glowderma.core import storefront
 
 # What a product change can show: its cards and pages, its category's product count (a product's status,
@@ -24,6 +33,9 @@ def connect() -> None:
     storefront.watch(Category, [storefront.CATEGORIES, storefront.PRODUCTS, storefront.BANNERS])
     storefront.watch(Banner, [storefront.BANNERS])
     storefront.watch(HomePick, [storefront.HOME])
+    # A hero slide and either copy of its content (publishing writes the live one).
+    storefront.watch(HeroSlide, [storefront.HOME])
+    storefront.watch(HeroSlideContent, [storefront.HOME])
 
 
 __all__ = [

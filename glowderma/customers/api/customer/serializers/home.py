@@ -32,6 +32,33 @@ class HomeSpotlightSerializer(serializers.Serializer[dict[str, Any]]):
     product = ProductCardSerializer()
 
 
+class HomeHeroBenefitSerializer(serializers.Serializer[dict[str, Any]]):
+    icon = serializers.ChoiceField(choices=enums.HeroBenefitIcon.values)
+    text = serializers.CharField()
+
+
+class HomeHeroSlideSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    image_url = serializers.CharField(help_text="The 5:4 picture (WebP, up to 2000 px wide): no text in it.")
+    image_width = serializers.IntegerField()
+    image_height = serializers.IntegerField()
+    image_mobile_url = serializers.CharField(
+        allow_null=True, help_text="Its 4:5 composition for phones; null = show `image_url` cropped."
+    )
+    image_mobile_width = serializers.IntegerField(allow_null=True)
+    image_mobile_height = serializers.IntegerField(allow_null=True)
+    layout = serializers.ChoiceField(
+        choices=enums.HeroLayout.values, help_text="Where the text sits and where the picture's product is."
+    )
+    tone = serializers.ChoiceField(choices=enums.HeroTone.values)
+    overlay = serializers.IntegerField(help_text="0-100: how strong the veil behind the text is.")
+    badge = serializers.CharField(allow_blank=True)
+    headline = serializers.CharField()
+    subtitle = serializers.CharField(allow_blank=True)
+    benefits = HomeHeroBenefitSerializer(many=True, help_text="Up to 3.")
+    product = ProductCardSerializer(help_text="The product as it is now: price, promotion, stock.")
+
+
 class HomeRailSerializer(serializers.Serializer[dict[str, Any]]):
     key = serializers.ChoiceField(choices=enums.HomeRailKey.values)
     items = ProductCardSerializer(many=True)
@@ -57,6 +84,13 @@ class HomeSerializer(serializers.Serializer[dict[str, Any]]):
     )
     online_sales_enabled = serializers.BooleanField()
     stats = HomeStatsSerializer()
+    hero = HomeHeroSlideSerializer(
+        many=True,
+        help_text=(
+            "The promotional slides staff published that show now (inside their dates, their product "
+            "visible), in order, at most 8. The website's hero shows them; empty = it shows `spotlight`."
+        ),
+    )
     spotlight = HomeSpotlightSerializer(
         many=True,
         help_text=(
@@ -101,6 +135,8 @@ class HomeSerializer(serializers.Serializer[dict[str, Any]]):
 
 __all__ = [
     "HomeCashbackSerializer",
+    "HomeHeroBenefitSerializer",
+    "HomeHeroSlideSerializer",
     "HomeCashbackTierSerializer",
     "HomeRailSerializer",
     "HomeSerializer",

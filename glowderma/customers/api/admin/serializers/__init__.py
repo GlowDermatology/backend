@@ -27,6 +27,20 @@ from glowderma.customers.api.admin.serializers.cashback import (
     CashbackAdjustmentResultSerializer,
     CashbackAdjustmentSerializer,
 )
+from glowderma.customers.api.admin.serializers.hero import (
+    CropField,
+    HeroBenefitSerializer,
+    HeroContentSerializer,
+    HeroPictureQuerySerializer,
+    HeroPictureSerializer,
+    HeroSlideCreateSerializer,
+    HeroSlideOrderSerializer,
+    HeroSlidePatchSerializer,
+    HeroSlideProductSerializer,
+    HeroSlideSerializer,
+    HeroSlidesQuerySerializer,
+    HeroSlidesSerializer,
+)
 from glowderma.customers.api.admin.serializers.home import (
     HomeSectionItemSerializer,
     HomeSectionSerializer,
@@ -42,11 +56,10 @@ from glowderma.customers.api.admin.serializers.sessions import (
 
 __all__ = [
     "AdminCustomerSessionSerializer",
-    "REASON_MAX_LENGTH",
-    "REASON_MIN_LENGTH",
     "CashbackAdjustmentDirectionSerializer",
     "CashbackAdjustmentResultSerializer",
     "CashbackAdjustmentSerializer",
+    "CropField",
     "CustomerCardSerializer",
     "CustomerDeviceRowSerializer",
     "CustomerDeviceSerializer",
@@ -54,6 +67,17 @@ __all__ = [
     "CustomerListQuerySerializer",
     "CustomerTierSerializer",
     "CustomerTotalsSerializer",
+    "HeroBenefitSerializer",
+    "HeroContentSerializer",
+    "HeroPictureQuerySerializer",
+    "HeroPictureSerializer",
+    "HeroSlideCreateSerializer",
+    "HeroSlideOrderSerializer",
+    "HeroSlidePatchSerializer",
+    "HeroSlideProductSerializer",
+    "HeroSlideSerializer",
+    "HeroSlidesQuerySerializer",
+    "HeroSlidesSerializer",
     "HomeSectionItemSerializer",
     "HomeSectionSerializer",
     "HomeSectionWriteSerializer",
@@ -62,4 +86,6 @@ __all__ = [
     "NextTierSerializer",
     "OnlineOrdersSerializer",
     "PurchaseSerializer",
+    "REASON_MAX_LENGTH",
+    "REASON_MIN_LENGTH",
 ]

@@ -766,6 +766,65 @@ class HomeRailKey(TextChoices):
     BESTSELLERS = "bestsellers", "Ko‘p sotilganlar"
 
 
+class HeroSlideStatus(TextChoices):
+    """A landing hero slide (admin «Bosh sahifa»): only a published one is shown, inside its dates."""
+
+    DRAFT = "draft", "Qoralama"
+    PUBLISHED = "published", "E’lon qilingan"
+    ARCHIVED = "archived", "Arxivda"
+
+
+class HeroSlideStage(TextChoices):
+    """Which copy of a slide's content a row is: the one staff edit, or the one the website shows."""
+
+    DRAFT = "draft", "Qoralama"
+    LIVE = "live", "Saytdagi"
+
+
+class HeroSlideIssue(TextChoices):
+    """Why a published slide is not on the landing now."""
+
+    SCHEDULED = "scheduled", "Hali boshlanmagan"
+    ENDED = "ended", "Muddati tugagan"
+    PRODUCT_HIDDEN = "product_hidden", "Mahsulot saytda ko‘rinmaydi"
+
+
+class HeroLayout(TextChoices):
+    """Where a slide's text sits and where its picture keeps the product (the website's allowlist)."""
+
+    EDITORIAL_LEFT = "editorial_left", "Matn chapda"
+    EDITORIAL_RIGHT = "editorial_right", "Matn o‘ngda"
+    SPOTLIGHT = "spotlight", "Mahsulot markazda"
+    CLINICAL = "clinical", "Klinik uslub"
+
+
+class HeroTone(TextChoices):
+    ESPRESSO = "espresso", "To‘q parda, och matn"
+    IVORY = "ivory", "Och parda, to‘q matn"
+
+
+class HeroImageShape(TextChoices):
+    DESKTOP = "desktop", "Kompyuter (5:4)"
+    MOBILE = "mobile", "Telefon (4:5)"
+
+
+class HeroBenefitIcon(TextChoices):
+    """The icons a slide's benefit may carry (the website draws these and no other)."""
+
+    DROPLET = "droplet", "Tomchi"
+    LEAF = "leaf", "Barg"
+    SHIELD = "shield", "Qalqon"
+    SPARKLES = "sparkles", "Yaltirash"
+    SUN = "sun", "Quyosh"
+    MOON = "moon", "Oy"
+    FEATHER = "feather", "Pat"
+    FLASK = "flask", "Kolba"
+    HEART = "heart", "Yurak"
+    CLOCK = "clock", "Soat"
+    LAYERS = "layers", "Qatlamlar"
+    WIND = "wind", "Shabada"
+
+
 class HomeSectionKey(TextChoices):
     """A landing section staff can fill by hand (admin «Bosh sahifa»); one with no picks stays automatic."""
 

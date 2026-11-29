@@ -1963,6 +1963,60 @@ profil e’lon qilinmagan yoki filiali faol emas."); all errors on `ids`. 404 un
 `home_section.saved` (entity `home_section`, id = the key; `{ids}` before and after). The website reads the
 landing through its `shop:home` cache tag, which the admin's save revalidates, so a saved section shows at once.
 
+### 2.22 Hero slides («Bosh sahifa» → «Karusel»)
+
+The landing's hero carousel shows **promotional slides** staff make here; with none showing it falls back to the
+`spotlight` section of §2.21. A slide is for one product (several slides may show the same product) and is three
+layers kept apart:
+
+1. **Pictures** with no text in them: a 5:4 one (computers and tablets) and an optional 4:5 one for phones.
+2. **Looks** from allowlists: `layout` (`HeroLayout`: where the text sits and where the picture keeps the
+   product), `tone` (`HeroTone`) and `overlay` (0–100, how strong the veil behind the text is).
+3. **Content**: `headline` (≤ 60), `subtitle` (≤ 120), `badge` (≤ 24) in `uz` / `ru` / `en`, and up to 3
+   `benefits`, each an `icon` (`HeroBenefitIcon`) with a text (≤ 48). The website renders them as plain text.
+
+The price, the promotion, the stock and the cashback are **not** stored on a slide: the website reads them from
+the product each time it builds the page.
+
+**Draft and live.** A slide has two copies of its content: `draft` (what staff edit) and `live` (what the website
+shows, `null` until the first publish). Every edit writes the draft; `publish` copies it over the live copy, so a
+change of a published slide is not public until it is published again. `has_changes` says the two differ and
+`discard` takes the draft back to the live copy. `starts_at`, `ends_at`, the order and the product belong to the
+slide itself and apply at once.
+
+`HeroSlide` = `{id, status, position, starts_at, ends_at, published_at, created_at, updated_at, created_by,
+updated_by, product, draft, live, has_changes, showing, issue}`. `status` is `HeroSlideStatus`. `product` =
+`{id, name, price, image_url, visible, card}`: `card` is the customer `ProductCard` as it is now (Uzbek names;
+the preview draws the real price and stock from it), `null` when customers cannot see the product. `showing` =
+on the landing now; otherwise `issue` (`HeroSlideIssue`) says why a published slide is not. `HeroContent` =
+`{image_url, image_width, image_height, image_mobile_url, image_mobile_width, image_mobile_height, layout, tone,
+overlay, headline, subtitle, badge, benefits: [{icon, text}]}` with `headline`, `subtitle`, `badge` and
+`benefits[].text` as `{uz, ru, en}`.
+
+| Request | Result |
+|---|---|
+| `GET hero-slides/` | 200 `{"results": [HeroSlide]}`: the working list (drafts and published) in the carousel's order; `?archived=true` the archive, newest first. |
+| `POST hero-slides/` `{product_id, layout?, tone?}` | 201 a draft slide, last in the order. `product_id` `does_not_exist`. |
+| `GET hero-slides/{id}/` | 200 `HeroSlide`. |
+| `PATCH hero-slides/{id}/` | 200. Any of `headline`, `subtitle`, `badge` (leaves merged), `benefits` (the list replaced; a benefit with no Uzbek text is dropped; `max_length` over 3), `layout`, `tone`, `overlay`, `product_id`, `starts_at`, `ends_at` (`null` clears; `ends_at` `invalid` unless after `starts_at`). |
+| `PUT hero-slides/{id}/picture/` (multipart: `image`, `shape`, `crop?`) | 200. `shape` is `HeroImageShape`: `desktop` 5:4 stored up to 2000 px wide, `mobile` 4:5 up to 1200 px. Any JPEG, PNG or WebP up to 5 MB; `crop` = `[x, y, width, height]` as shares of the photo (a JSON array as text), omitted = the middle. The picture is cut to the exact shape and stored as WebP. `image` `required` / `unsupported_image` / `file_too_large` / `crop_too_small` (the kept part under 1000 px wide for `desktop`, 640 px for `mobile`); `crop` `invalid` / `invalid_crop` (outside the photo or another shape). |
+| `DELETE hero-slides/{id}/picture/?shape=` | 200: the draft loses that picture (the live copy keeps its own until `publish`). |
+| `POST hero-slides/{id}/publish/` | 200: the draft becomes the live copy, `status` `published`. 400 `image` `required` without the 5:4 picture, `headline.uz` `required` without the Uzbek headline (`ru` / `en` fall back to it). 409 `hero_slide_archived`. |
+| `POST hero-slides/{id}/unpublish/` | 200: off the website, `status` `draft`, the draft kept. 409 `hero_slide_not_published`. |
+| `POST hero-slides/{id}/discard/` | 200: the draft is the live copy again. 409 `hero_slide_not_published`. |
+| `POST hero-slides/{id}/archive/` | 200: off the website and out of the working list (`status` `archived`). |
+| `POST hero-slides/{id}/restore/` | 200: an archived slide is a draft again, last in the order. |
+| `DELETE hero-slides/{id}/` | 204: a draft or archived slide and its pictures. 409 `hero_slide_published`. |
+| `PUT hero-slides/order/` `{ids}` | 200 the working list in the new order; `ids` `mismatch` unless it is every slide that is not archived, each once. |
+
+Every write takes an optional `Idempotency-Key` and is audited (§3). The website shows a slide when it is
+`published`, inside its dates and its product is visible to customers, at most 8 in order; it reads them through
+the `shop:home` cache tag, which every public change revalidates. A date passing is picked up within the
+landing's one-minute cache lifetime.
+
+**Pictures on disk.** A picture is stored as `hero/<slide id>/<content hash>.webp`, so the draft and the live
+copy may name the same file. A file is deleted only when neither copy names it, after the transaction commits.
+
 ---
 
 ## 3. Enumerations
@@ -2028,6 +2082,12 @@ landing through its `shop:home` cache tag, which the admin's save revalidates, s
 | IntegrationMode | `fake`, `live` | `health/?ready=1`; the ops console settings page (§2.11) |
 | HomeSectionKey | `spotlight`, `new`, `promo`, `bestsellers`, `categories`, `specialists` | §2.21 `key` |
 | HomePickIssue | `hidden`, `no_image`, `not_promo` | §2.21 `issue` |
+| HeroSlideStatus | `draft`, `published`, `archived` | §2.22 `status` |
+| HeroSlideIssue | `scheduled`, `ended`, `product_hidden` | §2.22 `issue` |
+| HeroLayout | `editorial_left`, `editorial_right`, `spotlight`, `clinical` | §2.22 `layout` |
+| HeroTone | `espresso` (dark veil, light text), `ivory` (light veil, dark text) | §2.22 `tone` |
+| HeroImageShape | `desktop` (5:4), `mobile` (4:5) | §2.22 `shape` |
+| HeroBenefitIcon | `droplet`, `leaf`, `shield`, `sparkles`, `sun`, `moon`, `feather`, `flask`, `heart`, `clock`, `layers`, `wind` | §2.22 `benefits[].icon` |
 | SeoSeverity (B-W1) | `error`, `warning`, `info` | `seo_status.issues[].severity` (§2.3, §2.4) |
 | SeoIssueCode (B-W1) | `name_missing`, `name_translation_missing`, `description_missing`, `description_short`, `images_missing`, `alt_text_fallback`, `category_missing`, `seo_title_missing`, `seo_title_short`, `seo_title_long`, `seo_description_missing`, `seo_description_short`, `seo_description_long`, `image_missing`, `no_active_products` | `seo_status.issues[].code` (§2.3, §2.4) |
 
@@ -2055,6 +2115,7 @@ and the hand-run fixes listed in rule 1 are superuser-only; `staff.*` is manager
 | Shell | `settings.updated` (changed leaves only, each `{from, to}`; legal-text leaves as `{changed, old_len, new_len, sha256}`, §2.11), `settings.terms_published` (`{from, to, sha256}`, §2.11) — both written by the ops console settings page since 2026-11-07, `export.downloaded` |
 | M2 (customer API) | The customer, payment and POS actions listed in `docs/api/customer-api-v1.md` §3 ("Audit actions added in M2"): `customer.*` (B-W1 adds `customer.session_revoked`, also by staff from §2.6, and `customer.sessions_revoked`), `auth.device_mismatch`, `appointment.requested`, `appointment.cancelled` (`by: "customer"`), `payment.late_capture`, `pos.*`. The `audit-log/` filters accept them unchanged. |
 | Home page (§2.21; prefix `home_section`, business tier) | `home_section.saved` (entity `home_section`, id = the section key; `{ids}` before / after: product or specialist ids as strings, category slugs), written by `catalog` (products, categories) and `professionals` (specialists) |
+| Hero slides (§2.22; prefix `hero_slide`, business tier) | `hero_slide.created`, `hero_slide.updated` (the changed keys: `product_id`, `starts_at`, `ends_at`, `draft.*`), `hero_slide.picture_set` (`{image|image_mobile, width, height, source: upload|ai}`), `hero_slide.picture_removed`, `hero_slide.published` (the live copy), `hero_slide.unpublished`, `hero_slide.changes_discarded`, `hero_slide.archived`, `hero_slide.restored`, `hero_slide.deleted`, `hero_slide.reordered` (`{ids}` before / after); entity `hero_slide` |
 | Specialists and services (admin API, §2.17) | `professional.created` (the new row), `professional.updated` (changed fields `{field: old}` / `{field: new}`), `professional.deactivated` (changed fields + `upcoming_appointments`, `forced`), `professional.activated`, `professional.photo_updated` (`{photo}` / `{photo, sha256}`), `professional.photo_deleted`, `professional.services_updated` (`{services: [{service_id, price, duration_min, is_active}]}` before / after), `schedule.hours_updated` (`{days: [WorkingDay]}` before / after), `schedule.override_created`, `schedule.override_deleted` (`{override_id, date, start, end, location_id, note}`), `schedule.block_created`, `schedule.block_deleted` (`{block_id, start, end, kind, label}`) — all with object type `professional` and the specialist's id, so `audit-log/?object_type=professional&object_id=…` is one specialist's history; `service.created`, `service.updated`, `service.deactivated`, `service.activated` (object type `service`); `location.created`, `location.updated` (object type `location`). One row per operation, none when nothing changed. |
 | Django admin (editable models) | `<model>.created`, `<model>.updated`, `<model>.deleted` for `location`, `professional`, `service`, `professional_service`, `working_hours`, `blocked_period`; `working_hours_override.created`, `working_hours_override.updated`, `working_hours_override.deleted` (the override is the seventh editable model, T13) |
 

@@ -79,6 +79,10 @@ from glowderma.customers.selectors.catalog.feed import (
     encode_cursor,
     product_feed,
 )
+from glowderma.customers.selectors.catalog.hero import (
+    hero_slide,
+    hero_slides,
+)
 from glowderma.customers.selectors.catalog.home import (
     RAIL_KEYS,
     cashback_payload,
@@ -155,6 +159,8 @@ __all__ = [
     "encode_cursor",
     "filter_in_stock",
     "get_customer",
+    "hero_slide",
+    "hero_slides",
     "home_payload",
     "home_section",
     "home_sections",

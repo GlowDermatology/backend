@@ -4120,6 +4120,673 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/hero-slides/:
+    get:
+      operationId: admin_hero_slides_list
+      description: 'The landing''s hero slides: the working list (drafts and published
+        ones) in the carousel''s order, or the archive. Each has the copy staff edit
+        (`draft`), the copy the website shows (`live`), `has_changes`, and whether
+        it is on the landing now (`showing`, else `issue`).'
+      parameters:
+      - in: query
+        name: archived
+        schema:
+          type: boolean
+        description: true = the archive instead of the working list.
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlides'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: admin_hero_slides_create
+      description: A draft slide for a product, last in the order (several slides
+        may show one product).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeroSlideCreateRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlide'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/hero-slides/{id}/:
+    get:
+      operationId: admin_hero_slides_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlide'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    patch:
+      operationId: admin_hero_slides_partial_update
+      description: 'Edits the draft copy (`headline`, `subtitle`, `badge`: leaves
+        merged; `benefits`: the list replaced, at most 3; `layout`, `tone`, `overlay`)
+        and the slide''s own `product_id`, `starts_at` and `ends_at` (these apply
+        at once). A published slide keeps showing its live copy until `publish`. 400
+        `ends_at` `invalid` when it is not after `starts_at`.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHeroSlidePatchRequest'
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlide'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_hero_slides_destroy
+      description: Deletes a draft or archived slide with its pictures. 409 `hero_slide_published`.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/hero-slides/{id}/{action}/:
+    post:
+      operationId: admin_hero_slides_action_create
+      description: '`publish`: the draft becomes what the website shows (400 `image`
+        / `headline.uz` `required` without the 5:4 picture or the Uzbek headline;
+        409 `hero_slide_archived`). `unpublish`: off the website, the draft kept (409
+        `hero_slide_not_published`). `discard`: the draft goes back to the live copy
+        (409 `hero_slide_not_published`). `archive`: off the website and out of the
+        working list. `restore`: an archived slide is a draft again, last in the order.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      - in: path
+        name: action
+        schema:
+          type: string
+          enum:
+          - archive
+          - discard
+          - publish
+          - restore
+          - unpublish
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlide'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/hero-slides/{id}/picture/:
+    put:
+      operationId: admin_hero_slides_picture_update
+      description: 'The draft''s picture of a `shape` (multipart: the file part `image`,
+        `shape`, optional `crop`): `desktop` is 5:4 (stored up to 2000 px wide), `mobile`
+        4:5 (up to 1200 px). The upload is checked like every image (JPEG, PNG or
+        WebP up to 5 MB), cut to the exact shape (`crop`, or its middle) and stored
+        as WebP. 400 `image` `crop_too_small` when the kept part is under 1000 px
+        (desktop) or 640 px (mobile) wide, `crop` `invalid_crop` for a crop outside
+        the photo or of another shape.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HeroPictureRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlide'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_hero_slides_picture_destroy
+      description: Removes the draft's picture of a `shape` (the live copy keeps its
+        own until `publish`).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: shape
+        schema:
+          type: string
+          enum:
+          - desktop
+          - mobile
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlide'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/hero-slides/order/:
+    put:
+      operationId: admin_hero_slides_order_update
+      description: 'The order of the working list: every slide that is not archived,
+        each once (`mismatch`).'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional client-generated UUID; when sent, a retry with the
+          same body returns the stored 2xx response with `Idempotent-Replayed: true`
+          and another body answers 422 `idempotency_key_reused`.'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeroSlideOrderRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroSlides'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/home-sections/:
     get:
       operationId: admin_home_sections_list
@@ -25232,6 +25899,354 @@ components:
       description: |-
         * `ok` - ok
         * `error` - error
+    HeroBenefit:
+      type: object
+      properties:
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        text:
+          allOf:
+          - $ref: '#/components/schemas/HeroTexts48'
+          description: A benefit with no Uzbek text is dropped.
+      required:
+      - icon
+      - text
+    HeroBenefitRequest:
+      type: object
+      properties:
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        text:
+          allOf:
+          - $ref: '#/components/schemas/HeroTexts48Request'
+          description: A benefit with no Uzbek text is dropped.
+      required:
+      - icon
+      - text
+    HeroContent:
+      type: object
+      properties:
+        image_url:
+          type: string
+          nullable: true
+          description: The 5:4 picture; null = none yet.
+        image_width:
+          type: integer
+          nullable: true
+        image_height:
+          type: integer
+          nullable: true
+        image_mobile_url:
+          type: string
+          nullable: true
+          description: The 4:5 phone picture, if any.
+        image_mobile_width:
+          type: integer
+          nullable: true
+        image_mobile_height:
+          type: integer
+          nullable: true
+        layout:
+          $ref: '#/components/schemas/LayoutEnum'
+        tone:
+          $ref: '#/components/schemas/ToneEnum'
+        overlay:
+          type: integer
+          maximum: 100
+          minimum: 0
+        headline:
+          $ref: '#/components/schemas/HeroTexts60'
+        subtitle:
+          $ref: '#/components/schemas/HeroTexts120'
+        badge:
+          $ref: '#/components/schemas/HeroTexts24'
+        benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeroBenefit'
+      required:
+      - badge
+      - benefits
+      - headline
+      - image_height
+      - image_mobile_height
+      - image_mobile_url
+      - image_mobile_width
+      - image_url
+      - image_width
+      - layout
+      - overlay
+      - subtitle
+      - tone
+    HeroPictureRequest:
+      type: object
+      description: The form of ``PUT hero-slides/{id}/picture/`` (multipart); the
+        view reads the file part ``image``.
+      properties:
+        shape:
+          $ref: '#/components/schemas/ShapeEnum'
+        crop:
+          type: array
+          items:
+            type: number
+          minItems: 4
+          maxItems: 4
+          description: '[x, y, width, height], shares of the photo; omitted = middle.'
+      required:
+      - shape
+    HeroSlide:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          $ref: '#/components/schemas/HeroSlideStatusEnum'
+        position:
+          type: integer
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          nullable: true
+        updated_by:
+          type: string
+          nullable: true
+        product:
+          $ref: '#/components/schemas/HeroSlideProduct'
+        draft:
+          allOf:
+          - $ref: '#/components/schemas/HeroContent'
+          description: The copy staff edit.
+        live:
+          allOf:
+          - $ref: '#/components/schemas/HeroContent'
+          nullable: true
+          description: The copy the website shows; null = never published.
+        has_changes:
+          type: boolean
+          description: The draft differs from what the website shows.
+        showing:
+          type: boolean
+          description: On the landing now.
+        issue:
+          nullable: true
+          description: |-
+            Why a published slide is not on the landing now; null otherwise.
+
+            * `scheduled` - scheduled
+            * `ended` - ended
+            * `product_hidden` - product_hidden
+          oneOf:
+          - $ref: '#/components/schemas/HeroSlideIssueEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - created_at
+      - created_by
+      - draft
+      - ends_at
+      - has_changes
+      - id
+      - issue
+      - live
+      - position
+      - product
+      - published_at
+      - showing
+      - starts_at
+      - status
+      - updated_at
+      - updated_by
+    HeroSlideCreateRequest:
+      type: object
+      properties:
+        product_id:
+          type: integer
+        layout:
+          $ref: '#/components/schemas/LayoutEnum'
+        tone:
+          $ref: '#/components/schemas/ToneEnum'
+      required:
+      - product_id
+    HeroSlideIssueEnum:
+      enum:
+      - scheduled
+      - ended
+      - product_hidden
+      type: string
+      description: |-
+        * `scheduled` - scheduled
+        * `ended` - ended
+        * `product_hidden` - product_hidden
+    HeroSlideOrderRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - ids
+    HeroSlideProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          description: The Uzbek name.
+        price:
+          type: integer
+        image_url:
+          type: string
+          nullable: true
+          description: 400 px WebP variant.
+        visible:
+          type: boolean
+          description: Customers can see the product now.
+        card:
+          allOf:
+          - $ref: '#/components/schemas/ProductCard'
+          nullable: true
+          description: The product as customers see it now (the preview's price and
+            stock).
+      required:
+      - card
+      - id
+      - image_url
+      - name
+      - price
+      - visible
+    HeroSlideStatusEnum:
+      enum:
+      - draft
+      - published
+      - archived
+      type: string
+      description: |-
+        * `draft` - draft
+        * `published` - published
+        * `archived` - archived
+    HeroSlides:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeroSlide'
+      required:
+      - results
+    HeroTexts120:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 120
+        ru:
+          type: string
+          maxLength: 120
+        en:
+          type: string
+          maxLength: 120
+    HeroTexts120Request:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 120
+        ru:
+          type: string
+          maxLength: 120
+        en:
+          type: string
+          maxLength: 120
+    HeroTexts24:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 24
+        ru:
+          type: string
+          maxLength: 24
+        en:
+          type: string
+          maxLength: 24
+    HeroTexts24Request:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 24
+        ru:
+          type: string
+          maxLength: 24
+        en:
+          type: string
+          maxLength: 24
+    HeroTexts48:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 48
+        ru:
+          type: string
+          maxLength: 48
+        en:
+          type: string
+          maxLength: 48
+    HeroTexts48Request:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 48
+        ru:
+          type: string
+          maxLength: 48
+        en:
+          type: string
+          maxLength: 48
+    HeroTexts60:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 60
+        ru:
+          type: string
+          maxLength: 60
+        en:
+          type: string
+          maxLength: 60
+    HeroTexts60Request:
+      type: object
+      properties:
+        uz:
+          type: string
+          maxLength: 60
+        ru:
+          type: string
+          maxLength: 60
+        en:
+          type: string
+          maxLength: 60
     Home:
       type: object
       properties:
@@ -25248,6 +26263,13 @@ components:
           type: boolean
         stats:
           $ref: '#/components/schemas/HomeStats'
+        hero:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeHeroSlide'
+          description: The promotional slides staff published that show now (inside
+            their dates, their product visible), in order, at most 8. The website's
+            hero shows them; empty = it shows `spotlight`.
         spotlight:
           type: array
           items:
@@ -25294,6 +26316,7 @@ components:
       - categories
       - content_language
       - feed_cursor
+      - hero
       - online_sales_enabled
       - rails
       - specialists
@@ -25336,6 +26359,84 @@ components:
       - from_amount
       - percent
       - to_amount
+    HomeHeroBenefit:
+      type: object
+      properties:
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        text:
+          type: string
+      required:
+      - icon
+      - text
+    HomeHeroSlide:
+      type: object
+      properties:
+        id:
+          type: integer
+        image_url:
+          type: string
+          description: 'The 5:4 picture (WebP, up to 2000 px wide): no text in it.'
+        image_width:
+          type: integer
+        image_height:
+          type: integer
+        image_mobile_url:
+          type: string
+          nullable: true
+          description: Its 4:5 composition for phones; null = show `image_url` cropped.
+        image_mobile_width:
+          type: integer
+          nullable: true
+        image_mobile_height:
+          type: integer
+          nullable: true
+        layout:
+          allOf:
+          - $ref: '#/components/schemas/LayoutEnum'
+          description: |-
+            Where the text sits and where the picture's product is.
+
+            * `editorial_left` - editorial_left
+            * `editorial_right` - editorial_right
+            * `spotlight` - spotlight
+            * `clinical` - clinical
+        tone:
+          $ref: '#/components/schemas/ToneEnum'
+        overlay:
+          type: integer
+          description: '0-100: how strong the veil behind the text is.'
+        badge:
+          type: string
+        headline:
+          type: string
+        subtitle:
+          type: string
+        benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeHeroBenefit'
+          description: Up to 3.
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ProductCard'
+          description: 'The product as it is now: price, promotion, stock.'
+      required:
+      - badge
+      - benefits
+      - headline
+      - id
+      - image_height
+      - image_mobile_height
+      - image_mobile_url
+      - image_mobile_width
+      - image_url
+      - image_width
+      - layout
+      - overlay
+      - product
+      - subtitle
+      - tone
     HomePickIssueEnum:
       enum:
       - hidden
@@ -25721,6 +26822,34 @@ components:
       - en
       - ru
       - uz
+    IconEnum:
+      enum:
+      - droplet
+      - leaf
+      - shield
+      - sparkles
+      - sun
+      - moon
+      - feather
+      - flask
+      - heart
+      - clock
+      - layers
+      - wind
+      type: string
+      description: |-
+        * `droplet` - droplet
+        * `leaf` - leaf
+        * `shield` - shield
+        * `sparkles` - sparkles
+        * `sun` - sun
+        * `moon` - moon
+        * `feather` - feather
+        * `flask` - flask
+        * `heart` - heart
+        * `clock` - clock
+        * `layers` - layers
+        * `wind` - wind
     IdOrderRequest:
       type: object
       description: Body of ``PUT banners/order/``.
@@ -26027,6 +27156,18 @@ components:
       - kind
       - new_price
       - old_price
+    LayoutEnum:
+      enum:
+      - editorial_left
+      - editorial_right
+      - spotlight
+      - clinical
+      type: string
+      description: |-
+        * `editorial_left` - editorial_left
+        * `editorial_right` - editorial_right
+        * `spotlight` - spotlight
+        * `clinical` - clinical
     LedgerEntry:
       type: object
       description: Contract §2.6 ``LedgerEntry``.
@@ -28491,6 +29632,41 @@ components:
           type: integer
           maximum: 99
           minimum: 1
+    PatchedHeroSlidePatchRequest:
+      type: object
+      description: |-
+        ``PATCH hero-slides/{id}/``: every key optional. ``headline`` / ``subtitle`` / ``badge`` leaves are
+        merged, ``benefits`` replaces the list, a ``null`` date clears it.
+      properties:
+        product_id:
+          type: integer
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        headline:
+          $ref: '#/components/schemas/HeroTexts60Request'
+        subtitle:
+          $ref: '#/components/schemas/HeroTexts120Request'
+        badge:
+          $ref: '#/components/schemas/HeroTexts24Request'
+        benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeroBenefitRequest'
+          maxItems: 3
+        layout:
+          $ref: '#/components/schemas/LayoutEnum'
+        tone:
+          $ref: '#/components/schemas/ToneEnum'
+        overlay:
+          type: integer
+          maximum: 100
+          minimum: 0
     PatchedImagePatchRequest:
       type: object
       description: 'Body of ``PATCH products/{id}/images/{image_id}/``: ``{alt: {uz?,
@@ -30996,6 +32172,14 @@ components:
       - password
       - terms_version
       - verification_token
+    ShapeEnum:
+      enum:
+      - desktop
+      - mobile
+      type: string
+      description: |-
+        * `desktop` - desktop
+        * `mobile` - mobile
     Shipment:
       oneOf:
       - $ref: '#/components/schemas/ShipmentNotRequired'
@@ -32415,6 +33599,14 @@ components:
         * `refund_succeeded` - refund_succeeded
         * `delivery_failed` - delivery_failed
         * `shipment_returned` - shipment_returned
+    ToneEnum:
+      enum:
+      - espresso
+      - ivory
+      type: string
+      description: |-
+        * `espresso` - espresso
+        * `ivory` - ivory
     TransitionRequest:
       type: object
       properties:

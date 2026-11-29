@@ -24,3 +24,8 @@ def product_image_path(instance: Any, filename: str) -> str:
 
 def banner_image_path(instance: Any, filename: str) -> str:
     return f"banners/{instance.pk}/{_basename(filename)}"
+
+
+def hero_image_path(instance: Any, filename: str) -> str:
+    """A hero slide's picture, under its slide: the draft and the live copy of a slide share one file."""
+    return f"hero/{instance.slide_id}/{_basename(filename)}"
