@@ -158,6 +158,8 @@ def normalize_uzbek(text: str) -> str:
 
 def normalize(key: str, value: str) -> str:
     value = value.strip()
+    if key.startswith("hero.icon."):  # a name: "Droplet." is the icon "droplet"
+        return value.strip(" .,;:'\"`").lower()
     parsed = parse_key(key)
     if parsed is not None and parsed[1] == "uz":
         value = normalize_uzbek(value)

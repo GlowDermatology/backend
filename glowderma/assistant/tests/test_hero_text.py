@@ -118,7 +118,7 @@ def test_an_answer_is_checked_like_every_assistant_text(fake_llm: FakeContentMod
             ("hero.ru.headline", "Керакнил Сыворотка"),
             ("hero.ru.price", "265 000 сум"),  # not a key of the request
             ("hero.icon.1", "rocket"),  # not an icon the website draws
-            ("hero.icon.2", "flask"),
+            ("hero.icon.2", " Flask. "),  # a name is read whatever its case and punctuation
             skipped=[{"key": "hero.ru.badge", "reason": "the data names no product line"}],
         )
     )
@@ -156,6 +156,12 @@ def test_one_job_at_a_time_per_product_and_the_assistants_switch(assistant_on: A
     services.start_job(other.product_id, mode=enums.AssistantMode.FILL_MISSING, languages=["ru"], actor=actor)
     with pytest.raises(hero_text.AssistantBusy):
         hero_text.start(other.pk, actor=actor)
+
+    # and the other way round: the product editor is not handed a slide's text job
+    with pytest.raises(services.AssistantBusy):
+        services.start_job(
+            slide.product_id, mode=enums.AssistantMode.FILL_MISSING, languages=["ru"], actor=actor
+        )
 
     with pytest.raises(ValidationError):  # the product's own endpoint does not start a slide's texts
         services.start_job(make_product().pk, mode=enums.AssistantMode.HERO, languages=["uz"], actor=actor)

@@ -152,6 +152,14 @@ class DailyLimitReached(drf_exceptions.APIException):
     default_detail = N_("Bugungi AI so‘rovlari chegarasiga yetdingiz. Ertaga qayta urinib ko‘ring.")
 
 
+class AssistantBusy(Conflict):
+    """Another kind of AI job runs for the product (its texts, or a hero slide's): one at a time, and a
+    caller is never handed a job of the other kind."""
+
+    default_code = "assistant_busy"
+    default_detail = N_("AI hozir shu mahsulot ustida ishlayapti: tugashini kutib, qayta urinib ko‘ring.")
+
+
 class JobNotReviewable(Conflict):
     default_code = "assistant_job_not_ready"
     default_detail = N_("Bu takliflar hali tayyor emas yoki allaqachon ko‘rib chiqilgan.")
@@ -437,6 +445,8 @@ def start_job(
         return StartResult(job=None, created=False)
     active = _active_job(product.pk)
     if active is not None:
+        if active.mode == enums.AssistantMode.HERO:  # a slide's texts are not the product editor's job
+            raise AssistantBusy()
         return StartResult(job=active, created=False)
     if jobs_today(actor) >= assistant.per_user_daily_jobs:
         raise DailyLimitReached()
@@ -462,6 +472,8 @@ def start_job(
         active = _active_job(product.pk)
         if active is None:  # pragma: no cover - it finished between the two statements
             raise
+        if active.mode == enums.AssistantMode.HERO:
+            raise AssistantBusy() from None
         return StartResult(job=active, created=False)
     logger.info(
         "assistant job %s queued (product %s, mode %s, %s keys)", job.pk, product.pk, mode, len(targets)

@@ -41,9 +41,7 @@ FIELDS = ("headline", "subtitle", "badge", "benefit1", "benefit2", "benefit3")
 FACT_FIELDS = ("short_description", "description", "ingredients", "usage")
 
 
-class AssistantBusy(Conflict):
-    default_code = "assistant_busy"
-    default_detail = N_("AI hozir shu mahsulot ustida ishlayapti: tugashini kutib, qayta urinib ko‘ring.")
+AssistantBusy = assistant.AssistantBusy
 
 
 class NoProductFacts(Conflict):
