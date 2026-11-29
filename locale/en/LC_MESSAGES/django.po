@@ -437,7 +437,7 @@ msgstr "The AI did not process this photo. Try another photo."
 msgid "AI bu so‘rovni bajarmadi. Ma’lumotlarni tekshirib, qayta urinib ko‘ring."
 msgstr "The AI did not complete this request. Check the data and try again."
 
-#: glowderma/assistant/hero_text.py
+#: glowderma/assistant/services.py
 msgid "AI hozir shu mahsulot ustida ishlayapti: tugashini kutib, qayta urinib ko‘ring."
 msgstr "AI is already working on this product: wait for it to finish and try again."
 

@@ -503,7 +503,7 @@ msgstr "ИИ не обработал это фото. Попробуйте др�
 msgid "AI bu so‘rovni bajarmadi. Ma’lumotlarni tekshirib, qayta urinib ko‘ring."
 msgstr "AI не выполнил этот запрос. Проверьте данные и попробуйте снова."
 
-#: glowderma/assistant/hero_text.py
+#: glowderma/assistant/services.py
 msgid "AI hozir shu mahsulot ustida ishlayapti: tugashini kutib, qayta urinib ko‘ring."
 msgstr "ИИ уже работает над этим товаром: дождитесь окончания и попробуйте снова."
 

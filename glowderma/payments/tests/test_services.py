@@ -115,7 +115,9 @@ def test_click_refund_state_machine_and_audits() -> None:
         services.mark_unknown(services.create_refund(other.pk, other.amount, None).refund_id)
     transitions = [
         a["to"]  # type: ignore[index]
-        for a in AuditEntry.objects.filter(action="refund.state_changed").values_list("after", flat=True)
+        for a in AuditEntry.objects.filter(action="refund.state_changed")
+        .order_by("id")  # in the order they were written (an unordered read may return any order)
+        .values_list("after", flat=True)
     ]
     assert transitions == ["submitting", "submitting", "unknown", "succeeded"]
     assert AuditEntry.objects.filter(action="refund.requested").count() == 2
