@@ -93,7 +93,13 @@ def test_writing_one_part_again_asks_only_for_it(fake_llm: FakeContentModel) -> 
         "hero.en.benefit2",
         "hero.icon.2",
     ]
-    for wrong in ({"languages": []}, {"fields": []}, {"languages": ["de"]}, {"fields": ["price"]}):
+    refused: list[dict[str, Any]] = [
+        {"languages": []},
+        {"fields": []},
+        {"languages": ["de"]},
+        {"fields": ["price"]},
+    ]
+    for wrong in refused:
         with pytest.raises(ValidationError):
             hero_text.start(make_slide().pk, actor=StaffUserFactory.create(), **wrong)
 
