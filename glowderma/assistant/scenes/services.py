@@ -121,6 +121,8 @@ ERROR_MESSAGES: dict[str, str] = {
         "Boshqa mahsulotni tanlang yoki uning asosiy rasmini almashtiring."
     ),
     "banner_products": N_("1 tadan 3 tagacha mahsulot tanlang."),
+    "hero_slide_unavailable": N_("Slayd topilmadi: u o‘chirilgan bo‘lishi mumkin."),
+    "hero_product_no_photo": N_("Mahsulotda rasm yo‘q: avval mahsulotga rasm yuklang."),
     "scene_source_changed": N_("Rasm o‘zgartirilgan yoki o‘chirilgan: qaytadan yarating."),
     WORKER_LOST: N_("Jarayon to‘xtab qoldi. Qayta urinib ko‘ring."),
     SERVER_ERROR: MESSAGES["server_error"],
@@ -283,7 +285,11 @@ def start_job(
     image = ProductImage.objects.filter(pk=image_id, product_id=product_id).first()
     if image is None:
         raise NotFound
-    if kind in (enums.SceneJobKind.PREVIEW, enums.SceneJobKind.TEMPLATE):  # not a product photo's
+    if kind in (
+        enums.SceneJobKind.PREVIEW,
+        enums.SceneJobKind.TEMPLATE,
+        enums.SceneJobKind.HERO,
+    ):  # not a product photo's
         raise ValidationError(
             {"kind": [field_error("invalid", ERROR_MESSAGES["scene_template_unavailable"])]}
         )
@@ -524,6 +530,10 @@ def run(job_id: int) -> SceneJob | None:
         from glowderma.assistant.scenes import banner_jobs  # it builds on this module
 
         return banner_jobs.run(job)
+    if job.kind == enums.SceneJobKind.HERO:
+        from glowderma.assistant.scenes import hero_jobs  # it builds on this module
+
+        return hero_jobs.run(job)
     image = ProductImage.objects.filter(pk=job.source_image_id).first() if job.source_image_id else None
     if image is None or image.sha256 != job.source_sha256:
         return fail(job, "scene_source_changed")
@@ -911,7 +921,8 @@ def accept(
     generated and staff did not tick that they checked it."""
     with transaction.atomic():
         job = _reviewable(job_id)
-        if job.kind == enums.SceneJobKind.BANNER:  # a banner's image is used through use_for_banner
+        if job.kind in (enums.SceneJobKind.BANNER, enums.SceneJobKind.HERO):
+            # a banner's image is used through use_for_banner, a hero picture through use_for_slide
             raise SceneNotReviewable()
         image = ProductImage.objects.filter(pk=job.source_image_id).first() if job.source_image_id else None
         if image is None or image.sha256 != job.source_sha256 or job.product_id is None:

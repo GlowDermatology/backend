@@ -316,6 +316,134 @@ def banner_qa_prompt(*, with_products: bool) -> str:
     )
 
 
+# --- hero slide pictures (:mod:`.hero`) ---------------------------------------------------------------------
+# One product in a scene, with one part of the frame kept calm: the website lays the slide's text over it
+# (a veil in CSS, the headline and the price in HTML). The picture itself never carries a word.
+
+HERO_CALM = {
+    "left": (
+        "The left half of the frame stays calm and uncluttered: a soft, slightly out-of-focus continuation "
+        "of the surface and the backdrop in gentle, low-contrast tones, with no objects, because text is "
+        "laid over it later. Every prop the SCENE names goes on the right half, even where the SCENE puts it "
+        "on the left."
+    ),
+    "right": (
+        "The right half of the frame stays calm and uncluttered: a soft, slightly out-of-focus continuation "
+        "of the surface and the backdrop in gentle, low-contrast tones, with no objects, because text is "
+        "laid over it later. Every prop the SCENE names goes on the left half, even where the SCENE puts it "
+        "on the right."
+    ),
+    "bottom": (
+        "The lower third of the frame stays calm and uncluttered: the plain surface in gentle, low-contrast "
+        "tones, with no objects, because text is laid over it later. Props stay beside or behind the "
+        "product, above that part."
+    ),
+}
+
+HERO_RULES = """The attached {ratio} image is a layout: one real skincare product, cut out of a photo, on a \
+plain grey placeholder backdrop.
+TASK: replace ONLY the grey placeholder with the scene described under SCENE, as a premium editorial \
+skincare photograph, and add a soft, physically plausible contact shadow (on glossy surfaces also a faint \
+reflection) where the product's base meets the surface.
+THE PRODUCT IS LOCKED. Do not move, resize, rotate, crop, redraw, relabel, recolour, relight, sharpen or \
+restyle it. Every letter, logo and number on it stays exactly as in the input, at the same place and size: \
+{places}. Its base rests at y {base}% of the frame.
+Do not add text, letters, numbers, logos, stickers, price tags, badges, buttons, watermarks or borders \
+anywhere. Do not add another product, a duplicate, a mirrored copy or any other packaging.
+THE SCENE. The product stands on the scene surface by itself. No hands, fingers, arms, people, faces or \
+body parts. The surface meets its base at y {base}%; camera at product height, straight on. Props stay \
+smaller than the product and never touch or overlap it.
+{calm}
+Photorealistic, warm natural light, soft shadows. Fill the whole frame edge to edge. Return one image only, \
+same framing as the input."""
+
+_RIGHT = re.compile(r"\b(far |upper |lower )?right\b", re.IGNORECASE)
+
+
+def hero_scene(scene: str, calm: str) -> str:
+    """A template's scene for a hero picture: what it places on the calm side goes to the other side."""
+    if calm == "left":
+        return banner_scene(scene)
+    if calm == "right":
+        return _RIGHT.sub(lambda match: f"{match.group(1) or ''}left", scene)
+    return scene
+
+
+def hero_prompt(
+    box: tuple[int, int, int, int],
+    size: tuple[int, int],
+    ratio: str,
+    scene: str,
+    style: str,
+    *,
+    calm: str,
+    stricter: bool,
+    reference: bool = False,
+) -> str:
+    parts = [
+        HERO_RULES.format(
+            ratio=ratio,
+            places=_product_places([box], size).replace("product 1 ", ""),
+            base=_percent(box[3] / size[1]),
+            calm=HERO_CALM[calm],
+        )
+    ]
+    if reference:
+        parts.append(BANNER_REFERENCE_RULE.replace("across this wide frame", "across this frame"))
+    if stricter:
+        parts.append(STRICTER)
+    parts.append(f"SCENE: {hero_scene(scene, calm).strip()}")
+    if style.strip():
+        parts.append(f"STYLE: {style.strip()}")
+    return "\n".join(parts)
+
+
+BRIA_HERO_LEAD = {
+    "left": (
+        "The left half is empty: a calm, softly out of focus continuation of the surface and the wall, with "
+        "no objects and no props. All props stand on the right half."
+    ),
+    "right": (
+        "The right half is empty: a calm, softly out of focus continuation of the surface and the wall, "
+        "with no objects and no props. All props stand on the left half."
+    ),
+    "bottom": "The lower third is the plain empty surface, with no objects and no props.",
+}
+BRIA_HERO_ENDING = (
+    "A soft natural contact shadow under the product, which stands on the surface. Premium editorial "
+    "skincare photography, warm natural light, no people, no hands, no text, no logos."
+)
+
+
+def bria_hero(scene: str, style: str, *, calm: str) -> str:
+    """Bria's one plain English description for a hero picture (about 110 words at most)."""
+
+    def plain(text: str) -> list[str]:
+        return _BRIA_UNSAFE.sub(" ", text.replace("’", "'")).split()
+
+    lead, head, ending = plain(BRIA_HERO_LEAD[calm]), plain(hero_scene(scene, calm)), plain(BRIA_HERO_ENDING)
+    room = max(0, BRIA_MAX_WORDS - len(lead) - len(head) - len(ending))
+    return " ".join(lead + head + plain(style)[:room] + ending)
+
+
+HERO_QA_FIELDS = ("text_or_letters", "hands_or_people", "logo_or_brand_outside_product", "extra_product")
+HERO_QA_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {name: {"type": "boolean"} for name in HERO_QA_FIELDS},
+    "required": list(HERO_QA_FIELDS),
+}
+HERO_QA_PROMPT = (
+    "This is a photograph for the home page of a skincare shop, with one main product. Answer with JSON "
+    "only.\n"
+    '"extra_product": a product or packaging that is not the one main product (a duplicate, a mirrored copy, '
+    "another bottle or box).\n"
+    '"text_or_letters": any text, letters or numbers that are not printed on the product itself.\n'
+    '"logo_or_brand_outside_product": any logo, brand mark, price tag, badge or watermark not printed on the '
+    "product.\n"
+    '"hands_or_people": any hand, finger, arm, face or person anywhere in the image.'
+)
+
+
 # --- template references ------------------------------------------------------------------------------------
 # A reference staff upload is described once (English, for Bria's text-only mode) and screened: a picture
 # with a product, a person or lettering in it would put them in every scene.

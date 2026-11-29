@@ -3014,6 +3014,10 @@ msgid "Kanallar"
 msgstr "Каналы"
 
 #: model metadata
+msgid "Karusel rasmi"
+msgstr "Картинка карусели"
+
+#: model metadata
 msgid "Karusel slaydi matni"
 msgstr "Текст слайда карусели"
 
@@ -3469,6 +3473,10 @@ msgstr "Товар: {obj}"
 #: glowderma/assistant/services.py
 msgid "Mahsulotda rasm yo‘q."
 msgstr "У товара нет фотографий."
+
+#: glowderma/assistant/scenes/services.py
+msgid "Mahsulotda rasm yo‘q: avval mahsulotga rasm yuklang."
+msgstr "У товара нет фото: сначала загрузите фото товара."
 
 #: config/settings/ops_admin.py
 #: glowderma.core.labels.CATEGORY_EXPORT_HEADERS
@@ -5447,6 +5455,10 @@ msgstr "Слайд в архиве: сначала верните его."
 #: glowderma/catalog/hero.py
 msgid "Slayd e’lon qilinmagan."
 msgstr "Слайд не опубликован."
+
+#: glowderma/assistant/scenes/services.py
+msgid "Slayd topilmadi: u o‘chirilgan bo‘lishi mumkin."
+msgstr "Слайд не найден: возможно, он удалён."
 
 #: admin history (professionals.Professional)
 msgid "Slot qadami (daq.)"

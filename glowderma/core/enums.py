@@ -378,6 +378,7 @@ class SceneJobKind(TextChoices):
     PREVIEW = "preview", "Shablon namunasi"  # the console's sample picture of a template (no product)
     BANNER = "banner", "Banner rasmi"  # a home-screen banner's image (products from the catalog, or none)
     TEMPLATE = "template", "Shablonni saqlash"  # an edited template's AI check, then the save (no image)
+    HERO = "hero", "Karusel rasmi"  # a hero slide's picture: one product in a scene with room for the text
 
 
 class SceneReferenceSource(TextChoices):

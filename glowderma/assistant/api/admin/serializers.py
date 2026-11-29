@@ -330,7 +330,13 @@ class SceneTemplateWriteSerializer(serializers.Serializer[dict[str, Any]]):
 STAFF_SCENE_KINDS = [
     kind
     for kind in enums.SceneJobKind.values
-    if kind not in (enums.SceneJobKind.PREVIEW, enums.SceneJobKind.BANNER, enums.SceneJobKind.TEMPLATE)
+    if kind
+    not in (
+        enums.SceneJobKind.PREVIEW,
+        enums.SceneJobKind.BANNER,
+        enums.SceneJobKind.TEMPLATE,
+        enums.SceneJobKind.HERO,
+    )
 ]
 
 
@@ -389,6 +395,15 @@ class SceneBannerSerializer(serializers.Serializer[Any]):
     accepted_banner_id = serializers.IntegerField(allow_null=True)
 
 
+class SceneHeroSerializer(serializers.Serializer[Any]):
+    slide_id = serializers.IntegerField(allow_null=True)
+    shape = serializers.ChoiceField(choices=enums.HeroImageShape.values)
+    layout = serializers.ChoiceField(
+        choices=enums.HeroLayout.values, help_text="The layout the picture is composed for."
+    )
+    image_id = serializers.IntegerField(allow_null=True, help_text="The product photo it was made from.")
+
+
 class SceneJobSerializer(serializers.Serializer[Any]):
     """The poller-compatible scene job: ``state`` / ``error`` like ``Job`` (§2.14) and the candidate."""
 
@@ -405,6 +420,7 @@ class SceneJobSerializer(serializers.Serializer[Any]):
     warnings = serializers.ListField(child=serializers.CharField())
     accepted_image_id = serializers.IntegerField(allow_null=True)
     banner = serializers.SerializerMethodField()
+    hero = serializers.SerializerMethodField()
     created_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField(allow_null=True)
     expires_at = serializers.DateTimeField(allow_null=True)
@@ -429,6 +445,18 @@ class SceneJobSerializer(serializers.Serializer[Any]):
             "name": names.get(language) or names.get("uz") or "",
             "custom_text": snapshot.get("custom_text") or None,
             "saved_template_id": snapshot.get("saved_template_id"),
+        }
+
+    @extend_schema_field(SceneHeroSerializer(allow_null=True))
+    def get_hero(self, obj: Any) -> dict[str, Any] | None:
+        if obj.kind != enums.SceneJobKind.HERO:
+            return None
+        inputs = obj.inputs or {}
+        return {
+            "slide_id": inputs.get("slide_id"),
+            "shape": inputs.get("shape"),
+            "layout": inputs.get("layout"),
+            "image_id": inputs.get("image_id"),
         }
 
     @extend_schema_field(SceneBannerSerializer(allow_null=True))
@@ -506,6 +534,30 @@ class BannerImageCreateSerializer(serializers.Serializer[dict[str, Any]]):
         max_length=400,
         help_text="The scene in staff's own words, any language, instead of `template_id`.",
     )
+
+
+class HeroPictureCreateSerializer(serializers.Serializer[dict[str, Any]]):
+    slide_id = serializers.IntegerField(min_value=1)
+    shape = serializers.ChoiceField(choices=enums.HeroImageShape.values)
+    image_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        help_text="A photo of the slide's product; omitted = main.",
+    )
+    template_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="An AI template (required unless `custom_prompt`)."
+    )
+    custom_prompt = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=400,
+        help_text="The scene in staff's own words, any language, instead of `template_id`.",
+    )
+
+
+class HeroPictureUseResponseSerializer(serializers.Serializer[Any]):
+    job = SceneJobSerializer()
 
 
 class BannerImageUseSerializer(serializers.Serializer[dict[str, Any]]):

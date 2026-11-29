@@ -53,5 +53,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "scenes/jobs/<int:pk>/discard/", views.SceneJobDiscardView.as_view(), name="admin-scene-job-discard"
     ),
     path("scenes/banner-images/", views.BannerImageStartView.as_view(), name="admin-banner-images-start"),
+    path("scenes/hero-pictures/", views.HeroPictureStartView.as_view(), name="admin-hero-pictures-start"),
+    path("scenes/jobs/<int:pk>/hero/", views.HeroPictureUseView.as_view(), name="admin-scene-job-hero"),
     path("scenes/jobs/<int:pk>/banner/", views.BannerImageUseView.as_view(), name="admin-scene-job-banner"),
 ]

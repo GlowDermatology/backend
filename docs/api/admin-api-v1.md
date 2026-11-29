@@ -2031,6 +2031,25 @@ could not write truthfully comes back `skipped` with its reason. 409 `hero_text_
 no description, ingredients or directions to write from, `assistant_busy` while another AI job runs for the
 product, and the assistant's own 409s.
 
+**AI pictures.** `POST scenes/hero-pictures/` `{slide_id, shape, image_id?, template_id? | custom_prompt?}`
+makes the slide's picture with the scene provider (§2.20; scenes and AI scenes must be on): the slide's product,
+cut out of one of its photos (`image_id`, or the main one), in an AI template's scene or a typed one, composed
+for the slide's current `layout` (`shape` `desktop` 5:4 at 1600×1280, `mobile` 4:5 at 1024×1280, both ratios
+the image models make, so nothing is cropped afterwards). Each layout keeps one part of the frame calm for the
+text and stands the product in the rest: on the right for `editorial_left` and `clinical`, on the left for
+`editorial_right`, in the middle above a calm foot for `spotlight`, and in the upper part of every phone
+picture. **The product is never redrawn**: it is placed on the canvas, the model builds the scene around it,
+and the product's own pixels are pasted back; a model that moved or restyled it is caught and tried again, and
+a quality check rejects any text, logo, hand or extra product in the picture. → 202 a scene job (kind `hero`,
+its `hero` = `{slide_id, shape, layout, image_id}`), 200 the one still being made for that slide and shape.
+Poll `scenes/jobs/{id}/`; failures as `error.code` (`banner_product_photo_unusable`, `scene_source_changed`
+when the photo was replaced meanwhile, `hero_slide_unavailable`, `scene_custom_refused`, `scene_product_drift`,
+`scene_result_rejected`). The job shares the scenes' budgets, daily limit and one-at-a-time worker queue.
+`POST scenes/jobs/{id}/hero/` uses a finished picture: it becomes the slide's **draft** picture of its shape
+(stored like an upload, audit `assistant.hero_picture_used` and `hero_slide.picture_set` with `source: ai`), so
+a late result can never replace what the website shows; staff still publish. `scenes/jobs/{id}/discard/` drops
+it; an unused one expires like every scene candidate.
+
 **Pictures on disk.** A picture is stored as `hero/<slide id>/<content hash>.webp`, so the draft and the live
 copy may name the same file. A file is deleted only when neither copy names it, after the transaction commits.
 

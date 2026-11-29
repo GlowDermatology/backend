@@ -26,6 +26,8 @@ from glowderma.assistant.api.admin.schemas import (
     ASSISTANT_STATUS_GET,
     BANNER_IMAGE_START_POST,
     BANNER_IMAGE_USE_POST,
+    HERO_PICTURE_START_POST,
+    HERO_PICTURE_USE_POST,
     HERO_TEXT_START_POST,
     SCENE_JOB_ACCEPT_POST,
     SCENE_JOB_DETAIL_GET,
@@ -45,6 +47,7 @@ from glowderma.assistant.api.admin.serializers import (
     AssistantJobSerializer,
     BannerImageCreateSerializer,
     BannerImageUseSerializer,
+    HeroPictureCreateSerializer,
     HeroTextCreateSerializer,
     SceneAcceptSerializer,
     SceneJobCreateSerializer,
@@ -55,7 +58,7 @@ from glowderma.assistant.api.admin.serializers import (
     SceneTemplateWriteSerializer,
 )
 from glowderma.assistant.models import SceneJob, SceneTemplate
-from glowderma.assistant.scenes import banner_jobs
+from glowderma.assistant.scenes import banner_jobs, hero_jobs
 from glowderma.assistant.scenes import library as scene_library
 from glowderma.assistant.scenes import services as scene_services
 from glowderma.catalog.api.admin.serializers import (
@@ -373,6 +376,39 @@ class BannerImageStartView(AdminAPIView):
         )
         body = SceneJobSerializer(result.job, context={"request": request}).data
         return Response(body, status=202 if result.created else 200)
+
+
+class HeroPictureStartView(AdminAPIView):
+    """«AI bilan yaratish» of the hero slide editor: the slide's picture, its product in a scene."""
+
+    throttle_classes = [StaffRateThrottle, SceneGenerateThrottle]
+
+    @HERO_PICTURE_START_POST
+    @idempotent(required=False)
+    def post(self, request: Request) -> Response:
+        serializer = HeroPictureCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        result = hero_jobs.start(
+            slide_id=data["slide_id"],
+            shape=data["shape"],
+            image_id=data.get("image_id"),
+            template_id=data.get("template_id"),
+            custom_prompt=data.get("custom_prompt") or "",
+            actor=request.user,
+        )
+        body = SceneJobSerializer(result.job, context={"request": request}).data
+        return Response(body, status=202 if result.created else 200)
+
+
+class HeroPictureUseView(AdminAPIView):
+    """Put a finished hero picture on its slide's draft."""
+
+    @HERO_PICTURE_USE_POST
+    @idempotent(required=False)
+    def post(self, request: Request, pk: int) -> Response:
+        job, _slide = hero_jobs.use_for_slide(pk, actor=request.user, request=request)
+        return Response({"job": SceneJobSerializer(_scene_job(job.pk), context={"request": request}).data})
 
 
 class BannerImageUseView(AdminAPIView):

@@ -20,6 +20,7 @@ No database: :mod:`.services` drives it.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from PIL import Image
@@ -239,31 +240,40 @@ def _fail(code: str, attempts: list[pipeline.Attempt], usage: pipeline.Usage) ->
     return error
 
 
-def with_products(
-    cutouts: list[Cutout],
+def build_around(
+    placed: compose.Placed,
+    targets: list[compose.Box],
+    *,
+    ratio: str,
+    prompt: Callable[[bool], str],
+    scene: str,
     template: Template,
+    finish: Callable[[Image.Image], Image.Image],
+    check: Callable[[Image.Image], dict[str, bool]],
+    fails: Sequence[str],
     providers: pipeline.Providers,
     config: pipeline.Config,
     usage: pipeline.Usage,
+    register_width: int = REGISTER_WIDTH,
 ) -> Result:
-    """The products on the 21:9 canvas, the scene built around them, their pixels pasted back, the middle
-    2.15:1 kept."""
-    if not 1 <= len(cutouts) <= MAX_PRODUCTS:
-        raise ValueError(f"a banner shows 1-{MAX_PRODUCTS} products")
+    """The scene built around products already placed on a canvas, their own pixels pasted back.
+
+    ``prompt(stricter)`` is the model's instruction (stricter after a rejected attempt), ``scene`` the plain
+    description for a provider that only builds a background (Bria), ``finish`` cuts the finished canvas to
+    the picture's shape, and ``check`` is the quality check whose ``fails`` reject an attempt. A model that
+    moved or restyled a product is caught by registration and tried again (``config.max_attempts``); the
+    products' interior is then exactly the photos' (``interior_difference == 0``) or the job fails."""
     started = time.monotonic()
-    size = canvas_size()
-    placed, targets = place_products(cutouts, size)
+    size = placed.product.size
     sent = compose.canvas(placed)
     reference = pipeline.reference_part(template)
     cutout_part: ImagePart | None = None
-    scene = ""
     if not providers.image_model.fills_hidden:  # Bria: the products on transparency and a plain scene
         layer = sent.copy()
         layer.putalpha(placed.alpha)
         cutout_part = ImagePart(data=compose.encode(layer, "PNG"), mime_type="image/png")
-        scene = prompts.bria_banner(
-            template.scene or pipeline.FALLBACK_SCENE, config.style, with_products=True
-        )
+    else:
+        scene = ""
     attempts: list[pipeline.Attempt] = []
     last_error = pipeline.PRODUCT_DRIFT
     for number in range(1, max(1, config.max_attempts) + 1):
@@ -274,20 +284,12 @@ def with_products(
             generated = _generate(
                 ImageGenerationRequest(
                     model=config.image_model,
-                    prompt=prompts.banner_products_prompt(
-                        targets,
-                        size,
-                        len(cutouts),
-                        template.scene or pipeline.FALLBACK_SCENE,
-                        config.style,
-                        stricter=number > 1,
-                        reference=reference is not None,
-                    ),
+                    prompt=prompt(number > 1),
                     images=(
                         ImagePart(data=compose.encode(sent, "PNG"), mime_type="image/png"),
                         *((reference,) if reference is not None else ()),
                     ),
-                    aspect_ratio=GEN_RATIO,
+                    aspect_ratio=ratio,
                     image_size=config.image_size,
                     thinking_level=config.thinking_level,
                     timeout_seconds=config.image_timeout,
@@ -302,7 +304,7 @@ def with_products(
             exc.usage = usage  # type: ignore[attr-defined]
             raise
         generated = generated.resize(size, Image.Resampling.LANCZOS)
-        attempt.registration = compose.register(generated, sent, placed.core, width=REGISTER_WIDTH)
+        attempt.registration = compose.register(generated, sent, placed.core, width=register_width)
         attempt.interior_change = compose.interior_change(generated, sent, placed.core)
         drift = max(abs(attempt.registration.dx), abs(attempt.registration.dy))
         if (
@@ -317,24 +319,55 @@ def with_products(
         difference = compose.interior_difference(whole, placed)
         if difference != 0:
             raise pipeline.SceneError(pipeline.RULE_BROKEN, f"core differs by {difference}")
-        final = _crop(whole)
+        final = finish(whole)
         if config.qa_check:
-            attempt.qa = qa(final, providers, config, usage, with_products=True)
-            if any(attempt.qa.get(name) for name in prompts.BANNER_QA_FAILS):
+            attempt.qa = check(final)
+            if any(attempt.qa.get(name) for name in fails):
                 attempt.error, last_error = pipeline.RESULT_REJECTED, pipeline.RESULT_REJECTED
                 attempt.seconds = round(time.monotonic() - began, 2)
                 continue
         attempt.seconds = round(time.monotonic() - began, 2)
         result = Result(
-            final=final,
-            product_boxes=[_in_master(box, size) for box in targets],
-            canvas=sent,
-            generated=generated,
-            attempts=attempts,
+            final=final, product_boxes=targets, canvas=sent, generated=generated, attempts=attempts
         )
         result.seconds = round(time.monotonic() - started, 2)
         return result
     raise _fail(last_error, attempts, usage)
+
+
+def with_products(
+    cutouts: list[Cutout],
+    template: Template,
+    providers: pipeline.Providers,
+    config: pipeline.Config,
+    usage: pipeline.Usage,
+) -> Result:
+    """The products on the 21:9 canvas, the scene built around them, their pixels pasted back, the middle
+    2.15:1 kept."""
+    if not 1 <= len(cutouts) <= MAX_PRODUCTS:
+        raise ValueError(f"a banner shows 1-{MAX_PRODUCTS} products")
+    size = canvas_size()
+    placed, targets = place_products(cutouts, size)
+    scene_text = template.scene or pipeline.FALLBACK_SCENE
+    reference = pipeline.reference_part(template) is not None
+    result = build_around(
+        placed,
+        targets,
+        ratio=GEN_RATIO,
+        prompt=lambda stricter: prompts.banner_products_prompt(
+            targets, size, len(cutouts), scene_text, config.style, stricter=stricter, reference=reference
+        ),
+        scene=prompts.bria_banner(scene_text, config.style, with_products=True),
+        template=template,
+        finish=_crop,
+        check=lambda final: qa(final, providers, config, usage, with_products=True),
+        fails=prompts.BANNER_QA_FAILS,
+        providers=providers,
+        config=config,
+        usage=usage,
+    )
+    result.product_boxes = [_in_master(box, size) for box in targets]
+    return result
 
 
 def scene_only(

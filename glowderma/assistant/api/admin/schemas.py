@@ -20,6 +20,8 @@ from glowderma.assistant.api.admin.serializers import (
     BannerImageCreateSerializer,
     BannerImageUseResponseSerializer,
     BannerImageUseSerializer,
+    HeroPictureCreateSerializer,
+    HeroPictureUseResponseSerializer,
     HeroTextCreateSerializer,
     HeroTextStartSerializer,
     SceneAcceptResponseSerializer,
@@ -181,6 +183,33 @@ BANNER_IMAGE_USE_POST = extend_schema(
     responses={200: BannerImageUseResponseSerializer, **ADMIN_ERRORS},
 )
 
+HERO_PICTURE_START_POST = extend_schema(
+    operation_id="admin_hero_pictures_create",
+    description=(
+        "Make a hero slide's picture with AI (§2.22; scenes and AI scenes must be on): the slide's product, "
+        "from one of its photos (`image_id`, or the main one), in a scene from an AI `template_id` or a "
+        "`custom_prompt`, composed for the slide's current layout. `shape` `desktop` is 5:4, `mobile` 4:5. "
+        "The product is never redrawn: its own pixels are pasted back, and the picture has no text in it. "
+        "202 a new scene job (kind `hero`), 200 the one still being made for that slide and shape. Poll "
+        "`scenes/jobs/{id}/`; refusals as the job's `error.code`: `banner_product_photo_unusable`, "
+        "`scene_source_changed`, `scene_custom_refused`, `scene_product_drift`, `scene_result_rejected`, "
+        "`hero_slide_unavailable`. 400 `image_id` when the product has no such photo."
+    ),
+    request=HeroPictureCreateSerializer,
+    responses={200: SceneJobSerializer, 202: SceneJobSerializer, **ADMIN_ERRORS},
+)
+
+HERO_PICTURE_USE_POST = extend_schema(
+    operation_id="admin_scene_jobs_hero_create",
+    description=(
+        "Use a finished hero picture (kind `hero`, waiting for review): it becomes the slide's draft "
+        "picture of its shape, stored like an upload. The website keeps showing the live copy until "
+        "`hero-slides/{id}/publish/`. 409 `scene_job_not_ready` once used, discarded or expired."
+    ),
+    request=None,
+    responses={200: HeroPictureUseResponseSerializer, **ADMIN_ERRORS},
+)
+
 SCENE_TEMPLATE_CREATE = extend_schema(
     operation_id="admin_scene_templates_create",
     description=(
@@ -248,6 +277,8 @@ __all__ = [
     "ASSISTANT_STATUS_GET",
     "BANNER_IMAGE_START_POST",
     "BANNER_IMAGE_USE_POST",
+    "HERO_PICTURE_START_POST",
+    "HERO_PICTURE_USE_POST",
     "HERO_TEXT_START_POST",
     "SCENES_STATUS_GET",
     "SCENE_JOB_ACCEPT_POST",

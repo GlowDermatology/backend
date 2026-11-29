@@ -8794,6 +8794,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/scenes/hero-pictures/:
+    post:
+      operationId: admin_hero_pictures_create
+      description: 'Make a hero slide''s picture with AI (§2.22; scenes and AI scenes
+        must be on): the slide''s product, from one of its photos (`image_id`, or
+        the main one), in a scene from an AI `template_id` or a `custom_prompt`, composed
+        for the slide''s current layout. `shape` `desktop` is 5:4, `mobile` 4:5. The
+        product is never redrawn: its own pixels are pasted back, and the picture
+        has no text in it. 202 a new scene job (kind `hero`), 200 the one still being
+        made for that slide and shape. Poll `scenes/jobs/{id}/`; refusals as the job''s
+        `error.code`: `banner_product_photo_unusable`, `scene_source_changed`, `scene_custom_refused`,
+        `scene_product_drift`, `scene_result_rejected`, `hero_slide_unavailable`.
+        400 `image_id` when the product has no such photo.'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeroPictureCreateRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneJob'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneJob'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/scenes/jobs/{id}/:
     get:
       operationId: admin_scene_jobs_retrieve
@@ -9019,6 +9097,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SceneJob'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/scenes/jobs/{id}/hero/:
+    post:
+      operationId: admin_scene_jobs_hero_create
+      description: 'Use a finished hero picture (kind `hero`, waiting for review):
+        it becomes the slide''s draft picture of its shape, stored like an upload.
+        The website keeps showing the live copy until `hero-slides/{id}/publish/`.
+        409 `scene_job_not_ready` once used, discarded or expired.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeroPictureUseResponse'
           description: ''
         '400':
           content:
@@ -26059,6 +26203,30 @@ components:
       - overlay
       - subtitle
       - tone
+    HeroPictureCreateRequest:
+      type: object
+      properties:
+        slide_id:
+          type: integer
+          minimum: 1
+        shape:
+          $ref: '#/components/schemas/ShapeEnum'
+        image_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: A photo of the slide's product; omitted = main.
+        template_id:
+          type: integer
+          nullable: true
+          description: An AI template (required unless `custom_prompt`).
+        custom_prompt:
+          type: string
+          description: The scene in staff's own words, any language, instead of `template_id`.
+          maxLength: 400
+      required:
+      - shape
+      - slide_id
     HeroPictureRequest:
       type: object
       description: The form of ``PUT hero-slides/{id}/picture/`` (multipart); the
@@ -26075,6 +26243,13 @@ components:
           description: '[x, y, width, height], shares of the photo; omitted = middle.'
       required:
       - shape
+    HeroPictureUseResponse:
+      type: object
+      properties:
+        job:
+          $ref: '#/components/schemas/SceneJob'
+      required:
+      - job
     HeroSlide:
       type: object
       properties:
@@ -31595,6 +31770,33 @@ components:
       required:
       - portrait
       - square
+    SceneHero:
+      type: object
+      properties:
+        slide_id:
+          type: integer
+          nullable: true
+        shape:
+          $ref: '#/components/schemas/ShapeEnum'
+        layout:
+          allOf:
+          - $ref: '#/components/schemas/LayoutEnum'
+          description: |-
+            The layout the picture is composed for.
+
+            * `editorial_left` - editorial_left
+            * `editorial_right` - editorial_right
+            * `spotlight` - spotlight
+            * `clinical` - clinical
+        image_id:
+          type: integer
+          nullable: true
+          description: The product photo it was made from.
+      required:
+      - image_id
+      - layout
+      - shape
+      - slide_id
     SceneJob:
       type: object
       description: 'The poller-compatible scene job: ``state`` / ``error`` like ``Job``
@@ -31646,6 +31848,11 @@ components:
           - $ref: '#/components/schemas/SceneBanner'
           nullable: true
           readOnly: true
+        hero:
+          allOf:
+          - $ref: '#/components/schemas/SceneHero'
+          nullable: true
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -31667,6 +31874,7 @@ components:
       - error
       - expires_at
       - finished_at
+      - hero
       - id
       - kind
       - outcome
@@ -31711,6 +31919,7 @@ components:
       - preview
       - banner
       - template
+      - hero
       type: string
       description: |-
         * `studio` - studio
@@ -31719,6 +31928,7 @@ components:
         * `preview` - preview
         * `banner` - banner
         * `template` - template
+        * `hero` - hero
     SceneJobOutcomeEnum:
       enum:
       - pending
