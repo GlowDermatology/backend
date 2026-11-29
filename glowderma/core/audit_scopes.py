@@ -65,6 +65,8 @@ BUSINESS_PREFIXES: Final = frozenset(
         "category",
         "customer",
         "delivery",
+        # the landing's hero slides: made, edited, pictured, published, archived, reordered (§2.22)
+        "hero_slide",
         # the admin «Bosh sahifa»: a landing section's hand-picked items (§2.21)
         "home_section",
         "location",
