@@ -164,7 +164,7 @@ Codes added for this audience (admin §1.6 codes keep their meaning):
 | 409 | `invalid_transition` | A state machine refuses a transition that a reused B5/B6 service checks itself (admin §1.6 code; rare for customers, e.g. a concurrent admin change) | null |
 | 409 | `slot_taken` | Booking race lost (§2.11) | null |
 | 409 | `conflict` | Other state conflicts (generic) | null |
-| 409 | `booking_limit` · `address_limit` | Count limits | `{"limit": int}` |
+| 409 | `booking_limit` · `address_limit` · `wishlist_full` | Count limits | `{"limit": int}` |
 | 409 | `qr_invalid` | POS: token unknown, expired, used or of a non-active customer (one code for all, no oracle) | null |
 | 426 | `app_update_required` | App below the minimum version | `{"min_version": str, "store_url": str}` |
 | 429 | `otp_resend_too_soon` · `otp_daily_limit` · `otp_network_limit` · `otp_locked` | OTP limits (§2.1.1) | `{"retry_after": int}` (seconds; also `Retry-After`) |
@@ -354,6 +354,10 @@ IP per minute, the rest only counted and sampled in the log).
 | 59 | POST | `webhooks/yandex-delivery/` (§2.13.4) | – (own HMAC reference in the query) | | 200 | Yandex Delivery |
 | 60 | GET | `catalog/facets/` | O | | 200 | feat/catalog-attributes |
 | 61 | GET | `catalog/suggest/` | O | | 200 | feat/catalog-attributes |
+| 62 | GET | `me/wishlist/` | C | P | 200 | feat/wishlist-analytics |
+| 63 | GET | `me/wishlist/ids/` | C | | 200 | feat/wishlist-analytics |
+| 64 | PUT, DELETE | `me/wishlist/{product_id}/` | C | naturally idempotent: no `Idempotency-Key` | 201 / 200, 204 | feat/wishlist-analytics |
+| 65 | POST | `events/` | O | no `Idempotency-Key`, never cached | 202 | feat/wishlist-analytics |
 
 **Shared shapes.**
 ```jsonc
@@ -2673,6 +2677,53 @@ real `CLICK_SECRET_KEY`/`PAYME_KEY` and never exists on a deployed server (where
 prepare + complete (or Payme `CheckPerformTransaction` + `CreateTransaction` + `PerformTransaction` / `CancelTransaction`)
 sequence and runs it through the **real webhook views** in-process, so the mobile team can finish a purchase without
 provider accounts. → 200 `{"order_id", "provider", "steps": [{"call": "prepare", "response": {…}}, …]}`.
+
+### 2.16 Wishlist (**C**, feat/wishlist-analytics)
+A customer's saved products. Every wishlist response is `Cache-Control: private, no-store`, and wishlist state is
+**never** part of a public catalog response (`catalog/*`, `home/`: those stay publicly cacheable and carry no
+wishlist flag); the clients read `me/wishlist/ids/` (signed in only) and mark the hearts themselves.
+
+| Route | Answer |
+|---|---|
+| `GET me/wishlist/` | `Page<ProductCard>` (the catalog's own card, §2.3), newest saved first; `page_size` 20 (default) or 50 (else 400 `invalid_choice`). Products a customer cannot see (hidden, inactive category, below the online minimum price, deleted) are skipped but stay saved: they reappear when visible again |
+| `GET me/wishlist/ids/` | `{"ids": [int]}`: at most 500 visible saved product ids, newest first |
+| `PUT me/wishlist/{product_id}/` | **201** `{"product_id": int}` when added, **200** (same body) when it was already saved. Idempotent by nature, so it takes no `Idempotency-Key`. A product that is unknown or not visible to customers → 404 `not_found`; a new product when 200 are already saved (`WISHLIST_MAX_ITEMS`, rows of hidden products count) → 409 `wishlist_full`, `details` `{"limit": 200}`, catalog key `error.wishlist_full` ("Sevimlilarda ko‘pi bilan {limit} ta mahsulot saqlash mumkin.") |
+| `DELETE me/wishlist/{product_id}/` | **204**, also when the product is not saved or does not exist |
+
+`DELETE me/` removes the wishlist with the account. OpenAPI operations: `customer_me_wishlist_list`,
+`customer_me_wishlist_ids_retrieve`, `customer_me_wishlist_update`, `customer_me_wishlist_destroy`.
+
+### 2.17 `POST events/`: first-party analytics (**O**, feat/wishlist-analytics)
+The website's server (Next route handler, forwarding the visitor's IP and user agent) and the mobile app report what a
+visitor does. Optional auth: a valid bearer attaches the customer to the events, an invalid one is 401. No
+`Idempotency-Key` (a retried batch may count twice; analytics tolerates it), never cached, no cookies, so no CSRF
+token.
+
+```jsonc
+{"session_id": "uuid",                       // a random id the client keeps for one visit, never a user id
+ "events": [                                  // 1..20, else 400
+   {"name": "product_view",                   // see below; an unknown name is dropped and counted, not a 400
+    "occurred_at": "2026-12-01T10:15:00+05:00", // optional ISO 8601; outside [now − 24 h, now + 5 min] it is replaced by now
+    "path": "/products/serum",                // ≤ 300 characters and starting with "/", else 400 invalid
+    "product_id": 42,                         // optional int
+    "props": {"source": "list", "position": 3}}]}   // optional flat object, rules below
+→ 202 {"accepted": 1, "dropped": 0}
+```
+
+- **Names** (`AnalyticsEventName`): `page_view`, `search`, `search_suggestion_click`, `filter_apply`, `product_view`,
+  `add_to_cart`, `remove_from_cart`, `wishlist_add`, `wishlist_remove`, `share`, `checkout_start`, `purchase`,
+  `booking_start`, `booking_confirmed`, `booking_rescheduled`, `reorder`.
+- **`props`**: a flat object with at most 20 keys named `^[a-z_]{1,40}$`; values are strings (≤ 200 characters),
+  numbers, booleans or null; at most 2 KB serialized. An event that breaks a rule is **dropped** (counted in
+  `dropped`), not rejected. **No personal data:** a string value that looks like a phone number (seven or more digits in a
+  row once spaces, `+`, `-` and brackets are removed) or an e-mail address (`@` followed by a dot) drops the whole event,
+  and so does an e-mail address in `path`. `search` events carry the term as `props.query`.
+- **Throttle:** its own scope `events`, 60/min per visitor (the customer, else the device, else the client IP), on top of
+  the public scopes (`THROTTLE_RATES` can override it). The batch is stored with one INSERT.
+- **Retention:** events are deleted after `ANALYTICS_RETENTION_DAYS` (default 180) by the nightly task
+  `analytics.purge_events`.
+
+OpenAPI operation: `customer_events_create`.
 
 ---
 ## 3. Enumerations (customer-facing subsets)
