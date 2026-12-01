@@ -3,6 +3,75 @@ info:
   title: Glow Derma API
   version: 1.0.0
 paths:
+  /api/v1/admin/activity/:
+    get:
+      operationId: admin_activity
+      description: 'A cheap poll for the panel: the nav counts plus the newest order
+        and booking and how many of each were created after `since` (five index-backed
+        queries; `Cache-Control: no-store`). Like `nav-counts/` it is for administrators;
+        a specialist account gets 403.'
+      parameters:
+      - in: query
+        name: since
+        schema:
+          type: string
+          format: date-time
+        description: 'ISO 8601 with an offset (percent-encode `+`). Rows created strictly
+          after it count as new; older than 24 hours is clamped to 24 hours; omitted:
+          `new_*` are 0.'
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/analytics/summary/:
     get:
       operationId: admin_analytics_summary
@@ -4232,14 +4301,343 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/customer-tags/:
+    get:
+      operationId: admin_customer_tags_list
+      description: Every tag in display order (`position`).
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 20
+          - 50
+          - 100
+          - 200
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomerTagList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: admin_customer_tags_create
+      description: Appended after the last position. Audited `customer_tag.created`.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerTagWriteRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTag'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/customer-tags/{id}/:
+    patch:
+      operationId: admin_customer_tags_partial_update
+      description: The slug never changes (sending it is `slug` `read_only`); `name`
+        merges per language.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerTagPatchRequest'
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTag'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_customer_tags_destroy
+      description: Detaches the tag from its customers, then deletes it (positions
+        are compacted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/customer-tags/order/:
+    put:
+      operationId: admin_customer_tags_reorder
+      description: '`slugs` lists every current slug in the new order (`mismatch`
+        otherwise).'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerTagOrderRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTagResults'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/customers/:
     get:
       operationId: admin_customers_list
       description: '`search`: the name contains the term, or (≥ 3 digits) the phone
         contains its digits, or (≥ 3 characters) the e-mail address contains it. `segment`:
-        segment membership (rules or manual, active customers only). Orderings tie
-        by `id`. Accounts without a phone yet show `phone: null` and their `email`
-        (exports put the e-mail in the phone column).'
+        segment membership (rules or manual, active customers only). `tag`: the slug
+        of a customer tag (an unknown slug lists nobody). Orderings tie by `id`. Accounts
+        without a phone yet show `phone: null` and their `email` (exports put the
+        e-mail in the phone column).'
       parameters:
       - in: query
         name: export
@@ -4309,6 +4707,13 @@ paths:
         description: |-
           * `active` - active
           * `deleted` - deleted
+      - in: query
+        name: tag
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 40
+        description: Only customers carrying the tag with this slug.
       tags:
       - admin
       security:
@@ -4426,6 +4831,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/customers/{id}/appointments/:
+    get:
+      operationId: admin_customers_appointments_list
+      description: The customer's appointments of any status, newest `start` first
+        (`page_size` 20 or 50). Unknown customer → 404.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 20
+          - 50
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomerHistoryAppointmentList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/customers/{id}/cashback-adjustments/:
     post:
       operationId: admin_customers_cashback_adjustments_create
@@ -4464,6 +4947,291 @@ paths:
               schema:
                 $ref: '#/components/schemas/CashbackAdjustmentResult'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/customers/{id}/notes/:
+    get:
+      operationId: admin_customers_notes_list
+      description: The customer's staff notes, newest first (`page_size` 20 or 50).
+        Unknown customer → 404.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 20
+          - 50
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomerNoteList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: admin_customers_notes_create
+      description: Adds a note; the signed-in staff member becomes its author. Audited
+        `customer.note_added`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerNoteWriteRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerNote'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/customers/{id}/notes/{note_id}/:
+    patch:
+      operationId: admin_customers_notes_partial_update
+      description: Edits the text. Only the note's author, a manager or a superuser
+        may; anyone else gets 403 `permission_denied`. Audited `customer.note_updated`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: note_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerNoteWriteRequest'
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerNote'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_customers_notes_destroy
+      description: Deletes the note. Only its author, a manager or a superuser may;
+        anyone else gets 403 `permission_denied`. Audited `customer.note_deleted`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: note_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '204':
+          description: No response body
         '400':
           content:
             application/json:
@@ -4617,6 +5385,78 @@ paths:
       responses:
         '204':
           description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/customers/{id}/tags/:
+    put:
+      operationId: admin_customers_tags_set
+      description: Replaces the customer's tag set with `tag_ids` (at most 20, duplicates
+        collapse, `[]` clears it) and answers the resulting tags in display order.
+        An unknown id → 400 `does_not_exist` on `tag_ids`; unknown customer → 404.
+        Audited `customer.tags_set` when the set changes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerTagIdsRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTagResults'
+          description: ''
         '400':
           content:
             application/json:
@@ -10626,6 +11466,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SceneJob'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/search/:
+    get:
+      operationId: admin_search
+      description: 'The panel''s global search: at most five orders, customers, products
+        and specialists. `q` is 2-64 characters (shorter or missing: four empty lists);
+        `#123` or a number of at most 7 digits finds that order, 7+ digits (ignoring
+        `+`, spaces, dashes) finds customers by phone, anything else is a name search
+        (case, apostrophes and yo/ye folded). Phones come masked. Throttled per staff
+        member (scope `admin_search`, 120/min).'
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 64
+        description: '2-64 characters; shorter (or missing): four empty sections.
+          `#123` or a number of at most 7 digits: that order; 7+ digits (`+`, spaces
+          and dashes ignored): customer phone; otherwise a name search.'
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Search'
           description: ''
         '400':
           content:
@@ -24140,6 +25051,83 @@ components:
       required:
       - expires_at
       - sent
+    Activity:
+      type: object
+      description: '``GET activity/``: the nav counts plus the newest order and booking;
+        cheap enough to poll.'
+      properties:
+        orders_processing:
+          type: integer
+        appointments_pending:
+          type: integer
+        delivery_issues_open:
+          type: integer
+          description: Open delivery issues (the exception queue).
+        latest_order:
+          allOf:
+          - $ref: '#/components/schemas/ActivityOrder'
+          nullable: true
+        latest_appointment:
+          allOf:
+          - $ref: '#/components/schemas/ActivityAppointment'
+          nullable: true
+        new_orders:
+          type: integer
+          description: Orders created strictly after `since` (0 without it).
+        new_appointments:
+          type: integer
+          description: Appointments created strictly after `since` (0 without it).
+        generated_at:
+          type: string
+          format: date-time
+      required:
+      - appointments_pending
+      - delivery_issues_open
+      - generated_at
+      - latest_appointment
+      - latest_order
+      - new_appointments
+      - new_orders
+      - orders_processing
+    ActivityAppointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        start:
+          type: string
+          format: date-time
+        specialist_name:
+          type: string
+        customer_name:
+          type: string
+      required:
+      - created_at
+      - customer_name
+      - id
+      - specialist_name
+      - start
+    ActivityOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          description: So'm.
+        customer_name:
+          type: string
+      required:
+      - created_at
+      - customer_name
+      - id
+      - total
     Actor:
       type: object
       description: |-
@@ -27141,6 +28129,11 @@ components:
             $ref: '#/components/schemas/CustomerGroup'
         upcoming_appointments:
           type: integer
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerTag'
+          description: Staff tags, in display order.
         device:
           allOf:
           - $ref: '#/components/schemas/CustomerDevice'
@@ -27176,6 +28169,7 @@ components:
       - purchases
       - registered_at
       - status
+      - tags
       - tier
       - totals
       - upcoming_appointments
@@ -27749,6 +28743,54 @@ components:
       required:
       - id
       - name
+    CustomerHistoryAppointment:
+      type: object
+      description: One appointment of the customer, newest `start` first.
+      properties:
+        id:
+          type: integer
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/AppointmentStatusEnum'
+        specialist:
+          allOf:
+          - $ref: '#/components/schemas/CustomerHistoryRef'
+          readOnly: true
+        service:
+          allOf:
+          - $ref: '#/components/schemas/CustomerHistoryRef'
+          readOnly: true
+        location:
+          allOf:
+          - $ref: '#/components/schemas/CustomerHistoryRef'
+          readOnly: true
+        price:
+          type: integer
+          description: The price snapshotted at booking (so'm).
+      required:
+      - end
+      - id
+      - location
+      - price
+      - service
+      - specialist
+      - start
+      - status
+    CustomerHistoryRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
     CustomerListItem:
       type: object
       description: |-
@@ -27915,6 +28957,47 @@ components:
       - phone
       - push_enabled
       - registered_at
+    CustomerNote:
+      type: object
+      description: A staff note; ``author`` is ``null`` once the staff account is
+        gone.
+      properties:
+        id:
+          type: integer
+        body:
+          type: string
+        author:
+          allOf:
+          - $ref: '#/components/schemas/Actor'
+          nullable: true
+        can_edit:
+          type: boolean
+          readOnly: true
+          description: Whether the signed-in staff member may edit or delete it (its
+            author, a manager or a superuser).
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - body
+      - can_edit
+      - created_at
+      - id
+      - updated_at
+    CustomerNoteWriteRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` body: the trimmed text, 1..2000 characters.'
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - body
     CustomerOrderActions:
       type: object
       properties:
@@ -28411,6 +29494,117 @@ components:
       - provider
       - status
       - status_label
+    CustomerTag:
+      type: object
+      description: A customer tag (also the card's ``tags`` rows).
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          allOf:
+          - $ref: '#/components/schemas/I18nText40'
+          readOnly: true
+        color:
+          $ref: '#/components/schemas/CustomerTagColorEnum'
+        position:
+          type: integer
+      required:
+      - color
+      - id
+      - name
+      - position
+      - slug
+    CustomerTagColorEnum:
+      enum:
+      - gold
+      - green
+      - blue
+      - red
+      - purple
+      - gray
+      type: string
+      description: |-
+        * `gold` - gold
+        * `green` - green
+        * `blue` - blue
+        * `red` - red
+        * `purple` - purple
+        * `gray` - gray
+    CustomerTagIdsRequest:
+      type: object
+      description: 'Body of ``PUT customers/{id}/tags/``: the customer''s complete
+        tag set (empty clears it).'
+      properties:
+        tag_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Ids of `customer-tags/`; at most 20; unknown id → `does_not_exist`.
+          maxItems: 20
+      required:
+      - tag_ids
+    CustomerTagNameRequest:
+      type: object
+      description: '``name``: ``uz`` 2..40 required; ``ru`` / ``en`` ≤ 40 optional
+        (missing on create → "").'
+      properties:
+        uz:
+          type: string
+          minLength: 2
+          maxLength: 40
+        ru:
+          type: string
+          default: ''
+          maxLength: 40
+        en:
+          type: string
+          default: ''
+          maxLength: 40
+      required:
+      - uz
+    CustomerTagOrderRequest:
+      type: object
+      description: 'Body of ``PUT customer-tags/order/``: every current slug, in the
+        new order.'
+      properties:
+        slugs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+      required:
+      - slugs
+    CustomerTagResults:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerTag'
+      required:
+      - results
+    CustomerTagWriteRequest:
+      type: object
+      description: '``POST customer-tags/``: ``name.uz`` 2..40 required; ``ru`` /
+        ``en`` optional.'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/CustomerTagNameRequest'
+        color:
+          allOf:
+          - $ref: '#/components/schemas/CustomerTagColorEnum'
+          default: gray
+      required:
+      - name
+      - slug
     CustomerTier:
       type: object
       properties:
@@ -28479,6 +29673,28 @@ components:
           $ref: '#/components/schemas/DashboardStats'
         attention:
           $ref: '#/components/schemas/DashboardAttention'
+        previous:
+          $ref: '#/components/schemas/DashboardPrevious'
+        appointments:
+          $ref: '#/components/schemas/DashboardAppointments'
+        previous_appointments:
+          $ref: '#/components/schemas/DashboardAppointments'
+        appointment_buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardAppointmentBucket'
+        top_products:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardTopProduct'
+          description: At most 5, by line total, over the orders paid in the window
+            and not cancelled.
+        orders_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '`{status: count}` of the orders created in the window (every
+            status present).'
         fulfilment:
           $ref: '#/components/schemas/DashboardFulfilment'
         generated_at:
@@ -28488,16 +29704,60 @@ components:
           type: string
           format: date
       required:
+      - appointment_buckets
+      - appointments
       - attention
       - bucket
       - buckets
       - from
       - fulfilment
       - generated_at
+      - orders_by_status
+      - previous
+      - previous_appointments
       - previous_period_orders
       - range
       - stats
       - to
+      - top_products
+    DashboardAppointmentBucket:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: A bucket start of `buckets` (same list, same order).
+        count:
+          type: integer
+          description: Booked appointments starting in the bucket.
+      required:
+      - count
+      - start
+    DashboardAppointments:
+      type: object
+      description: Appointments whose `start` lies in the window.
+      properties:
+        booked:
+          type: integer
+          description: Requested, confirmed or attended (not cancelled or rejected).
+        completed:
+          type: integer
+          description: Attended.
+        cancelled:
+          type: integer
+          description: Cancelled or rejected.
+        no_show:
+          type: integer
+          description: Confirmed, never marked attended, and already over.
+        revenue:
+          type: integer
+          description: Sum of the price of the attended ones (so'm).
+      required:
+      - booked
+      - cancelled
+      - completed
+      - no_show
+      - revenue
     DashboardAttention:
       type: object
       properties:
@@ -28592,6 +29852,22 @@ components:
       - returning
       - to_hand_to_courier
       - urgent
+    DashboardPrevious:
+      type: object
+      description: The window of the same length just before the current one.
+      properties:
+        orders:
+          type: integer
+          description: Orders created in it (= `previous_period_orders`).
+        revenue:
+          type: integer
+          description: Payments confirmed in it, net of refunds (as `stats.revenue`).
+        new_customers:
+          type: integer
+      required:
+      - new_customers
+      - orders
+      - revenue
     DashboardRangeEnum:
       enum:
       - today
@@ -28626,6 +29902,25 @@ components:
       - out_of_stock
       - revenue
       - total_customers
+    DashboardTopProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: The product id.
+        name:
+          type: string
+          description: The name on the order line at checkout.
+        quantity:
+          type: integer
+        revenue:
+          type: integer
+          description: Sum of line totals (so'm, before cashback and delivery).
+      required:
+      - id
+      - name
+      - quantity
+      - revenue
     DayBlock:
       type: object
       properties:
@@ -32298,6 +33593,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CustomerAppointment'
+    PaginatedCustomerHistoryAppointmentList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - page_count
+      - results
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        page_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerHistoryAppointment'
     PaginatedCustomerListItemList:
       type: object
       required:
@@ -32319,6 +33635,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CustomerListItem'
+    PaginatedCustomerNoteList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - page_count
+      - results
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        page_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerNote'
     PaginatedCustomerOrderSummaryList:
       type: object
       required:
@@ -32361,6 +33698,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CustomerSession'
+    PaginatedCustomerTagList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - page_count
+      - results
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        page_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerTag'
     PaginatedDeliveryIssueList:
       type: object
       required:
@@ -32992,6 +34350,23 @@ components:
           type: integer
           maximum: 99
           minimum: 1
+    PatchedCustomerNoteWriteRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` body: the trimmed text, 1..2000 characters.'
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    PatchedCustomerTagPatchRequest:
+      type: object
+      description: '``PATCH customer-tags/{id}/``: the slug never changes; ``name``
+        merges per language.'
+      properties:
+        name:
+          $ref: '#/components/schemas/CustomerTagNameRequest'
+        color:
+          $ref: '#/components/schemas/CustomerTagColorEnum'
     PatchedHeroSlidePatchRequest:
       type: object
       description: |-
@@ -35325,6 +36700,111 @@ components:
             $ref: '#/components/schemas/AppointmentItem'
       required:
       - results
+    Search:
+      type: object
+      description: '``GET search/``: at most five rows per section.'
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchOrder'
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchCustomer'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchProduct'
+        specialists:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchSpecialist'
+      required:
+      - customers
+      - orders
+      - products
+      - specialists
+    SearchCustomer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone_masked:
+          type: string
+          nullable: true
+          description: '`+998 90 *** ** 67`; null for an account without a phone.'
+        orders_count:
+          type: integer
+          description: Orders of any status.
+      required:
+      - id
+      - name
+      - orders_count
+      - phone_masked
+    SearchOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        total:
+          type: integer
+          description: So'm.
+        customer_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - customer_name
+      - id
+      - status
+      - total
+    SearchProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sku:
+          type: string
+          description: The Billz id.
+        price:
+          type: integer
+          description: So'm.
+        main_image_thumbnail_url:
+          type: string
+          format: uri
+          nullable: true
+          description: 400 px WebP variant.
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+      required:
+      - id
+      - main_image_thumbnail_url
+      - name
+      - price
+      - sku
+      - status
+    SearchSpecialist:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
     Segment:
       type: object
       description: Contract §2.8 ``Segment``; the counts come from ``selectors.segment_stats``.

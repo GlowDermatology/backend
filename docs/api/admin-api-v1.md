@@ -222,6 +222,7 @@ The FE creates one key per form/dialog instance (`crypto.randomUUID()`), reuses 
 | `auth/mfa/verify/` per client IP (feat/admin-ux, `mfa_verify`) | 30/min |
 | `products/{id}/assistant/jobs/` per staff (feat/ai-assistant, `assistant_generate`) | 30/hour |
 | `products/{id}/images/{image_id}/scenes/` per staff (product scenes, `scene_generate`) | 20/hour |
+| `search/` per staff (the panel's global search, `admin_search`; on top of the staff budget) | 120/min |
 | Admin panel MFA code checks per account (`verify/`, `confirm/`, `disable/`, `recovery-codes/`; LoginGuard scope `panel_otp`) | 5/min, then exponential lockout (1 → 15 min) |
 
 ---
@@ -277,6 +278,13 @@ The FE creates one key per form/dialog instance (`crypto.randomUUID()`), reuses 
 | PUT | `banners/order/` | | 200 |
 | GET | `customers/` | P E | 200 |
 | GET | `customers/{id}/` | | 200 |
+| GET | `customers/{id}/appointments/` (B5, P) | | 200 |
+| GET / POST | `customers/{id}/notes/` (B5, P) | | 200 / 201 |
+| PATCH / DELETE | `customers/{id}/notes/{note_id}/` (B5) | | 200 / 204 |
+| PUT | `customers/{id}/tags/` (B5) | | 200 |
+| GET / POST | `customer-tags/` (B5) | | 200 / 201 |
+| PUT | `customer-tags/order/` (B5) | | 200 |
+| PATCH / DELETE | `customer-tags/{id}/` (B5) | | 200 / 204 |
 | POST | `customers/{id}/cashback-adjustments/` | I | 201 |
 | GET | `cashback/policy/` | | 200 |
 | POST | `cashback/policy-versions/` | I | 201 |
@@ -302,6 +310,7 @@ The FE creates one key per form/dialog instance (`crypto.randomUUID()`), reuses 
 | POST | `appointments/` (admin booking, T10) | I optional | 201 |
 | POST | `appointments/{id}/reschedule/`, `appointments/{id}/cancel/` (T10) | I optional | 200 |
 | GET | `dashboard/`, `nav-counts/` | | 200 |
+| GET | `activity/` (B5, §2.10), `search/` (B5, §2.10) | | 200 |
 | GET | `payments/`, `audit-log/` (tiered, §2.13) | P E | 200 |
 | GET | `audit-log/facets/` (feat/admin-ux, §2.13) | | 200 |
 | POST | `payments/{id}/refunds/{refund_id}/retry/`, `…/resolve/` (§2.12) | I optional | 200 |
@@ -764,6 +773,7 @@ Three sibling lists with the shape and routes of the categories (§2.4) minus th
 | `search` | str ≤64 | Name contains the term (case-insensitive and folded, §1.4; index `accounts_customer_fold_trgm`, `accounts.0008`), or (≥3 digits) the phone contains them, or (≥3 characters, hybrid identity) the e-mail address contains the term (case-insensitive) |
 | `status` | `active`, `deleted` | |
 | `segment` | int | Segment membership (§2.8) |
+| `tag` | str ≤40 | (B5) Only customers carrying the customer tag with this slug (§2.6 tags); an unknown slug lists nobody. Also applies to the export |
 | `ordering` | `-registered_at` (default), `registered_at`, `name`, `-name`, `lifetime_total`, `-lifetime_total`, `balance`, `-balance` | Ties by `id` |
 
 ```jsonc
@@ -799,6 +809,7 @@ e-mail (the phone stays, A1).
  "balance": 48600, "held": 0, "available": 48600,                         // available = balance − active holds
  "groups": [{"id": 1, "name": "Doimiy mijozlar"}, {"id": 2, "name": "10 mln+ xarid"}],
  "upcoming_appointments": 1,                                               // confirmed|requested with start ≥ now
+ "tags": [{"id": 1, "slug": "vip", "name": {"uz": "VIP", "ru": "VIP", "en": "VIP"}, "color": "gold", "position": 0}],  // B5: staff tags, display order; [] if none
  "device": {"platform": "ios", "model": "iPhone 14", "os": "iOS 18.1", "app_version": "1.0.0",
             "last_active_at": "2026-10-24T09:12:00+05:00", "push_enabled": true},   // null if none
  "devices": [                                                              // gap closure (ADM-8.1); [] if none
@@ -844,7 +855,34 @@ e-mail (the phone stays, A1).
 ```
 **`DELETE customers/{id}/sessions/{session_id}/`** (B-W1; optional `Idempotency-Key`) → 204: signs that session out (reason `admin_revoked`; the customer's client answers 401 `SESSION_EXPIRED`; the device stops receiving pushes when no other session is left on it). 404 for an unknown customer, or a session that is unknown, already ended or another customer's. Audit `customer.session_revoked` (`{sid, current: false}`, actor the staff member, entity the customer).
 
-**`POST customers/{id}/cashback-adjustments/`** (I). Body `{"direction": "add"|"subtract", "amount": int, "reason": str}`.
+**`GET customers/{id}/appointments/`** (B5; P, `page_size` 20 | 50) → `Page<CustomerHistoryAppointment>`: every appointment of the customer, any status, newest `start` first (ties by id); 404 for an unknown customer. A dedicated route rather than an `appointments/?customer=` filter: the `appointments/` endpoints are day and range boards.
+```jsonc
+// CustomerHistoryAppointment
+{"id": 311, "start": "2026-10-26T09:00:00+05:00", "end": "2026-10-26T09:30:00+05:00",
+ "status": "confirmed",                                   // AppointmentStatus
+ "specialist": {"id": 2, "name": "Dr. Karimova"}, "service": {"id": 7, "name": "Konsultatsiya"},   // service: Uzbek name
+ "location": {"id": 1, "name": "Chilonzor filiali"},      // Uzbek name
+ "price": 150000}                                         // the price snapshotted at booking
+```
+
+**Staff notes** (B5). A note is `{"id", "body", "author": Actor | null, "can_edit": bool, "created_at", "updated_at"}`; `author` is `null` once the staff account is deleted; `can_edit` = the signed-in staff member may edit and delete it (its author, a manager or a superuser).
+
+- **`GET customers/{id}/notes/`** (P, `page_size` 20 | 50) → `Page<CustomerNote>`, newest first; 404 for an unknown customer.
+- **`POST customers/{id}/notes/`** (optional `Idempotency-Key`) `{"body": str}` → 201 `CustomerNote`. `body` is trimmed, 1..2000 characters (`required` / `blank` / `max_length` on `body`). Audit `customer.note_added` `{note_id}` (the text is never audited).
+- **`PATCH customers/{id}/notes/{note_id}/`** `{"body": str}` → 200 `CustomerNote`; **`DELETE …/{note_id}/`** → 204. Only the note's author, a manager or a superuser; anyone else gets **403 `permission_denied`** and nothing changes. 404 when the customer or the note is unknown, or the note belongs to another customer. Audit `customer.note_updated` / `customer.note_deleted` (`{note_id}`; the delete also records `author_id`).
+- Purging a customer in the ops console deletes their notes and tag links; the audit log keeps its entries.
+
+**Customer tags** (B5). A tag is `{"id", "slug", "name": {"uz", "ru", "en"}, "color": CustomerTagColor, "position"}`; `CustomerTagColor` = `gold` | `green` | `blue` | `red` | `purple` | `gray` (colour tokens the panel maps to its palette).
+
+- **`GET customer-tags/`** (P, `page_size` 20 | 50 | 100 | 200, default 100) → `Page<CustomerTag>` in display order (`position`, `id`).
+- **`POST customer-tags/`** (optional `Idempotency-Key`) `{"slug", "name": {"uz" (2..40, required), "ru", "en" (≤40)}, "color"?}` (`color` default `gray`) → 201. `slug` as §1.4 (`^[a-z0-9-]{2,40}$`, never `order` / `none`); a taken slug is 400 `unique`. Appended after the last position. Audit `customer_tag.created`.
+- **`PATCH customer-tags/{id}/`** `{"name"?: {…} (merges per language), "color"?}` → 200. The slug never changes (sending it is 400 `slug` `read_only`). 404 for an unknown id. Audit `customer_tag.updated` (the changed keys).
+- **`DELETE customer-tags/{id}/`** → 204: detaches the tag from every customer, then deletes it and compacts the positions. Audit `customer_tag.deleted` (`before` carries `detached_customers`).
+- **`PUT customer-tags/order/`** `{"slugs": [...]}` → 200 `{"results": CustomerTag[]}`: every current slug once, in the new order (else 400 `slugs` `mismatch`). Audit `customer_tag.reordered`.
+- **`PUT customers/{id}/tags/`** `{"tag_ids": int[]}` → 200 `{"results": CustomerTag[]}` (display order): the customer carries exactly these tags afterwards (`[]` clears; duplicates collapse). At most **20** ids (`max_items`); an unknown id is 400 `tag_ids` `does_not_exist`; 404 for an unknown customer. Audit `customer.tags_set` `{before: {tags: [slug…]}, after: {tags: […]}}` only when the set changed.
+- The card's `tags` carries them; `GET customers/?tag=<slug>` filters by one.
+
+**`POST customers/{id}/cashback-adjustments/`** (I).**`POST customers/{id}/cashback-adjustments/`** (I). Body `{"direction": "add"|"subtract", "amount": int, "reason": str}`.
 
 | Check, in order | Field and message | Top-level `message` |
 |---|---|---|
@@ -1140,11 +1178,21 @@ At most 8 queries whatever the span or the number of specialists (one grouped co
                "bts_polling_failing": false,              // M2: the last BTS polling run tracked no parcel or stopped on transport failures (IntegrationState(bts).consecutive_failures > 0)
                "cashback_policy_missing": false,          // no cashback policy version is in force now: purchases earn nothing
                "yandex_failing": false},                  // Yandex Delivery: live and its last poll / price check failed
+ "previous": {"orders": 41, "revenue": 11200000, "new_customers": 9},   // B5: the window of the same length just before this one
+ "appointments": {"booked": 12, "completed": 7, "cancelled": 2, "no_show": 1, "revenue": 1850000},   // B5: appointments whose start lies in the window
+ "previous_appointments": {"booked": 10, "completed": 8, "cancelled": 1, "no_show": 0, "revenue": 1990000},
+ "appointment_buckets": [{"start": "2026-10-24T09:00:00+05:00", "count": 2} /* … same starts as `buckets` */],   // B5
+ "top_products": [{"id": 42, "name": "Zardob", "quantity": 12, "revenue": 2160000}],   // B5: ≤ 5
+ "orders_by_status": {"awaiting_payment": 3, "processing": 9, "handed_to_courier": 4, "delivered": 21, "cancelled": 1},   // B5: orders created in the window
  "fulfilment": {"paid_to_prepare": 4, "to_hand_to_courier": 2, "in_delivery": 2,   // Yandex Delivery: order-state counters, now (not windowed)
                 "returning": 1, "completed_today": 12, "needs_action": 3, "urgent": 1},
  "generated_at": "2026-10-24T12:00:00+05:00"}
 ```
 - `revenue` = Σ `payment.amount` of payments confirmed in the bucket, minus the succeeded refunds of those payments. Refunds are attributed to the payment's bucket, so revenue is never negative. Late-captured payments (M2, customer contract §2.13.0: money taken for an order we did not honour, always refunded) are excluded.
+- (B5) `previous` = the figures of the previous window (`previous_period_orders` is its `orders`): `revenue` by the same rule as `stats.revenue` over the same-length window just before `from`, `new_customers` as `stats.new_customers`.
+- (B5) `appointments` / `previous_appointments` count the appointments whose `start` lies in the window (the previous one for the latter): `booked` = `requested`, `confirmed` or `attended` (everything not cancelled or rejected, so `completed` and `no_show` are included); `completed` = `attended`; `cancelled` = `cancelled` or `rejected`; `no_show` = `confirmed`, never marked `attended`, and already over (`end ≤ generated_at`); `revenue` = Σ `price` of the `attended` ones (so'm). `appointment_buckets` has one entry per entry of `buckets` (same `start`, same order) with the `booked` appointments starting in that bucket.
+- (B5) `top_products` (≤ 5) ranks products by Σ line totals (before cashback and delivery) over the orders **paid** in the window and not cancelled (`processing`, `handed_to_courier`, `delivered`; by `paid_at`, not by payment confirmation), ties by product id; `name` is the order line's name at checkout. `orders_by_status` = `{status: count}` of the orders **created** in the window, every `OrderStatus` present.
+- `orders` = orders created in the bucket, any status.
 - `orders` = orders created in the bucket, any status.
 - `attention.refunds_needing_action` counts refunds in `unknown` or `manual_required`, and `failed` refunds that still need staff: a `failed` refund is **not** counted when a later refund of the same payment `succeeded` (a staff retry returned the money) or when its payment is `refunded`. `payments/?refund_state=failed` (§2.12) applies the same rule.
 - `attention.bts_polling_failing` (M2, customer contract §2.13.3) = `IntegrationState(bts).consecutive_failures > 0`: a polling run stopped after consecutive transport failures, or attempted parcels and tracked none (every parcel refused). It turns false at the next run that tracks a parcel; BTS webhooks never change it.
@@ -1157,7 +1205,26 @@ At most 8 queries whatever the span or the number of specialists (one grouped co
 
 **`GET nav-counts/`** → `{"orders_processing": 41, "appointments_pending": 3, "delivery_issues_open": 2}`. These are all-time `processing` orders, the pending-summary count and (Yandex Delivery) the open delivery issues (§2.18, the queue's badge).
 
-**`GET analytics/summary/`** (feat/wishlist-analytics): first-party visitor analytics over the dashboard's ranges. Same
+**`GET activity/`** (B5; `Cache-Control: no-store`; optional `since`) → the panel's cheap poll: five index-backed queries (`order_created_idx`, `appointment_created_idx`).
+```jsonc
+{"orders_processing": 41, "appointments_pending": 3, "delivery_issues_open": 2,       // as nav-counts/
+ "latest_order": {"id": 10250, "created_at": "…", "total": 808000, "customer_name": "Malika Karimova"},   // null when there is none
+ "latest_appointment": {"id": 311, "created_at": "…", "start": "…", "specialist_name": "Dr. Karimova", "customer_name": "Malika Karimova"},   // null when none
+ "new_orders": 2, "new_appointments": 1,       // created strictly after `since`; 0 without `since`
+ "generated_at": "2026-10-24T12:00:00+05:00"}
+```
+`since` is ISO 8601 with an offset (naive → 400 `since` `invalid`; percent-encode `+` in the query string); one older than 24 hours is clamped to 24 hours ago and one in the future counts nothing. `new_*` count rows by `created_at`; `latest_*` is the newest by `created_at`. Same permission as `nav-counts/` (administrator accounts; a specialist account gets 403). OpenAPI operation `admin_activity`.
+
+**`GET search/?q=`** (B5; `Cache-Control: no-store`; throttle scope `admin_search`, 120/min per staff, §1.9) → the global search, at most 5 rows per section; administrator accounts only (a specialist account gets 403).
+```jsonc
+{"orders": [{"id": 10248, "status": "delivered", "total": 808000, "customer_name": "Malika Karimova", "created_at": "…"}],
+ "customers": [{"id": 5, "name": "Malika Karimova", "phone_masked": "+998 90 *** ** 67", "orders_count": 13}],   // phone_masked null without a phone
+ "products": [{"id": 42, "name": "Zardob", "sku": "4607100042", "price": 185000, "main_image_thumbnail_url": "https://…/x_400.webp", "status": "active"}],   // sku = the Billz id; url null without an image
+ "specialists": [{"id": 2, "name": "Dr. Karimova", "slug": "dr-karimova"}]}
+```
+`q` is 2..64 characters; missing, blank or shorter answers the four empty lists (no queries); longer is 400 `q` `max_length`. The term is read once: a leading `#` or `№` followed by digits, or a bare number of at most 7 digits, is an **order id** (exact match); a term of **7 or more digits** once `+`, spaces, dashes, dots and brackets are stripped is a **customer phone** (12 digits starting `998` or the 9 local digits: exact match on the unique phone index; other lengths: substring match, never fewer than 7 digits), which also lists that customer's orders; anything else is a **name** search, folded like every name search (§1.4): customers (also by an e-mail fragment containing `@`) and their orders, specialists, and products (`catalog` search: name in any language, Billz name, Billz id). A numeric term also reaches products by Billz id. Orders and customers are newest first, products and specialists in their list order. OpenAPI operation `admin_search`.
+
+**`GET analytics/summary/`** (feat/wishlist-analytics)**`GET analytics/summary/`** (feat/wishlist-analytics): first-party visitor analytics over the dashboard's ranges. Same
 `range` / `from` / `to` rules and Tashkent windows as `GET dashboard/` (no buckets). Any staff member, like the
 dashboard. Events come from the customer API's `POST events/` (customer contract §2.17).
 
@@ -2192,6 +2259,8 @@ copy may name the same file. A file is deleted only when neither copy names it, 
 | SeoSeverity (B-W1) | `error`, `warning`, `info` | `seo_status.issues[].severity` (§2.3, §2.4) |
 | SeoIssueCode (B-W1) | `name_missing`, `name_translation_missing`, `description_missing`, `description_short`, `images_missing`, `alt_text_fallback`, `category_missing`, `seo_title_missing`, `seo_title_short`, `seo_title_long`, `seo_description_missing`, `seo_description_short`, `seo_description_long`, `image_missing`, `no_active_products` | `seo_status.issues[].code` (§2.3, §2.4) |
 
+(B5) `CustomerTagColor`: `gold`, `green`, `blue`, `red`, `purple`, `gray` (§2.6 customer tags).
+
 ### 3.2 Audit actions (M1; M2 cross-reference row)
 
 Who reads which of them in the admin panel is decided by the prefix tiers of §2.13 (feat/admin-ux): a **new
@@ -2216,6 +2285,7 @@ and the hand-run fixes listed in rule 1 are superuser-only; `staff.*` is manager
 | Shell | `settings.updated` (changed leaves only, each `{from, to}`; legal-text leaves as `{changed, old_len, new_len, sha256}`, §2.11), `settings.terms_published` (`{from, to, sha256}`, §2.11) — both written by the ops console settings page since 2026-11-07, `export.downloaded` |
 | M2 (customer API) | The customer, payment and POS actions listed in `docs/api/customer-api-v1.md` §3 ("Audit actions added in M2"): `customer.*` (B-W1 adds `customer.session_revoked`, also by staff from §2.6, and `customer.sessions_revoked`), `auth.device_mismatch`, `appointment.requested`, `appointment.cancelled` (`by: "customer"`), `payment.late_capture`, `pos.*`. The `audit-log/` filters accept them unchanged. |
 | Home page (§2.21; prefix `home_section`, business tier) | `home_section.saved` (entity `home_section`, id = the section key; `{ids}` before / after: product or specialist ids as strings, category slugs), written by `catalog` (products, categories) and `professionals` (specialists) |
+| Customer CRM (§2.6, B5; prefixes `customer` and `customer_tag`, business tier) | `customer.note_added` / `customer.note_updated` (`{note_id}`), `customer.note_deleted` (before `{note_id, author_id}`), `customer.tags_set` (`{tags: [slug…]}` before and after), `customer_tag.created` (the row), `customer_tag.updated` (the changed keys), `customer_tag.deleted` (the row and `detached_customers`), `customer_tag.reordered` (`{slugs}` before and after) |
 | Hero slides (§2.22; prefix `hero_slide`, business tier) | `hero_slide.created`, `hero_slide.updated` (the changed keys: `product_id`, `starts_at`, `ends_at`, `draft.*`), `hero_slide.picture_set` (`{image|image_mobile, width, height, source: upload|ai}`), `hero_slide.picture_removed`, `hero_slide.published` (the live copy), `hero_slide.unpublished`, `hero_slide.changes_discarded`, `hero_slide.archived`, `hero_slide.restored`, `hero_slide.deleted`, `hero_slide.reordered` (`{ids}` before / after); entity `hero_slide` |
 | Specialists and services (admin API, §2.17) | `professional.created` (the new row), `professional.updated` (changed fields `{field: old}` / `{field: new}`), `professional.deactivated` (changed fields + `upcoming_appointments`, `forced`), `professional.activated`, `professional.photo_updated` (`{photo}` / `{photo, sha256}`), `professional.photo_deleted`, `professional.services_updated` (`{services: [{service_id, price, duration_min, is_active}]}` before / after), `schedule.hours_updated` (`{days: [WorkingDay]}` before / after), `schedule.override_created`, `schedule.override_deleted` (`{override_id, date, start, end, location_id, note}`), `schedule.block_created`, `schedule.block_deleted` (`{block_id, start, end, kind, label}`) — all with object type `professional` and the specialist's id, so `audit-log/?object_type=professional&object_id=…` is one specialist's history; `service.created`, `service.updated`, `service.deactivated`, `service.activated` (object type `service`); `location.created`, `location.updated` (object type `location`). One row per operation, none when nothing changed. |
 | Django admin (editable models) | `<model>.created`, `<model>.updated`, `<model>.deleted` for `location`, `professional`, `service`, `professional_service`, `working_hours`, `blocked_period`; `working_hours_override.created`, `working_hours_override.updated`, `working_hours_override.deleted` (the override is the seventh editable model, T13) |
