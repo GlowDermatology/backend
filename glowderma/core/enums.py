@@ -192,6 +192,23 @@ class ProductOrdering(TextChoices):
     NAME_DESC = "-name"
 
 
+class ProductStockFilter(TextChoices):
+    """``GET products/?stock=``: ``out`` = no stock left, ``low`` = 0 < stock <= ``LOW_STOCK_THRESHOLD``."""
+
+    LOW = "low"
+    OUT = "out"
+
+
+class ProductBulkAction(TextChoices):
+    """``POST products/bulk/`` ``action``."""
+
+    PUBLISH = "publish"
+    HIDE = "hide"
+    SET_CATEGORY = "set_category"
+    SET_PROMO = "set_promo"
+    CLEAR_PROMO = "clear_promo"
+
+
 class ContentLanguage(TextChoices):
     UZ = "uz", "O‘zbekcha"
     RU = "ru", "Ruscha"
@@ -871,6 +888,8 @@ CONTRACT_ENUMS: tuple[type[TextChoices], ...] = (
     ProductStatus,
     ProductChangeKind,
     ProductOrdering,
+    ProductStockFilter,
+    ProductBulkAction,
     ContentLanguage,
     CustomerStatus,
     SpecialistRole,

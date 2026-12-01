@@ -308,7 +308,11 @@ class ProductStock(models.Model):
     class Meta:
         verbose_name = "qoldiq"
         verbose_name_plural = "qoldiqlar"
-        indexes = [models.Index(fields=["quantity"], condition=Q(quantity__lte=0), name="catalog_stock_out")]
+        indexes = [
+            models.Index(fields=["quantity"], condition=Q(quantity__lte=0), name="catalog_stock_out"),
+            # the admin ``stock=low`` filter and the ``low_stock`` stat (0 < quantity <= LOW_STOCK_THRESHOLD)
+            models.Index(fields=["quantity"], condition=Q(quantity__gt=0), name="catalog_stock_in"),
+        ]
 
     def __str__(self) -> str:
         return gettext("Mahsulot #%(product_id)s qoldig‘i: %(quantity)s dona") % {

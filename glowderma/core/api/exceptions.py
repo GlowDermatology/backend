@@ -749,6 +749,30 @@ def localize_admin_body(body: Any, lang: str) -> Any:
     return localized
 
 
+def refusal(exc: Exception, request: Any) -> tuple[str, str]:
+    """``(code, message)`` of the admin envelope ``exc`` would produce, ``message`` in the request's language.
+
+    For a caller that answers one item of a batch with a refusal instead of failing the whole request (admin
+    bulk endpoints): unlike :func:`envelope_exception_handler` it never marks the surrounding transaction for
+    rollback. A validation error is ``validation_error`` with its first field message. Only API exceptions and
+    ``Http404`` are refusals; anything else is a bug and is re-raised."""
+    if isinstance(exc, Http404):
+        code, message = "not_found", MESSAGES["not_found"]
+    elif isinstance(exc, exceptions.ValidationError):
+        code = "validation_error"
+        errors = flatten_errors(exc.detail)
+        message = getattr(exc, "top_level_message", None) or (
+            errors[0]["message"] if errors else MESSAGES["validation_error"]
+        )
+    elif isinstance(exc, exceptions.APIException):
+        code, message = str(exc.get_codes()), str(exc.detail)
+        if _uses_default_detail(exc) and (code in MESSAGES or _is_stock_exception(exc)):
+            message = MESSAGES.get(code, MESSAGES["validation_error"])
+    else:
+        raise exc
+    return code, localize_admin_message(message, request_admin_language(request))
+
+
 def envelope_exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     """The admin envelope (customer audiences: :func:`customer_exception_handler`). Built in Uzbek, then —
     for an ``/api/v1/admin/`` request only — rendered in the request's ``Accept-Language`` (DESIGN §G)."""

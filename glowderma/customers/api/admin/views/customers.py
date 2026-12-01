@@ -27,6 +27,8 @@ from glowderma.notifications.api.admin.serializers import CustomerListItemSerial
 
 class CustomerViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
     serializer_class = CustomerListItemSerializer
+    page_size_options = (20, 50, 100)
+    default_page_size = 20
     export_name = N_("mijozlar")
     export_resource = "customers"
     export_headers = labels.CUSTOMER_EXPORT_HEADERS

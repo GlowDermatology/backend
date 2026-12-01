@@ -23,6 +23,7 @@ from glowderma.catalog.api.admin.serializers.seo_texts import (
 )
 from glowderma.catalog.models import Category, Product, ProductImage
 from glowderma.core import enums, slugs
+from glowderma.core.api.bulk import BulkIdsField
 from glowderma.core.api.exceptions import ProviderUnavailable, field_error
 from glowderma.core.api.fields import (
     QueryBooleanField,
@@ -158,6 +159,8 @@ class ProductStatsSerializer(serializers.Serializer[dict[str, Any]]):
     hidden = serializers.IntegerField()
     new_from_billz = serializers.IntegerField()
     out_of_stock = serializers.IntegerField()
+    low_stock = serializers.IntegerField(help_text="Products with 0 < stock <= `low_stock_threshold`.")
+    low_stock_threshold = serializers.IntegerField(help_text="The `LOW_STOCK_THRESHOLD` setting (>= 1).")
     billz = BillzStatusSerializer()
 
 
@@ -170,11 +173,24 @@ class ProductListQuerySerializer(serializers.Serializer[dict[str, Any]]):
     )
     status = serializers.ChoiceField(choices=enums.ProductStatus.values, required=False)
     promo = QueryBooleanField(required=False)
-    out_of_stock = QueryBooleanField(required=False)
+    out_of_stock = QueryBooleanField(
+        required=False, help_text="Alias of `stock=out` when `true`; ignored when `stock` is given."
+    )
+    stock = serializers.ChoiceField(
+        choices=enums.ProductStockFilter.values,
+        required=False,
+        help_text="`out`: no stock left; `low`: 0 < stock <= `low_stock_threshold` of `products/stats/`. "
+        "Wins over `out_of_stock` when both are given.",
+    )
     is_new = QueryBooleanField(required=False)
     ordering = serializers.ChoiceField(
         choices=enums.ProductOrdering.values, required=False, default=enums.ProductOrdering.DEFAULT
     )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if "stock" in attrs:
+            attrs.pop("out_of_stock", None)  # `stock` wins over its alias
+        return attrs
 
     def validate_category(self, value: str) -> Category | None:
         if value == "none":
@@ -183,6 +199,61 @@ class ProductListQuerySerializer(serializers.Serializer[dict[str, Any]]):
         if category is None:
             raise serializers.ValidationError([field_error("invalid_choice")])
         return category
+
+
+class ProductBulkSerializer(serializers.Serializer[dict[str, Any]]):
+    """``POST products/bulk/``: one action for up to 50 products.
+
+    ``set_category`` needs ``category`` (a slug, as in the product update); ``set_promo`` takes an optional
+    ``promo`` (default ``true``; ``false`` clears the promo like ``clear_promo``). A non-null ``category`` /
+    ``promo`` sent with another action is refused (``read_only``).
+    """
+
+    ids = BulkIdsField()
+    action = serializers.ChoiceField(choices=enums.ProductBulkAction.values)
+    category = serializers.CharField(
+        required=False, allow_null=True, help_text="A category slug; required for `set_category`."
+    )
+    promo = serializers.BooleanField(
+        required=False, allow_null=True, help_text="`set_promo` only: the new promo flag (default `true`)."
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        action = attrs["action"]
+        errors: dict[str, list[Any]] = {}
+        category_slug = attrs.pop("category", None)
+        promo = attrs.pop("promo", None)
+        if action == enums.ProductBulkAction.SET_CATEGORY:
+            category = Category.objects.filter(slug=category_slug).first() if category_slug else None
+            if category_slug is None:
+                errors["category"] = [field_error("required")]
+            elif category is None:
+                errors["category"] = [field_error("does_not_exist")]
+            attrs["category"] = category
+        elif category_slug is not None:
+            errors["category"] = [field_error("read_only")]
+        if action == enums.ProductBulkAction.SET_PROMO:
+            attrs["promo"] = True if promo is None else promo
+        elif promo is not None:
+            errors["promo"] = [field_error("read_only")]
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+    def to_input(self) -> services.ProductInput:
+        """The single-product update the action stands for."""
+        data = self.validated_data
+        match data["action"]:
+            case enums.ProductBulkAction.PUBLISH:
+                return services.ProductInput(status=enums.ProductStatus.ACTIVE)
+            case enums.ProductBulkAction.HIDE:
+                return services.ProductInput(status=enums.ProductStatus.HIDDEN)
+            case enums.ProductBulkAction.SET_CATEGORY:
+                return services.ProductInput(category=data["category"], category_set=True)
+            case enums.ProductBulkAction.SET_PROMO:
+                return services.ProductInput(promo=data["promo"])
+            case _:  # CLEAR_PROMO
+                return services.ProductInput(promo=False)
 
 
 class ProductWriteSerializer(serializers.Serializer[Any]):
@@ -285,6 +356,7 @@ class ProductPatchSerializer(ProductWriteSerializer):
 
 __all__ = [
     "BillzStatusSerializer",
+    "ProductBulkSerializer",
     "LastChangeSerializer",
     "ProductListQuerySerializer",
     "ProductPatchSerializer",

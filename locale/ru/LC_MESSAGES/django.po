@@ -2967,6 +2967,10 @@ msgstr "Введите не менее 3 символов."
 msgid "Kamida bitta daraja kerak."
 msgstr "Нужен хотя бы один уровень."
 
+#: glowderma/core/api/bulk.py
+msgid "Kamida bitta element tanlang."
+msgstr "Выберите хотя бы один элемент."
+
 #: glowderma/accounts/services/staff/messages.py
 msgid "Kamida bitta faol menejer qolishi kerak. Avval boshqa xodimni menejer qiling."
 msgstr "Должен остаться хотя бы один активный менеджер. Сначала назначьте менеджером другого сотрудника."

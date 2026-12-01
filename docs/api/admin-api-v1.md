@@ -78,10 +78,11 @@ Fields owned by slices that have not landed yet return `0`, `null` or `[]`, neve
 
 | Endpoint | `page_size` allow-list | Default |
 |---|---|---|
-| `orders/` | 6, 10, 25, 50 | 10 |
-| `products/` | 8 | 8 |
+| `orders/` | 6, 10, 25, 50, 100 (`100` added by feat/admin-lists-bulk) | 10 |
+| `products/` | 8, 20, 50, 100 (`20`, `50`, `100` added by feat/admin-lists-bulk) | 8 |
 | `staff/` | 20, 50, 100 | 50 |
-| Every other paginated list (`customers/`, `categories/`, `banners/`, `notifications/`, `segments/`, `segments/{id}/members/`, `payments/`, `audit-log/`, `specialists/`, `specialists/{id}/overrides/`, `specialists/{id}/blocks/`, `services/`, `delivery/issues/`) | 20, 50 | 20 |
+| `customers/`, `payments/`, `audit-log/` | 20, 50, 100 (`100` added by feat/admin-lists-bulk) | 20 |
+| Every other paginated list (`categories/`, `banners/`, `notifications/`, `segments/`, `segments/{id}/members/`, `specialists/`, `specialists/{id}/overrides/`, `specialists/{id}/blocks/`, `services/`, `delivery/issues/`) | 20, 50 | 20 |
 
 Collections embedded in a resource (customer ledger and purchases, order items, history, refunds, cashback) are never paginated.
 
@@ -158,7 +159,8 @@ Default top-level messages: `not_authenticated` "Avtorizatsiya talab qilinadi." 
 
 ### 1.7 Idempotency (`Idempotency-Key`)
 - **Required** (400 `idempotency_key_required` without it):
-  - `orders/{id}/cancel/`, `orders/{id}/transition/`, `orders/{id}/retry-shipment/`;
+  - `orders/{id}/cancel/`, `orders/{id}/transition/`, `orders/{id}/retry-shipment/`, `orders/bulk-status/` (§2.2);
+  - `products/bulk/` (§2.3);
   - `customers/{id}/cashback-adjustments/`;
   - `cashback/policy-versions/`;
   - `POST notifications/`;
@@ -244,6 +246,7 @@ The FE creates one key per form/dialog instance (`crypto.randomUUID()`), reuses 
 | GET | `orders/` | P E | 200 |
 | GET | `orders/status-counts/`, `orders/{id}/` | | 200 |
 | POST | `orders/{id}/cancel/`, `orders/{id}/transition/` | I | 200 |
+| POST | `orders/bulk-status/` (feat/admin-lists-bulk, §2.2) | I | 200 |
 | POST | `orders/{id}/retry-shipment/` | I | 202 |
 | POST | `orders/{id}/dispatch/` (Yandex Delivery, §2.18) | I | 202 |
 | POST | `orders/{id}/confirm-return/` (§2.18) | I | 200 |
@@ -253,6 +256,7 @@ The FE creates one key per form/dialog instance (`crypto.randomUUID()`), reuses 
 | GET / POST | `delivery/suspension/` (§2.18) | – / I | 200 |
 | GET | `products/` | P E | 200 |
 | GET | `products/stats/`, `products/{id}/` | | 200 |
+| POST | `products/bulk/` (feat/admin-lists-bulk, §2.3) | I | 200 |
 | POST | `products/` | | 201 |
 | PATCH | `products/{id}/` | | 200 |
 | POST | `products/{id}/images/` | multipart | 201 |
@@ -546,6 +550,11 @@ A Yandex Delivery shipment (§2.18) keeps this union BTS-shaped: `not_created` u
 - Effects: status set; event `status_changed`; push through the outbox (status template); audit `order.status_changed`.
 - 200 `Order`.
 
+**`POST orders/bulk-status/`** (I; feat/admin-lists-bulk; the permission of `transition/`). Body `{"ids": int[1..50], "status": OrderStatus}`.
+- Validation (400 `validation_error`, nothing stored): `ids` missing → `required`; empty → `min_items` "Kamida bitta element tanlang."; more than 50 → `max_items`; a non-positive or non-integer element → `min_value` / `invalid` at `ids.<index>`; `status` not an OrderStatus → `invalid_choice`. Duplicated ids are processed once (first occurrence keeps its place).
+- Each order is processed in its own transaction by the same service as `orders/{id}/transition/` (row lock first, the same rules: the target must be in `available_actions.transitions`, e.g. a Yandex order refuses a manual `processing` / `handed_to_courier`). Events, push and audit `order.status_changed` are the single endpoint's, one per applied order. A refusal fails that order only; the others are applied (no all-or-nothing).
+- 200 `{"results": [{"id": 7, "ok": true}, {"id": 9, "ok": false, "code": "invalid_transition", "message": "Bu holatga o‘tib bo‘lmaydi."}], "succeeded": 1, "failed": 1}`; `results` follow the request order (after de-duplication); `code` and `message` (in `Accept-Language`, §1.2) are those the single endpoint would answer (`not_found` for an unknown id, `invalid_transition`, `order_busy`, `conflict`, ...); both keys are absent when `ok`. A replay with the same key and body answers the stored body with `Idempotent-Replayed: true`.
+
 **`POST orders/{id}/retry-shipment/`** (I). Empty body.
 - Precondition: delivery ∧ `processing` ∧ BTS shipment `failed`. Otherwise (a Yandex shipment too) 409 `invalid_transition` "BTS ga qayta yuborib bo‘lmaydi.".
 - While `pending` → 409 `conflict` "BTS so‘rovi allaqachon yuborilmoqda.".
@@ -595,15 +604,24 @@ A Yandex Delivery shipment (§2.18) keeps this union BTS-shaped: `not_created` u
 | `category` | slug or `none` | `none` = no category (hence `none` is a reserved slug, §2.4); an unknown slug → 400 `invalid_choice` |
 | `status` | `active`, `hidden` | |
 | `promo`, `out_of_stock`, `is_new` | bool | `out_of_stock` = `stock ≤ 0`; `is_new` = `is_new_from_billz` |
+| `stock` (feat/admin-lists-bulk) | `low`, `out` | `out` = the same set as `out_of_stock=true` (stock ≤ 0 or no stock row); `low` = `0 < stock ≤ low_stock_threshold` (the `LOW_STOCK_THRESHOLD` setting, default 3, ≥ 1; reported by `products/stats/`). `out_of_stock` keeps working as an alias; when both are sent, `stock` wins and `out_of_stock` is ignored (`stock=low&out_of_stock=true` is the low list). Part of an export's filters (§1.8). |
 | `ordering` | `default`, `name`, `-name` | `default` = `last_change.at` desc (falling back to `created_at`), then `id` desc. `name` = display name (uz name, else `billz_name`), case-insensitive ICU collation. |
-| `page`, `page_size` (8), `export` | | |
+| `page`, `page_size` (8, 20, 50, 100), `export` | | |
 
 **`GET products/stats/`**
 ```jsonc
 {"total": 248, "active": 201, "hidden": 47, "new_from_billz": 6, "out_of_stock": 9,
+ "low_stock": 4,                                            // feat/admin-lists-bulk: 0 < stock ≤ low_stock_threshold
+ "low_stock_threshold": 3,                                  // the LOW_STOCK_THRESHOLD setting (≥ 1)
  "billz": {"connected": true,                               // adapter configured (fake counts) ∧ last import job not failed
            "last_sync_at": "2026-10-24T11:58:00+05:00"}}    // null = never synced
 ```
+
+**`POST products/bulk/`** (I; feat/admin-lists-bulk). Body `{"ids": int[1..50], "action": ProductBulkAction, "category"?: slug, "promo"?: bool}`.
+- `action`: `publish` (status `active`), `hide` (status `hidden`), `set_category` (needs `category`, a category slug as in `PATCH products/{id}/`), `set_promo` (`promo = true`, or the optional body `promo` when given), `clear_promo` (`promo = false`).
+- Validation (400 `validation_error`, nothing stored): `ids` as in `orders/bulk-status/` (§2.2); `action` not in the enum → `invalid_choice`; `set_category` without `category` (absent or `null`) → `required`, an unknown slug → `does_not_exist`; a non-null `category` sent with another action, or `promo` sent with any action but `set_promo` → `read_only`.
+- Each product is updated in its own transaction by the service behind `PATCH products/{id}/` (same rules and audit `product.updated`, one per applied product; the product leaves the Billz "new" list like any edit). A refusal fails that product only, e.g. `publish` of a product without a category or an image → `validation_error` with the first message of the single endpoint's `errors` (e.g. "Faol mahsulot uchun kategoriyani tanlang."); an unknown id → `not_found`.
+- 200 `{"results": [{"id", "ok", "code"?, "message"?}], "succeeded": n, "failed": n}`: exactly the shape and rules of `orders/bulk-status/`.
 
 **`POST products/`** (JSON) → 201 `Product`. **`PATCH products/{id}/`** (JSON, every field optional; `texts` merges at leaf level) → 200 `Product`. There is no PUT.
 
@@ -2091,6 +2109,8 @@ copy may name the same file. A file is deleted only when neither copy names it, 
 | ProductStatus | `active`, `hidden` | |
 | ProductChangeKind | `created`, `price_changed`, `activated`, `hidden`, `promo_added`, `promo_removed`, `updated` | `last_change.kind` |
 | ProductOrdering | `default`, `name`, `-name` | |
+| ProductStockFilter | `low`, `out` | `GET products/?stock=` (feat/admin-lists-bulk) |
+| ProductBulkAction | `publish`, `hide`, `set_category`, `set_promo`, `clear_promo` | `POST products/bulk/` `action` |
 | ContentLanguage | `uz`, `ru`, `en` | texts, customer language |
 | CustomerStatus | `active`, `deleted` | |
 | SpecialistRole | `dermatologist`, `cosmetologist` | appointments, `specialists/` (the professional category) |

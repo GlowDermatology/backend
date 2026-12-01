@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from glowderma.accounts.api.base import AdminAPIView, AdminGenericViewSet
 from glowderma.catalog import billz, selectors, services
 from glowderma.catalog.api.admin.schemas.products import (
+    PRODUCT_BULK_POST,
     PRODUCT_CREATE,
     PRODUCT_LIST,
     PRODUCT_PARTIAL_UPDATE,
@@ -21,6 +22,7 @@ from glowderma.catalog.api.admin.schemas.products import (
     PRODUCT_STATS_GET,
 )
 from glowderma.catalog.api.admin.serializers import (
+    ProductBulkSerializer,
     ProductListQuerySerializer,
     ProductPatchSerializer,
     ProductSerializer,
@@ -30,6 +32,7 @@ from glowderma.catalog.api.admin.serializers import (
 from glowderma.catalog.api.admin.views.common import query_params
 from glowderma.catalog.models import Product
 from glowderma.core import labels
+from glowderma.core.api.bulk import run_bulk
 from glowderma.core.exports import ExportMixin
 from glowderma.core.idempotency import idempotent
 from glowderma.core.uzsource import N_
@@ -38,7 +41,7 @@ from glowderma.integrations import selectors as integration_selectors
 
 class ProductViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
     serializer_class = ProductSerializer
-    page_size_options = (8,)
+    page_size_options = (8, 20, 50, 100)
     default_page_size = 8
     export_name = N_("mahsulotlar")
     export_filter_keys = frozenset(ProductListQuerySerializer().fields)
@@ -110,6 +113,24 @@ class ProductViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
         return Response(ProductSerializer(updated).data)
 
 
+class ProductBulkView(AdminAPIView):
+    @PRODUCT_BULK_POST
+    @idempotent()
+    def post(self, request: Request) -> Response:
+        body = ProductBulkSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.to_input()
+        return Response(
+            run_bulk(
+                request,
+                body.validated_data["ids"],
+                lambda product_id: services.update_product(
+                    product_id, data, actor=request.user, request=request
+                ),
+            )
+        )
+
+
 class ProductStatsView(AdminAPIView):
     @PRODUCT_STATS_GET
     def get(self, request: Request) -> Response:
@@ -119,6 +140,7 @@ class ProductStatsView(AdminAPIView):
 
 
 __all__ = [
+    "ProductBulkView",
     "ProductStatsView",
     "ProductViewSet",
 ]
