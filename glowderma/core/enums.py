@@ -863,6 +863,27 @@ class HomePickIssue(TextChoices):
     NOT_PROMO = "not_promo", "Aksiyada emas"
 
 
+class AnalyticsEventName(TextChoices):
+    """First-party analytics events (``POST events/``): the only names the collector keeps."""
+
+    PAGE_VIEW = "page_view", "Sahifa ko‘rildi"
+    SEARCH = "search", "Qidiruv"
+    SEARCH_SUGGESTION_CLICK = "search_suggestion_click", "Qidiruv taklifi bosildi"
+    FILTER_APPLY = "filter_apply", "Filtr qo‘llandi"
+    PRODUCT_VIEW = "product_view", "Mahsulot ko‘rildi"
+    ADD_TO_CART = "add_to_cart", "Savatga qo‘shildi"
+    REMOVE_FROM_CART = "remove_from_cart", "Savatdan olindi"
+    WISHLIST_ADD = "wishlist_add", "Sevimlilarga qo‘shildi"
+    WISHLIST_REMOVE = "wishlist_remove", "Sevimlilardan olindi"
+    SHARE = "share", "Ulashildi"
+    CHECKOUT_START = "checkout_start", "Buyurtma boshlandi"
+    PURCHASE = "purchase", "Xarid"
+    BOOKING_START = "booking_start", "Yozilish boshlandi"
+    BOOKING_CONFIRMED = "booking_confirmed", "Yozilish tasdiqlandi"
+    BOOKING_RESCHEDULED = "booking_rescheduled", "Yozilish ko‘chirildi"
+    REORDER = "reorder", "Qayta buyurtma"
+
+
 CONTRACT_ENUMS: tuple[type[TextChoices], ...] = (
     OrderStatus,
     PaymentStatus,
@@ -907,6 +928,7 @@ CONTRACT_ENUMS: tuple[type[TextChoices], ...] = (
     TemplateStatus,
     DashboardRange,
     DashboardBucket,
+    AnalyticsEventName,
     JobKind,
     JobState,
     AssistantMode,

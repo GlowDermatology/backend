@@ -51,6 +51,7 @@ CUSTOMER_API_MODULES = (
     "loyalty",
     "appointments",
     "notifications",
+    "analytics",
 )
 
 

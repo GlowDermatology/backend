@@ -1570,6 +1570,10 @@ msgstr "Order cancelled"
 msgid "Buyurtma bekor qilinmoqda."
 msgstr "The order is being cancelled."
 
+#: model metadata
+msgid "Buyurtma boshlandi"
+msgstr "Checkout started"
+
 #: glowderma/commerce/services.py
 msgid "Buyurtma boshqa amal bilan band. Birozdan so‘ng qayta urinib ko‘ring."
 msgstr "The order is busy with another operation. Try again shortly."
@@ -2209,6 +2213,10 @@ msgstr "Change the clinic in the work schedule before removing it from the speci
 #: glowderma/professionals/services/common.py
 msgid "Filialni nofaol qilishdan oldin faol mutaxassislarni ajrating va kelgusi qabullarni ko‘chiring yoki bekor qiling."
 msgstr "Reassign active specialists and reschedule or cancel upcoming appointments before deactivating this clinic."
+
+#: model metadata
+msgid "Filtr qo‘llandi"
+msgstr "Filter applied"
 
 #: glowderma/core/templates/admin/ops/applied_filters.html
 msgid "Filtrlarni tozalash"
@@ -3372,6 +3380,10 @@ msgid "Mahsulot chegarasi, qo‘l va kesilganlikni aniqlaydigan arzon model."
 msgstr "The low-cost model that finds the product's box, hands and cut-off edges."
 
 #: model metadata
+msgid "Mahsulot ko‘rildi"
+msgstr "Product viewed"
+
+#: model metadata
 msgid "Mahsulot markazda"
 msgstr "Product in the centre"
 
@@ -4007,6 +4019,7 @@ msgstr "Unknown status"
 #: admin history (professionals.Professional)
 #: glowderma.core.labels.PRODUCT_EXPORT_HEADERS
 #: glowderma/assistant/templates/assistant/console/scenes.html
+#: model metadata
 msgid "Nomi"
 msgstr "Name"
 
@@ -4440,6 +4453,10 @@ msgid "Pa"
 msgstr "Thu"
 
 #: model metadata
+msgid "Parametrlar"
+msgstr "Parameters"
+
+#: model metadata
 msgid "Parol"
 msgstr "Password"
 
@@ -4596,6 +4613,10 @@ msgstr "Received"
 msgid "Qabul qilindi (bekor qilish mumkin)"
 msgstr "Accepted (can be cancelled)"
 
+#: model metadata
+msgid "Qabul qilingan vaqt"
+msgstr "Received at"
+
 #: config/settings/ops_admin.py
 msgid "Qabul qiluvchilar"
 msgstr "Recipients"
@@ -4624,6 +4645,10 @@ msgstr "Appointments"
 #: glowderma/core/admin.py
 msgid "Qayta"
 msgstr "Requeue"
+
+#: model metadata
+msgid "Qayta buyurtma"
+msgstr "Reorder"
 
 #: glowderma/core/admin.py
 msgid "Qayta navbatga qo‘yish"
@@ -4691,6 +4716,14 @@ msgstr "Returned parcels accepted"
 #: model metadata
 msgid "Qaytish kutilmoqda"
 msgstr "Return pending"
+
+#: model metadata
+msgid "Qidiruv"
+msgstr "Search"
+
+#: model metadata
+msgid "Qidiruv taklifi bosildi"
+msgstr "Search suggestion clicked"
 
 #: model metadata
 msgid "Qisman qo‘llandi"
@@ -4828,6 +4861,10 @@ msgstr "Applied filters:"
 #: glowderma/assistant/templates/assistant/console/jobs.html
 msgid "Qo‘llash"
 msgstr "Apply"
+
+#: model metadata
+msgid "Qo‘shilgan vaqt"
+msgstr "Added at"
 
 #: glowderma/notifications/api/admin/serializers/messages.py
 msgid "Qurilma nomini kiriting."
@@ -5087,6 +5124,10 @@ msgstr "Enter a reason."
 msgid "Sahifa eskirgan yoki sessiya yangilangan, shuning uchun so‘rov qabul qilinmadi. Sahifani qaytadan oching va yana urinib ko‘ring."
 msgstr "The page is out of date or the session was renewed, so the request was not accepted. Open the page again and retry."
 
+#: model metadata
+msgid "Sahifa ko‘rildi"
+msgstr "Page viewed"
+
 #: glowderma/assistant/scenes/services.py
 msgid "Sahnalar o‘chirilgan."
 msgstr "Scenes are switched off."
@@ -5175,6 +5216,14 @@ msgstr "Enter a title."
 msgid "Savat qatorlari"
 msgstr "Cart lines"
 
+#: model metadata
+msgid "Savatdan olindi"
+msgstr "Removed from cart"
+
+#: model metadata
+msgid "Savatga qo‘shildi"
+msgstr "Added to cart"
+
 #: config/settings/ops_admin.py
 msgid "Savatlar"
 msgstr "Carts"
@@ -5247,6 +5296,10 @@ msgstr "Segments"
 msgid "Seshanba"
 msgstr "Tuesday"
 
+#: model metadata
+msgid "Sessiya"
+msgstr "Session"
+
 #: glowderma/accounts/admin/auth_sessions.py
 msgid "Sessiya allaqachon tugagan."
 msgstr "The session has already ended."
@@ -5280,6 +5333,22 @@ msgstr "Sessions"
 #: glowderma/accounts/admin/auth_sessions.py
 msgid "Sessiyani tugatish"
 msgstr "End session"
+
+#: model metadata
+msgid "Sevimli mahsulot"
+msgstr "Wishlist item"
+
+#: model metadata
+msgid "Sevimli mahsulotlar"
+msgstr "Wishlist items"
+
+#: model metadata
+msgid "Sevimlilardan olindi"
+msgstr "Removed from wishlist"
+
+#: model metadata
+msgid "Sevimlilarga qo‘shildi"
+msgstr "Added to wishlist"
 
 #: glowderma/professionals/api/admin/views/specialists.py
 msgid "Sh"
@@ -5409,6 +5478,10 @@ msgstr "A slug may contain only lowercase Latin letters, digits and hyphens (2�
 #: model metadata
 msgid "Sodiqlik"
 msgstr "Loyalty"
+
+#: model metadata
+msgid "Sodir bo‘lgan vaqt"
+msgstr "Occurred at"
 
 #: glowderma/reporting/templates/reporting/dashboards/customers.html
 msgid "Sof o‘zgarish"
@@ -5616,6 +5689,18 @@ msgstr "More natural"
 #: glowderma/core/admin.py
 msgid "Tafsilot: %(text)s"
 msgstr "Details: %(text)s"
+
+#: model metadata
+msgid "Tahlil"
+msgstr "Analytics"
+
+#: model metadata
+msgid "Tahlil hodisalari"
+msgstr "Analytics events"
+
+#: model metadata
+msgid "Tahlil hodisasi"
+msgstr "Analytics event"
 
 #: admin history (professionals.Professional)
 #: glowderma.core.labels.SPECIALIST_EXPORT_HEADERS
@@ -6099,6 +6184,10 @@ msgstr "URL name (slug)"
 msgid "Ulanish uzilsa yoki provayder band bo‘lsa qo‘shimcha urinishlar soni (0–2)."
 msgstr "Extra attempts when the connection drops or the provider is busy (0–2)."
 
+#: model metadata
+msgid "Ulashildi"
+msgstr "Shared"
+
 #: glowderma/reporting/templates/reporting/dashboards/customers.html
 #: glowderma/reporting/templates/reporting/dashboards/sales.html
 msgid "Ulush"
@@ -6293,6 +6382,10 @@ msgstr "Notifications"
 #: glowderma/assistant/templates/assistant/console/scenes.html
 msgid "Xarajat"
 msgstr "Spend"
+
+#: model metadata
+msgid "Xarid"
+msgstr "Purchase"
 
 #: glowderma/loyalty/models.py
 msgid "Xarid #%(id)s %(source)s %(amount)s (Billz %(sale)s)"
@@ -6704,6 +6797,18 @@ msgstr "Enabled"
 msgid "Yorliq"
 msgstr "Label"
 
+#: model metadata
+msgid "Yozilish boshlandi"
+msgstr "Booking started"
+
+#: model metadata
+msgid "Yozilish ko‘chirildi"
+msgstr "Booking rescheduled"
+
+#: model metadata
+msgid "Yozilish tasdiqlandi"
+msgstr "Booking confirmed"
+
 #: glowderma/loyalty/models.py
 msgid "Yozuv #%(id)s %(kind)s %(amount)s → %(balance)s (hisob #%(account)s)"
 msgstr "Entry #%(id)s %(kind)s %(amount)s → %(balance)s (account #%(account)s)"
@@ -6711,6 +6816,10 @@ msgstr "Entry #%(id)s %(kind)s %(amount)s → %(balance)s (account #%(account)s)
 #: glowderma/reporting/dashboards/money.py
 msgid "Yozuvlar zanjiri (har bir yozuvdan keyingi balans)"
 msgstr "Entry chain (balance after each entry)"
+
+#: model metadata
+msgid "Yo‘l"
+msgstr "Path"
 
 #: model metadata
 msgid "Yo‘lda"

@@ -108,6 +108,14 @@ from glowderma.customers.selectors.catalog.products import (
 from glowderma.customers.selectors.catalog.suggest import (
     suggestions,
 )
+from glowderma.customers.selectors.catalog.wishlist import (
+    WISHLIST_IDS_LIMIT,
+    has_item,
+    visible_items,
+    wishlist_cards,
+    wishlist_count,
+    wishlist_ids,
+)
 from glowderma.customers.selectors.common import (
     NAME_COLLATION,
     localized_field,
@@ -199,4 +207,10 @@ __all__ = [
     "search_q",
     "seo_payload",
     "visible_product_ids",
+    "visible_items",
+    "wishlist_cards",
+    "wishlist_count",
+    "wishlist_ids",
+    "has_item",
+    "WISHLIST_IDS_LIMIT",
 ]

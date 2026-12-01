@@ -81,5 +81,5 @@ def test_purge_window_is_transaction_local() -> None:
     assert AuditEntry.objects.filter(pk=entry.pk).exists()
 
 
-def test_purgeable_tables_are_the_two_decided_ones() -> None:
-    assert PURGEABLE_TABLES == ("core_auditentry", "integrations_webhookinbox")
+def test_purgeable_tables_are_the_decided_ones() -> None:
+    assert PURGEABLE_TABLES == ("core_auditentry", "integrations_webhookinbox", "analytics_analyticsevent")

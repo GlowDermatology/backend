@@ -40,6 +40,7 @@ def test_every_customer_module_is_mounted_at_api_v1() -> None:
         "loyalty",
         "appointments",
         "notifications",
+        "analytics",
     )
     for module in config.urls.CUSTOMER_API_MODULES:
         assert f"api/v1/|glowderma.{module}.api.customer.urls" in names

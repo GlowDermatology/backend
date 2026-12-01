@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "glowderma.assistant",
     "glowderma.notifications",
     "glowderma.customers",
+    "glowderma.analytics",
     "glowderma.reporting",
 ]
 MIDDLEWARE = [
@@ -618,6 +619,8 @@ MIN_APP_VERSION_ANDROID = env_app_version("MIN_APP_VERSION_ANDROID")
 APP_STORE_URL = env_str("APP_STORE_URL", "https://apps.apple.com/app/id0000000000")
 PLAY_STORE_URL = env_str("PLAY_STORE_URL", "https://play.google.com/store/apps/details?id=uz.glowderma.app")
 ADDRESS_MAX_PER_CUSTOMER = env_positive_int("ADDRESS_MAX_PER_CUSTOMER", 10)
+# The wishlist (customer contract §2.16): a 201 past this many saved products is 409 `wishlist_full`.
+WISHLIST_MAX_ITEMS = env_positive_int("WISHLIST_MAX_ITEMS", 200)
 # DevSMS SMS (C§2.14.1, docs/integrations/devsms.md): one-time codes through DevSMS's four universal OTP
 # templates, from its shared default sender (4546; no Alpha Sender ID). The fixed OTP OTP_FAKE_CODE is read by
 # config.settings.local only.
@@ -895,6 +898,8 @@ ALERT_ENV = env_str("ALERT_ENV", "local").strip()
 # 180 days: customer contract §6 item 11 ("180-day retention, C4") and decision T13.
 WEBHOOK_INBOX_RETENTION_DAYS = env_bounded_int("WEBHOOK_INBOX_RETENTION_DAYS", 180, minimum=1, maximum=3650)
 OUTBOX_RETENTION_DAYS = env_bounded_int("OUTBOX_RETENTION_DAYS", 30, minimum=1, maximum=3650)
+# First-party analytics events (analytics.purge_events, nightly): kept this long, then deleted in batches.
+ANALYTICS_RETENTION_DAYS = env_bounded_int("ANALYTICS_RETENTION_DAYS", 180, minimum=1, maximum=3650)
 RETENTION_BATCH_SIZE = env_bounded_int("RETENTION_BATCH_SIZE", 1000, minimum=100, maximum=10000)
 # A deferred outbox message (outbox.RetryLater) of a topic that declares no window of its own counts as stuck
 # once it has been deferred for this long (billz.push_sale declares BILLZ_SHIFT_RETRY_MAX_HOURS).

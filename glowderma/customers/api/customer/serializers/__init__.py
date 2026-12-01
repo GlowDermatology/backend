@@ -99,8 +99,14 @@ from glowderma.customers.api.customer.serializers.social import (
     SocialCompleteSerializer,
     SocialSerializer,
 )
+from glowderma.customers.api.customer.serializers.wishlist import (
+    WishlistEntrySerializer,
+    WishlistIdsSerializer,
+)
 
 __all__ = [
+    "WishlistEntrySerializer",
+    "WishlistIdsSerializer",
     "CatalogFilterQuerySerializer",
     "FacetPriceSerializer",
     "FacetValueSerializer",

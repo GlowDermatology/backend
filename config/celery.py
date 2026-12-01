@@ -60,6 +60,8 @@ app.conf.beat_schedule = {
         "task": "integrations.purge_webhook_inbox",
         "schedule": crontab(hour=3, minute=25),
     },
+    # First-party analytics events older than ANALYTICS_RETENTION_DAYS (batched, inside purge_window()).
+    "analytics-purge-events": {"task": "analytics.purge_events", "schedule": crontab(hour=3, minute=30)},
     # M3 nightly consistency report K1-K6 (docs/ops/monitoring.md); it also runs the loyalty ledger
     # reconciliation (loyalty.tasks.reconcile_balances_now), which therefore has no beat entry of its own.
     "reporting-consistency-report": {

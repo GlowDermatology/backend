@@ -1,9 +1,9 @@
 """The views of the customer API's ``customers`` routes (customer contract §2.1–§2.3), one subject per module:
 ``auth`` (OTP, registration, login, reset, refresh, logout), ``social`` (social sign-in), ``me`` (profile,
 deletion, consent, image, device, password), ``me_social`` (linked social identities), ``contacts`` (phone and
-e-mail), ``addresses``, ``sessions`` and ``catalog``; ``common`` holds what several of them share. Their
-OpenAPI declarations live in ``glowderma.customers.api.customer.schemas``; the response bodies are built by
-``glowderma.customers.api.customer.payloads``.
+e-mail), ``addresses``, ``sessions``, ``catalog`` and ``wishlist``; ``common`` holds what several of
+them share. Their OpenAPI declarations live in ``glowderma.customers.api.customer.schemas``; the response
+bodies are built by ``glowderma.customers.api.customer.payloads``.
 
 ``Idempotency-Key`` (C§1.7): required on ``POST me/password/``, ``POST me/social/`` and ``POST
 me/addresses/``, optional and honoured when sent on every other ``me/`` write. A refusal rolls the key's
@@ -66,6 +66,11 @@ from glowderma.customers.api.customer.views.social import (
     SocialNonceView,
     SocialView,
 )
+from glowderma.customers.api.customer.views.wishlist import (
+    WishlistIdsView,
+    WishlistItemView,
+    WishlistListView,
+)
 
 __all__ = [
     "AddressDefaultView",
@@ -104,4 +109,7 @@ __all__ = [
     "SocialUnlinkView",
     "SocialView",
     "VerifyCodeView",
+    "WishlistIdsView",
+    "WishlistItemView",
+    "WishlistListView",
 ]

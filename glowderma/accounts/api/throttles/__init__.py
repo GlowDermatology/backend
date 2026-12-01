@@ -17,6 +17,7 @@ from glowderma.accounts.api.throttles.customer_auth import (
 from glowderma.accounts.api.throttles.idents import bff_own_call, device_ref, is_customer
 from glowderma.accounts.api.throttles.public import (
     CatalogSuggestThrottle,
+    EventsThrottle,
     PublicBffThrottle,
     PublicDeviceThrottle,
     PublicIPThrottle,
@@ -40,6 +41,7 @@ __all__ = [
     "CustomerAuthDeviceThrottle",
     "CustomerAuthIPThrottle",
     "CustomerRateThrottle",
+    "EventsThrottle",
     "LoginRateThrottle",
     "MfaVerifyIPThrottle",
     "OAuthIPThrottle",

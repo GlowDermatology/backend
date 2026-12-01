@@ -1157,6 +1157,20 @@ At most 8 queries whatever the span or the number of specialists (one grouped co
 
 **`GET nav-counts/`** → `{"orders_processing": 41, "appointments_pending": 3, "delivery_issues_open": 2}`. These are all-time `processing` orders, the pending-summary count and (Yandex Delivery) the open delivery issues (§2.18, the queue's badge).
 
+**`GET analytics/summary/`** (feat/wishlist-analytics): first-party visitor analytics over the dashboard's ranges. Same
+`range` / `from` / `to` rules and Tashkent windows as `GET dashboard/` (no buckets). Any staff member, like the
+dashboard. Events come from the customer API's `POST events/` (customer contract §2.17).
+
+```jsonc
+{"range": "week", "from": "2026-10-18", "to": "2026-10-24",
+ "funnel": {"product_view": 120, "add_to_cart": 31, "checkout_start": 12, "purchase": 7},   // distinct sessions per step
+ "booking_funnel": {"booking_start": 9, "booking_confirmed": 4},                              // distinct sessions per step
+ "sessions": 210,                                                                             // distinct sessions with any event
+ "top_searches": [{"query": "serum", "count": 18}],                                           // ≤ 10; search events' props.query, trimmed + lower-cased
+ "top_products": [{"product_id": 42, "name": "Zardob", "views": 55}]}                         // ≤ 5; product_view events; a deleted product is left out
+```
+OpenAPI operation `admin_analytics_summary`.
+
 ### 2.11 Settings (ops console only)
 **Retired 2026-11-07:** `GET` / `PATCH settings/` and `POST settings/terms/publish/` are no longer routes of this API (an unknown route, 404 `not_found`), and the Next.js settings cards that used them are gone (§7 item 19). The store settings, the contacts and the legal texts are sensitive business data, so staff edit them **only** on the ops console page **`/django-admin/settings/`** («Sozlamalar» in the «Katalog» group; `glowderma/site_config/admin_views.py`, a custom Unfold page, not a ModelAdmin): `is_staff` with TOTP 2FA, the console's network gate and session limits (`docs/ops/staff-access.md`). The console is mounted only with `DJANGO_ADMIN_ENABLED=true` (staging and production also need `OPS_DOMAIN` and `OPS_ALLOWED_IPS`; open questions, decision log 2026-11-07). `SiteSettings` stays a read-only registration in the console (raw inspection). The customer side is unchanged: `GET /api/v1/settings/public/` (customer contract §2.4).
 

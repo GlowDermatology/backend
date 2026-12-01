@@ -20,6 +20,7 @@ from glowderma.core.api.exceptions import (
     CustomerError,
     PaymentInProgress,
 )
+from glowderma.customers.models import WishlistItem
 from glowderma.customers.services.common import trail
 from glowderma.customers.services.me import reauth
 from glowderma.delivery import services as delivery_services
@@ -104,6 +105,7 @@ def delete_account(
             for appointment_id in appointment_ids
         )
         commerce_services.delete_cart_lines(customer_id)
+        WishlistItem.objects.filter(customer_id=customer_id).delete()  # a deleted account keeps no wishlist
         # unused delivery quotes copy the address text and pin: they go with the saved addresses
         delivery_services.delete_unused_quotes(customer_id)
         account_services.delete_customer(customer_id)

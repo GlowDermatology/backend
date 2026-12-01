@@ -285,6 +285,11 @@ CATALOG: Final[dict[str, dict[str, str]]] = {
         "ru": "Можно сохранить не более {limit} адресов.",
         "en": "You can save up to {limit} addresses.",
     },
+    "error.wishlist_full": {
+        "uz": "Sevimlilarda ko‘pi bilan {limit} ta mahsulot saqlash mumkin.",
+        "ru": "В избранном можно хранить не более {limit} товаров.",
+        "en": "Your wishlist can hold up to {limit} products.",
+    },
     "error.product_unavailable": {
         "uz": "Mahsulot hozir sotuvda yo‘q.",
         "ru": "Товар сейчас недоступен.",
