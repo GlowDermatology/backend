@@ -34,7 +34,9 @@ def test_seed_demo_runs_both_seeders_after_the_lower_layers_and_is_idempotent(
     call_command("seed_demo", force=True, stdout=out)
     ran = out.getvalue().split("ran: ", 1)[1].splitlines()[0].split(", ")
     assert ran.index("professionals") < ran.index("appointments") < ran.index("notifications")
-    assert ran[-2:] == ["appointments", "notifications"]
+    assert ran[ran.index("appointments") + 1] == "notifications"
+    # only the upper-layer seeders (customers' wishlist at 95, analytics at 100) may follow
+    assert set(ran[ran.index("notifications") + 1 :]) <= {"customers", "analytics"}
     first = counts()
     assert first == (45, 98, 2, 2, 5)
     assert Campaign.objects.get(pk=3).link_product is not None  # catalog's product 4 was there

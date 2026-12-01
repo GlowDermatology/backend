@@ -12,19 +12,24 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from glowderma.accounts.api.base import AdminAPIView, AdminGenericViewSet
+from glowderma.accounts.api.throttles import StaffRateThrottle
 from glowderma.core import labels, timeutils
 from glowderma.core.exports import ExportMixin, format_export_datetime
 from glowderma.core.models import AuditEntry
 from glowderma.core.uzsource import N_
-from glowderma.reporting import selectors
+from glowderma.reporting import global_search, selectors
 from glowderma.reporting.api.admin.schemas import (
+    ACTIVITY_GET,
     ANALYTICS_SUMMARY_GET,
     AUDIT_FACETS_GET,
     AUDIT_LOG_LIST,
     DASHBOARD_GET,
     NAV_COUNTS_GET,
+    SEARCH_GET,
 )
 from glowderma.reporting.api.admin.serializers import (
+    ActivityQuerySerializer,
+    ActivitySerializer,
     AnalyticsSummarySerializer,
     AuditEntrySerializer,
     AuditFacetsSerializer,
@@ -32,6 +37,8 @@ from glowderma.reporting.api.admin.serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
     NavCountsSerializer,
+    SearchQuerySerializer,
+    SearchSerializer,
 )
 
 
@@ -81,6 +88,34 @@ class NavCountsView(AdminAPIView):
     @NAV_COUNTS_GET
     def get(self, request: Request) -> Response:
         return Response(NavCountsSerializer(selectors.nav_counts()).data)
+
+
+class ActivityView(AdminAPIView):
+    @ACTIVITY_GET
+    def get(self, request: Request) -> Response:
+        query = ActivityQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        response = Response(ActivitySerializer(selectors.activity(query.validated_data.get("since"))).data)
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class AdminSearchThrottle(StaffRateThrottle):
+    """``search/`` per staff member (every keystroke of a debounced search box may call it)."""
+
+    scope = "admin_search"
+
+
+class SearchView(AdminAPIView):
+    throttle_classes = [StaffRateThrottle, AdminSearchThrottle]
+
+    @SEARCH_GET
+    def get(self, request: Request) -> Response:
+        query = SearchQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        response = Response(SearchSerializer(global_search.search(query.validated_data.get("q", ""))).data)
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class DashboardView(AdminAPIView):

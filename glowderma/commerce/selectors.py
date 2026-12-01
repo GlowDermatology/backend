@@ -531,6 +531,46 @@ def count_created(start: datetime, end: datetime) -> int:
     return Order.objects.filter(created_at__gte=start, created_at__lt=end).count()
 
 
+@dataclass(frozen=True, slots=True)
+class OrderActivity:
+    """``admin/activity/``: the newest order (customer loaded) and how many orders were created after the
+    ``since`` instant (0 without one)."""
+
+    latest: Order | None
+    new_count: int
+
+
+def order_activity(since: datetime | None) -> OrderActivity:
+    """The newest order and the count of orders created strictly after ``since`` in **one** query: the count
+    is a scalar subquery over ``order_created_idx``, evaluated for the single returned row."""
+    rows = Order.objects.select_related("customer").order_by("-created_at", "-id")
+    if since is not None:
+        newer = (
+            Order.objects.filter(created_at__gt=since)
+            .order_by()
+            .annotate(group=Value(1))
+            .values("group")
+            .annotate(n=Count("id"))
+            .values("n")
+        )
+        rows = rows.annotate(new_count=Coalesce(Subquery(newer, output_field=IntegerField()), Value(0)))
+    latest = rows.first()
+    return OrderActivity(latest, int(getattr(latest, "new_count", 0) or 0))
+
+
+def order_counts_by_customer(customer_ids: Collection[int]) -> dict[int, int]:
+    """``{customer_id: orders}`` of every order of any status (customers without one are absent; one query
+    over ``order_customer_created_idx``)."""
+    rows = (
+        Order.objects.filter(customer_id__in=list(customer_ids))
+        .order_by()
+        .values("customer_id")
+        .annotate(n=Count("id"))
+        .values_list("customer_id", "n")
+    )
+    return {int(customer_id): int(n) for customer_id, n in rows}
+
+
 # --- ops console sales dashboard (glowderma.reporting.dashboards) -------------------------------------------
 
 
@@ -652,6 +692,9 @@ __all__ = [
     "customer_available_stock",
     "cancellation",
     "count_created",
+    "OrderActivity",
+    "order_activity",
+    "order_counts_by_customer",
     "filter_orders",
     "order_detail",
     "order_queryset",

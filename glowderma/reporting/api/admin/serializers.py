@@ -10,6 +10,7 @@ from rest_framework import serializers
 
 from glowderma.core import enums, timeutils
 from glowderma.core.api.exceptions import field_error
+from glowderma.core.api.fields import AwareDateTimeField
 from glowderma.core.api.serializers import ActorSerializer
 from glowderma.core.models import AuditEntry
 from glowderma.reporting import selectors
@@ -94,6 +95,99 @@ class NavCountsSerializer(serializers.Serializer[dict[str, int]]):
     orders_processing = serializers.IntegerField()
     appointments_pending = serializers.IntegerField()
     delivery_issues_open = serializers.IntegerField(help_text="Open delivery issues (the exception queue).")
+
+
+class ActivityQuerySerializer(serializers.Serializer[dict[str, Any]]):
+    since = AwareDateTimeField(
+        required=False,
+        help_text="ISO 8601 with an offset (percent-encode `+`). Rows created strictly after it count as "
+        "new; older than 24 hours is clamped to 24 hours; omitted: `new_*` are 0.",
+    )
+
+
+class ActivityOrderSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    created_at = serializers.DateTimeField()
+    total = serializers.IntegerField(help_text="So'm.")
+    customer_name = serializers.CharField(allow_blank=True)
+
+
+class ActivityAppointmentSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    created_at = serializers.DateTimeField()
+    start = serializers.DateTimeField()
+    specialist_name = serializers.CharField()
+    customer_name = serializers.CharField(allow_blank=True)
+
+
+class ActivitySerializer(serializers.Serializer[dict[str, Any]]):
+    """``GET activity/``: the nav counts plus the newest order and booking; cheap enough to poll."""
+
+    orders_processing = serializers.IntegerField()
+    appointments_pending = serializers.IntegerField()
+    delivery_issues_open = serializers.IntegerField(help_text="Open delivery issues (the exception queue).")
+    latest_order = ActivityOrderSerializer(allow_null=True)
+    latest_appointment = ActivityAppointmentSerializer(allow_null=True)
+    new_orders = serializers.IntegerField(help_text="Orders created strictly after `since` (0 without it).")
+    new_appointments = serializers.IntegerField(
+        help_text="Appointments created strictly after `since` (0 without it)."
+    )
+    generated_at = serializers.DateTimeField()
+
+
+# --- global search (``GET search/``) --------------------------------------------------------------------
+
+
+class SearchQuerySerializer(serializers.Serializer[dict[str, Any]]):
+    q = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=64,
+        help_text="2-64 characters; shorter (or missing): four empty sections. `#123` or a number of at most "
+        "7 digits: that order; 7+ digits (`+`, spaces and dashes ignored): customer phone; otherwise a "
+        "name search.",
+    )
+
+
+class SearchOrderSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=enums.OrderStatus.values)
+    total = serializers.IntegerField(help_text="So'm.")
+    customer_name = serializers.CharField(allow_blank=True)
+    created_at = serializers.DateTimeField()
+
+
+class SearchCustomerSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    name = serializers.CharField(allow_blank=True)
+    phone_masked = serializers.CharField(
+        allow_null=True, help_text="`+998 90 *** ** 67`; null for an account without a phone."
+    )
+    orders_count = serializers.IntegerField(help_text="Orders of any status.")
+
+
+class SearchProductSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    sku = serializers.CharField(help_text="The Billz id.")
+    price = serializers.IntegerField(help_text="So'm.")
+    main_image_thumbnail_url = serializers.URLField(allow_null=True, help_text="400 px WebP variant.")
+    status = serializers.ChoiceField(choices=enums.ProductStatus.values)
+
+
+class SearchSpecialistSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
+class SearchSerializer(serializers.Serializer[dict[str, Any]]):
+    """``GET search/``: at most five rows per section."""
+
+    orders = SearchOrderSerializer(many=True)
+    customers = SearchCustomerSerializer(many=True)
+    products = SearchProductSerializer(many=True)
+    specialists = SearchSpecialistSerializer(many=True)
 
 
 # --- dashboard (contract §2.10) -----------------------------------------------------------------------------
@@ -194,6 +288,40 @@ class DashboardFulfilmentSerializer(serializers.Serializer[dict[str, int]]):
     urgent = serializers.IntegerField(help_text="Open urgent delivery issues.")
 
 
+class DashboardPreviousSerializer(serializers.Serializer[dict[str, int]]):
+    """The window of the same length just before the current one."""
+
+    orders = serializers.IntegerField(help_text="Orders created in it (= `previous_period_orders`).")
+    revenue = serializers.IntegerField(
+        help_text="Payments confirmed in it, net of refunds (as `stats.revenue`)."
+    )
+    new_customers = serializers.IntegerField()
+
+
+class DashboardAppointmentsSerializer(serializers.Serializer[dict[str, int]]):
+    """Appointments whose `start` lies in the window."""
+
+    booked = serializers.IntegerField(
+        help_text="Requested, confirmed or attended (not cancelled or rejected)."
+    )
+    completed = serializers.IntegerField(help_text="Attended.")
+    cancelled = serializers.IntegerField(help_text="Cancelled or rejected.")
+    no_show = serializers.IntegerField(help_text="Confirmed, never marked attended, and already over.")
+    revenue = serializers.IntegerField(help_text="Sum of the price of the attended ones (so'm).")
+
+
+class DashboardAppointmentBucketSerializer(serializers.Serializer[dict[str, Any]]):
+    start = serializers.DateTimeField(help_text="A bucket start of `buckets` (same list, same order).")
+    count = serializers.IntegerField(help_text="Booked appointments starting in the bucket.")
+
+
+class DashboardTopProductSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField(help_text="The product id.")
+    name = serializers.CharField(help_text="The name on the order line at checkout.")
+    quantity = serializers.IntegerField()
+    revenue = serializers.IntegerField(help_text="Sum of line totals (so'm, before cashback and delivery).")
+
+
 class DashboardSerializer(serializers.Serializer[dict[str, Any]]):
     range = serializers.ChoiceField(choices=enums.DashboardRange.values)
     from_ = serializers.DateField()
@@ -203,6 +331,17 @@ class DashboardSerializer(serializers.Serializer[dict[str, Any]]):
     previous_period_orders = serializers.IntegerField()
     stats = DashboardStatsSerializer()
     attention = DashboardAttentionSerializer()
+    previous = DashboardPreviousSerializer()
+    appointments = DashboardAppointmentsSerializer()
+    previous_appointments = DashboardAppointmentsSerializer()
+    appointment_buckets = DashboardAppointmentBucketSerializer(many=True)
+    top_products = DashboardTopProductSerializer(
+        many=True, help_text="At most 5, by line total, over the orders paid in the window and not cancelled."
+    )
+    orders_by_status = serializers.DictField(
+        child=serializers.IntegerField(),
+        help_text="`{status: count}` of the orders created in the window (every status present).",
+    )
     fulfilment = DashboardFulfilmentSerializer()
     generated_at = serializers.DateTimeField()
 

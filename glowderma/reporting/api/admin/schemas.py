@@ -7,6 +7,8 @@ from drf_spectacular.utils import extend_schema
 
 from glowderma.core.api.schema import ADMIN_ERRORS, EXPORT_PARAM
 from glowderma.reporting.api.admin.serializers import (
+    ActivityQuerySerializer,
+    ActivitySerializer,
     AnalyticsSummarySerializer,
     AuditEntrySerializer,
     AuditFacetsSerializer,
@@ -14,6 +16,8 @@ from glowderma.reporting.api.admin.serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
     NavCountsSerializer,
+    SearchQuerySerializer,
+    SearchSerializer,
 )
 
 AUDIT_LOG_LIST = extend_schema(
@@ -37,6 +41,30 @@ NAV_COUNTS_GET = extend_schema(
     operation_id="admin_nav_counts", responses={200: NavCountsSerializer, **ADMIN_ERRORS}
 )
 
+ACTIVITY_GET = extend_schema(
+    operation_id="admin_activity",
+    description=(
+        "A cheap poll for the panel: the nav counts plus the newest order and booking and how many of each "
+        "were created after `since` (five index-backed queries; `Cache-Control: no-store`). Like "
+        "`nav-counts/` it is for administrators; a specialist account gets 403."
+    ),
+    parameters=[ActivityQuerySerializer],
+    responses={200: ActivitySerializer, **ADMIN_ERRORS},
+)
+
+SEARCH_GET = extend_schema(
+    operation_id="admin_search",
+    description=(
+        "The panel's global search: at most five orders, customers, products and specialists. `q` is 2-64 "
+        "characters (shorter or missing: four empty lists); `#123` or a number of at most 7 digits finds "
+        "that order, 7+ digits (ignoring `+`, spaces, dashes) finds customers by phone, anything else is a "
+        "name search (case, apostrophes and yo/ye folded). Phones come masked. Throttled per staff member "
+        "(scope `admin_search`, 120/min)."
+    ),
+    parameters=[SearchQuerySerializer],
+    responses={200: SearchSerializer, **ADMIN_ERRORS},
+)
+
 DASHBOARD_GET = extend_schema(
     operation_id="admin_dashboard",
     parameters=[DashboardQuerySerializer],
@@ -56,7 +84,9 @@ ANALYTICS_SUMMARY_GET = extend_schema(
 
 
 __all__ = [
+    "ACTIVITY_GET",
     "ANALYTICS_SUMMARY_GET",
+    "SEARCH_GET",
     "AUDIT_FACETS_GET",
     "AUDIT_LOG_LIST",
     "DASHBOARD_GET",
