@@ -1135,7 +1135,8 @@ def reorder_attributes(
 
 
 def _reload_attribute(kind: AttributeKind, slug: str) -> ProductAttribute:
-    return selectors.attribute_queryset(kind.model).get(slug=slug)
+    row: ProductAttribute = selectors.attribute_queryset(kind.model).get(slug=slug)
+    return row
 
 
 # --- banners ------------------------------------------------------------------------------------------------

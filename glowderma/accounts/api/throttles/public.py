@@ -50,4 +50,20 @@ class PublicBffThrottle(ClientIPThrottle):
         return "bff"
 
 
-__all__ = ["PublicBffThrottle", "PublicDeviceThrottle", "PublicIPThrottle"]
+class CatalogSuggestThrottle(ClientIPThrottle):
+    """``catalog/suggest/`` (search-as-you-type fires a request per keystroke burst): one extra bucket per
+    visitor on top of the ordinary public scopes — the signed-in customer, else the device when the header is
+    present, else the client IP; the website BFF's own calls share one bucket."""
+
+    scope = "catalog_suggest"
+
+    def cache_ident(self, request: Request, view: Any) -> str | None:
+        if idents.is_customer(request):
+            return f"customer:{request.user.pk}"
+        ref = idents.device_ref(request)
+        if idents.bff_own_call(request) and ref is None:
+            return "bff"
+        return f"fid:{ref}" if ref is not None else f"ip:{self.get_ident(request)}"
+
+
+__all__ = ["CatalogSuggestThrottle", "PublicBffThrottle", "PublicDeviceThrottle", "PublicIPThrottle"]

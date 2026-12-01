@@ -104,6 +104,8 @@ class ProductAttribute(TimeStampedModel):
     position = models.PositiveIntegerField(default=0, verbose_name="tartib")
     is_active = models.BooleanField(default=True, verbose_name="faol")
 
+    objects: models.Manager[Any] = models.Manager()
+
     class Meta:
         abstract = True
         constraints = [

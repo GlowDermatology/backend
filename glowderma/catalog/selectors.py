@@ -10,7 +10,7 @@ annotation of :func:`order_products` — never in ``LIKE``, equality, ``DISTINCT
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from django.conf import settings
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, QuerySet, Value
@@ -83,7 +83,7 @@ def category_queryset() -> QuerySet[Category]:
     ).order_by("position", "id")
 
 
-def attribute_queryset[A: ProductAttribute](model: type[A]) -> QuerySet[A]:
+def attribute_queryset(model: type[ProductAttribute]) -> QuerySet[Any]:
     """Admin brands / skin types / concerns by position; ``product_count`` = every product that has it."""
     return model.objects.annotate(product_count=Count("products", distinct=True)).order_by("position", "id")
 

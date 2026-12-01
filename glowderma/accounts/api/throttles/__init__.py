@@ -15,7 +15,12 @@ from glowderma.accounts.api.throttles.customer_auth import (
     SmsPhoneThrottle,
 )
 from glowderma.accounts.api.throttles.idents import bff_own_call, device_ref, is_customer
-from glowderma.accounts.api.throttles.public import PublicBffThrottle, PublicDeviceThrottle, PublicIPThrottle
+from glowderma.accounts.api.throttles.public import (
+    CatalogSuggestThrottle,
+    PublicBffThrottle,
+    PublicDeviceThrottle,
+    PublicIPThrottle,
+)
 from glowderma.accounts.api.throttles.refresh_misses import RefreshUnknownThrottle
 from glowderma.accounts.api.throttles.staff import (
     AuthClientIPThrottle,
@@ -30,6 +35,7 @@ from glowderma.accounts.api.throttles.staff import (
 
 __all__ = [
     "AuthClientIPThrottle",
+    "CatalogSuggestThrottle",
     "ClientIPThrottle",
     "CustomerAuthDeviceThrottle",
     "CustomerAuthIPThrottle",

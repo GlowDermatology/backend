@@ -218,7 +218,7 @@ class ProductListQuerySerializer(serializers.Serializer[dict[str, Any]]):
     def validate_brand(self, value: str) -> Brand | None:
         if value == "none":
             return None
-        brand = Brand.objects.filter(slug=value).first()
+        brand: Brand | None = Brand.objects.filter(slug=value).first()
         if brand is None:
             raise serializers.ValidationError([field_error("invalid_choice")])
         return brand
@@ -366,13 +366,13 @@ class ProductWriteSerializer(serializers.Serializer[Any]):
     def validate_brand_id(self, value: int | None) -> Brand | None:
         if value is None:
             return None
-        brand = Brand.objects.filter(pk=value).first()
+        brand: Brand | None = Brand.objects.filter(pk=value).first()
         if brand is None:
             raise serializers.ValidationError([field_error("does_not_exist")])
         return brand
 
     @staticmethod
-    def _existing[R: SkinType | SkinConcern](model: type[R], ids: list[int]) -> list[R]:
+    def _existing(model: type[SkinType] | type[SkinConcern], ids: list[int]) -> list[Any]:
         unique = list(dict.fromkeys(ids))
         rows = {row.pk: row for row in model.objects.filter(pk__in=unique)}
         if len(rows) != len(unique):
@@ -380,10 +380,10 @@ class ProductWriteSerializer(serializers.Serializer[Any]):
         return [rows[pk] for pk in unique]
 
     def validate_skin_type_ids(self, value: list[int]) -> list[SkinType]:
-        return self._existing(SkinType, value)
+        return cast(list[SkinType], self._existing(SkinType, value))
 
     def validate_concern_ids(self, value: list[int]) -> list[SkinConcern]:
-        return self._existing(SkinConcern, value)
+        return cast(list[SkinConcern], self._existing(SkinConcern, value))
 
     def validate_slug(self, value: str) -> str:
         return validate_product_slug(value, current=self.product)

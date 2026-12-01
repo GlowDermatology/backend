@@ -84,7 +84,7 @@ class AttributeViewSet(mixins.ListModelMixin, AdminGenericViewSet):
     def _row(self, slug: str) -> ProductAttribute:
         if slug in RESERVED_SLUGS:
             raise NotFound
-        row = selectors.attribute_queryset(self.kind.model).filter(slug=slug).first()
+        row: ProductAttribute | None = selectors.attribute_queryset(self.kind.model).filter(slug=slug).first()
         if row is None:
             raise NotFound
         return row
