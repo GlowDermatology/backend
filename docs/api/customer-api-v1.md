@@ -163,6 +163,7 @@ Codes added for this audience (admin §1.6 codes keep their meaning):
 | 409 | `not_cancellable` | Order or appointment cancel refused (catalog key per resource, §5.0) | null |
 | 409 | `invalid_transition` | A state machine refuses a transition that a reused B5/B6 service checks itself (admin §1.6 code; rare for customers, e.g. a concurrent admin change) | null |
 | 409 | `slot_taken` | Booking race lost (§2.11) | null |
+| 409 | `reschedule_not_allowed` | `appointments/{id}/reschedule/` on an appointment that is not open or is inside the cancel lead time (§2.11) | null |
 | 409 | `conflict` | Other state conflicts (generic) | null |
 | 409 | `booking_limit` · `address_limit` · `wishlist_full` | Count limits | `{"limit": int}` |
 | 409 | `qr_invalid` | POS: token unknown, expired, used or of a non-active customer (one code for all, no oracle) | null |
@@ -180,7 +181,7 @@ Endpoint-specific field codes are listed in each endpoint table and registered i
 Mechanism, fingerprint, storage and responses as admin §1.7 (`core.idempotency.idempotent`). Differences:
 - **Scope:** `(audience "customer", actor = customer id, method, resolved path, key)`.
 - **Required** (400 `idempotency_key_required` without it): `POST orders/checkout/`, `POST orders/{id}/pay/`,
-  `POST orders/{id}/cancel/`, `POST orders/{id}/reorder/`, `POST appointments/`, `POST appointments/{id}/cancel/`,
+  `POST orders/{id}/cancel/`, `POST orders/{id}/reorder/`, `POST appointments/`, `POST appointments/{id}/cancel/`, `POST appointments/{id}/reschedule/`,
   `POST cart/items/` (an increment: a retried "add 1" must not add 2), `POST me/addresses/` (a retried create must not
   duplicate), `POST me/social/`, `POST me/password/` (a retried change would answer `password_unchanged` or find its
   verification token used).
@@ -338,6 +339,8 @@ IP per minute, the rest only counted and sampled in the log).
 | 43 | GET | `me/appointments/` | C | P | 200 | P3 |
 | 44 | GET | `me/appointments/{id}/` | C | | 200 | P3 |
 | 45 | POST | `appointments/{id}/cancel/` | C | I | 200 | P3 |
+| 45a | GET | `specialists/{id}/calendar/?location_id=&service_id=&from=&to=` | O | | 200 | B4 |
+| 45b | POST | `appointments/{id}/reschedule/` | C | I | 200 | B4 |
 | 46 | GET | `me/notifications/` | C | P | 200 | P3 |
 | 47 | GET | `me/notifications/unread-count/` | C | | 200 | P3 |
 | 48 | POST | `me/notifications/{id}/read/`, `me/notifications/read-all/` | C | | 200 | P3 |
@@ -1960,6 +1963,30 @@ the specialist (pending requests hold the slot, P1).
  "slots": [{"start": "09:00", "end": "09:30", "start_at": "2026-10-28T09:00:00+05:00"}]}
 ```
 
+**`GET specialists/{id}/calendar/?location_id=&service_id=&from=YYYY-MM-DD&to=YYYY-MM-DD`** (**O**, cached publicly
+60 s; `operation_id` `customer_specialist_calendar_list`) — one status per Tashkent day for the booking date picker,
+computed in one pass (a bounded number of queries whatever the range) by the rules of `slots/` above.
+
+| Param | Rule · code · key |
+|---|---|
+| `location_id`, `service_id` | required; the same checks and 400s as `slots/` (`does_not_exist` · `field.service_not_offered` / `field.booking_location_not_assigned`); an unknown or inactive specialist is 404 |
+| `from` | optional ISO date, default today; clamped up to today |
+| `to` | optional ISO date, inclusive, default `from` + 30 days; clamped down to `today + BOOKING_HORIZON_DAYS` |
+
+`from > to` → 400 `to` `invalid` (`field.calendar_range_order`); more than 31 days from `from` to `to` (before
+clamping) → 400 `to` `invalid` (`field.calendar_range_long`, `{n}` = 31). A range entirely outside today … horizon
+answers 200 with `days: []`.
+```jsonc
+{"specialist_id": 1, "location_id": 1, "service_id": 1, "duration_min": 30,
+ "days": [{"date": "2026-10-28", "status": "available",   // CalendarDayStatus: available | full | off
+           "free_count": 16, "first_slot": "09:00"}],      // first_slot "HH:MM" Tashkent | null
+ "next_free": {"date": "2026-10-28", "start_at": "2026-10-28T09:00:00+05:00"}}   // | null: first free slot of the WHOLE horizon, not only the range
+```
+`off` = the specialist does not work that day for this clinic (no hours, day off, an inactive clinic, blocks covering
+all the hours, or the day is spent at another clinic); `full` = working but no free slot (appointments, partial
+blocks and the lead-time cut-off today included); `available` = `free_count > 0` and `first_slot` set. For every day
+`free_count` / `first_slot` equal what `slots/` returns for that date.
+
 **`POST appointments/`** (**C**, **I**). Body `{"specialist_id": int, "service_id": int, "location_id": int, "start": datetime, "note": str ≤300 | null}`.
 
 | Check (in order) | Code · message (uz) · key |
@@ -1999,7 +2026,8 @@ customer`; audit `appointment.requested` (actor_type `customer`). No push (the c
  "note": null,                                          // the customer's own note | null
  "requested_at": "2026-10-26T12:00:00+05:00", "confirmed_at": null, "cancelled_at": null,
  "cancelled_by": null,                                  // "customer" | "admin" | null
- "can_cancel": true}                                    // open ∧ start − now ≥ BOOKING_CANCEL_MIN_LEAD_MINUTES
+ "can_cancel": true,                                    // open ∧ start − now ≥ BOOKING_CANCEL_MIN_LEAD_MINUTES
+ "can_reschedule": true}                                // same rule as can_cancel (additive, B4): POST appointments/{id}/reschedule/ is allowed
 ```
 The appointment carries its booked clinic through history and specialist schedule edits. A staff reschedule can change the booked clinic.
 
@@ -2015,8 +2043,26 @@ not enforced beyond that) → 200 `Appointment` (`status: cancelled`). Else 409 
 qilib bo‘lmaydi." (`error.appointment_not_cancellable`). Side effects (`appointments.services.cancel_by_customer`,
 P3, under the row lock): `status=cancelled`, `cancelled_at`, `cancelled_by="customer"`; event `cancelled {by:
 "customer", reason, push_sent: false}` (`source = customer`); the slot is free again; no push to the customer; audit
-`appointment.cancelled` (actor_type `customer`). Rescheduling from the app = cancel + book (the `rescheduled` event is
-admin-only by DB constraint).
+`appointment.cancelled` (actor_type `customer`).
+
+**`POST appointments/{id}/reschedule/`** (**C**, **I**; `operation_id` `customer_appointments_reschedule`, B4). Body
+`{"start": aware datetime, "location_id": int?, "service_id": int?}` — `start` is parsed exactly like the booking
+`start`; the specialist never changes; `location_id` defaults to the booked clinic and `service_id` to the booked
+service (otherwise one of the same specialist's active services; duration and price are re-snapshotted). → 200
+`Appointment` (the `me/appointments/` item shape; status unchanged, `reschedule_count` + 1). 404 for another
+customer's appointment or one before the history horizon.
+Allowed only while `can_reschedule` (the cancel rule: `requested`/`confirmed` ∧ `start − now ≥
+BOOKING_CANCEL_MIN_LEAD_MINUTES`), else 409 `reschedule_not_allowed` "Bu qabulning vaqtini o‘zgartirib bo‘lmaydi." ·
+`error.reschedule_not_allowed`. The new `start` is validated like booking, in order: aware (`invalid`), lead time
+(`in_past`), horizon (`out_of_range`), clinic (`location_id` `does_not_exist` / `invalid`), the specialist's grid
+(`invalid`), hours (`outside_working_hours`), busy ranges and the customer's other open appointments
+(`slot_unavailable`); the appointment's own slot counts as free. A start, clinic and service equal to the current ones
+→ 400 `start` `invalid` (`field.reschedule_unchanged`). A lost race → 409 `slot_taken`. Service errors:
+400 `service_id` `does_not_exist` (`field.service_not_offered`).
+Side effects (`appointments.services.reschedule_by_customer` through the admin reschedule's shared write): event
+`rescheduled` with `source = customer`, `actor = null`, `data.by = "customer"` (migration 0007 relaxes the
+`apptevent_source_by_type` constraint for this one pair), the appointment-push outbox message (`action:
+rescheduled`, numbered by `reschedule_count`), audit `appointment.rescheduled` (actor_type `customer`).
 
 ### 2.12 Notifications inbox (**C**)
 
@@ -2955,6 +3001,7 @@ code a customer view can raise to an existing key.
 | `error.booking_limit` | Sizda {limit} ta faol qabul bor. Yangisini olishdan oldin birini bekor qiling. | У вас {limit} активных записи. Отмените одну, чтобы записаться снова. | You have {limit} active appointments. Cancel one to book another. |
 | `error.slot_taken` | Bu vaqt band bo‘lib qoldi. Boshqa vaqtni tanlang. | Это время уже занято. Выберите другое. | This time has just been taken. Please choose another. |
 | `error.appointment_not_cancellable` | Bu qabulni bekor qilib bo‘lmaydi. | Эту запись нельзя отменить. | This appointment cannot be cancelled. |
+| `error.reschedule_not_allowed` | Bu qabulning vaqtini o‘zgartirib bo‘lmaydi. | Время этой записи изменить нельзя. | This appointment cannot be rescheduled. |
 | `error.otp_daily_limit_email` | Bugungi tasdiqlash kodlari limiti tugadi. Ertaga qayta urinib ko‘ring. | Лимит кодов подтверждения на сегодня исчерпан. Попробуйте завтра. | Today's verification code limit is reached. Please try tomorrow. |
 | `error.email_unavailable` | Email xizmati vaqtincha ishlamayapti. Birozdan so‘ng urinib ko‘ring. | Почтовый сервис временно недоступен. Попробуйте чуть позже. | The e-mail service is temporarily unavailable. Please try again later. |
 | `error.email_registered` | Bu email ro‘yxatdan o‘tgan. Hisobingizga kiring. | Этот email уже зарегистрирован. Войдите в аккаунт. | This e-mail is already registered. Please sign in. |
@@ -3017,6 +3064,9 @@ code a customer view can raise to an existing key.
 | `field.outside_working_hours` | Mutaxassis bu vaqtda ishlamaydi. | Специалист в это время не работает. | The specialist does not work at this time. |
 | `field.slot_unavailable` | Bu vaqt band. | Это время занято. | This time is taken. |
 | `field.own_overlap` | Sizda bu vaqtda boshqa qabul bor. | У вас уже есть запись на это время. | You already have an appointment at this time. |
+| `field.reschedule_unchanged` | Qabul allaqachon shu vaqtda. Boshqa vaqtni tanlang. | Запись уже на это время. Выберите другое. | The appointment is already at this time. Choose another. |
+| `field.calendar_range_order` | Boshlanish sanasi tugash sanasidan keyin bo‘lmasin. | Начальная дата не может быть позже конечной. | The start date cannot be after the end date. |
+| `field.calendar_range_long` | Oraliq {n} kundan oshmasin. | Диапазон не должен превышать {n} дн. | The range cannot exceed {n} days. |
 
 ### 5.3 Labels (`label.*`), pushes (`push.*`) and SMS (`sms.*`)
 
