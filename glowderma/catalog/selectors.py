@@ -161,6 +161,13 @@ def filter_products(qs: QuerySet[Product], filters: ProductFilters) -> QuerySet[
     return order_products(qs, filters.get("ordering", "default"))
 
 
+def product_names(ids: Iterable[int]) -> dict[int, str]:
+    """``{id: display name}`` (Uzbek name, else the Billz name) of the products that exist, in one query."""
+    return dict(
+        Product.objects.filter(pk__in=list(ids)).annotate(_name=DISPLAY_NAME).values_list("pk", "_name")
+    )
+
+
 def product_counts() -> dict[str, int]:
     """Contract §2.3 ``products/stats/`` counters (``billz`` is added by the view)."""
     counts = Product.objects.aggregate(

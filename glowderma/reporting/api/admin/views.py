@@ -1,5 +1,5 @@
 """Admin views of `reporting` for the shell: ``GET dashboard/`` and ``GET nav-counts/`` (§2.10), ``GET
-audit-log/`` and ``GET audit-log/facets/`` (§2.13)."""
+audit-log/`` and ``GET audit-log/facets/`` (§2.13), ``GET analytics/summary/`` (first-party analytics)."""
 
 from __future__ import annotations
 
@@ -18,12 +18,14 @@ from glowderma.core.models import AuditEntry
 from glowderma.core.uzsource import N_
 from glowderma.reporting import selectors
 from glowderma.reporting.api.admin.schemas import (
+    ANALYTICS_SUMMARY_GET,
     AUDIT_FACETS_GET,
     AUDIT_LOG_LIST,
     DASHBOARD_GET,
     NAV_COUNTS_GET,
 )
 from glowderma.reporting.api.admin.serializers import (
+    AnalyticsSummarySerializer,
     AuditEntrySerializer,
     AuditFacetsSerializer,
     AuditLogQuerySerializer,
@@ -92,3 +94,17 @@ class DashboardView(AdminAPIView):
             params["range"], timeutils.local_date(now), params.get("from"), params.get("to")
         )
         return Response(DashboardSerializer(selectors.dashboard(window, now)).data)
+
+
+class AnalyticsSummaryView(AdminAPIView):
+    """First-party analytics over the dashboard's ranges (``today``, ``week``, ``month``, ``custom``)."""
+
+    @ANALYTICS_SUMMARY_GET
+    def get(self, request: Request) -> Response:
+        query = DashboardQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        window = selectors.dashboard_window(
+            params["range"], timeutils.local_date(timeutils.now()), params.get("from"), params.get("to")
+        )
+        return Response(AnalyticsSummarySerializer(selectors.analytics_summary(window)).data)

@@ -210,3 +210,45 @@ class DashboardSerializer(serializers.Serializer[dict[str, Any]]):
         fields = super().get_fields()
         fields["from"] = fields.pop("from_")
         return fields
+
+
+# --- analytics summary (first-party events) -----------------------------------------------------------------
+
+
+class AnalyticsSalesFunnelSerializer(serializers.Serializer[dict[str, int]]):
+    product_view = serializers.IntegerField(help_text="Distinct sessions that viewed a product.")
+    add_to_cart = serializers.IntegerField(help_text="Distinct sessions that added to the cart.")
+    checkout_start = serializers.IntegerField(help_text="Distinct sessions that started checkout.")
+    purchase = serializers.IntegerField(help_text="Distinct sessions that purchased.")
+
+
+class AnalyticsBookingFunnelSerializer(serializers.Serializer[dict[str, int]]):
+    booking_start = serializers.IntegerField(help_text="Distinct sessions that started a booking.")
+    booking_confirmed = serializers.IntegerField(help_text="Distinct sessions that confirmed one.")
+
+
+class AnalyticsSearchSerializer(serializers.Serializer[dict[str, Any]]):
+    query = serializers.CharField(help_text="The term, trimmed and lower-cased.")
+    count = serializers.IntegerField(help_text="How many searches used it.")
+
+
+class AnalyticsTopProductSerializer(serializers.Serializer[dict[str, Any]]):
+    product_id = serializers.IntegerField()
+    name = serializers.CharField(help_text="The product's Uzbek name (the Billz name when it has none).")
+    views = serializers.IntegerField(help_text="``product_view`` events.")
+
+
+class AnalyticsSummarySerializer(serializers.Serializer[dict[str, Any]]):
+    range = serializers.ChoiceField(choices=enums.DashboardRange.values)
+    from_ = serializers.DateField()
+    to = serializers.DateField()
+    funnel = AnalyticsSalesFunnelSerializer()
+    booking_funnel = AnalyticsBookingFunnelSerializer()
+    sessions = serializers.IntegerField(help_text="Distinct visitor sessions with any event.")
+    top_searches = AnalyticsSearchSerializer(many=True, help_text="At most 10.")
+    top_products = AnalyticsTopProductSerializer(many=True, help_text="At most 5.")
+
+    def get_fields(self) -> dict[str, serializers.Field[Any, Any, Any, Any]]:
+        fields = super().get_fields()
+        fields["from"] = fields.pop("from_")
+        return fields

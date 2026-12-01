@@ -7,6 +7,7 @@ from drf_spectacular.utils import extend_schema
 
 from glowderma.core.api.schema import ADMIN_ERRORS, EXPORT_PARAM
 from glowderma.reporting.api.admin.serializers import (
+    AnalyticsSummarySerializer,
     AuditEntrySerializer,
     AuditFacetsSerializer,
     AuditLogQuerySerializer,
@@ -42,8 +43,20 @@ DASHBOARD_GET = extend_schema(
     responses={200: DashboardSerializer, **ADMIN_ERRORS},
 )
 
+ANALYTICS_SUMMARY_GET = extend_schema(
+    operation_id="admin_analytics_summary",
+    description=(
+        "First-party visitor analytics over the dashboard's `range` (same `from`/`to` rules). Funnel steps "
+        "count distinct sessions; `top_searches` counts `search` events by their folded `props.query`; "
+        "`top_products` counts `product_view` events."
+    ),
+    parameters=[DashboardQuerySerializer],
+    responses={200: AnalyticsSummarySerializer, **ADMIN_ERRORS},
+)
+
 
 __all__ = [
+    "ANALYTICS_SUMMARY_GET",
     "AUDIT_FACETS_GET",
     "AUDIT_LOG_LIST",
     "DASHBOARD_GET",

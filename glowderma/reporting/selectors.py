@@ -11,6 +11,7 @@ from typing import Any, TypedDict
 from django.db.models import Count, Q, QuerySet
 
 from glowderma.accounts.models import Customer
+from glowderma.analytics import selectors as analytics_selectors
 from glowderma.appointments import selectors as appointment_selectors
 from glowderma.catalog import selectors as catalog_selectors
 from glowderma.commerce import delivery_admin
@@ -244,4 +245,38 @@ def dashboard(window: DashboardWindow, now: datetime | None = None) -> dict[str,
         # order-state counters as the orders stand now (not windowed by ``range``)
         "fulfilment": delivery_admin.fulfilment_counts(instant),
         "generated_at": instant,
+    }
+
+
+# --- analytics summary (``GET analytics/summary/``) ------------------------------------------------------
+
+SALES_FUNNEL = (
+    enums.AnalyticsEventName.PRODUCT_VIEW,
+    enums.AnalyticsEventName.ADD_TO_CART,
+    enums.AnalyticsEventName.CHECKOUT_START,
+    enums.AnalyticsEventName.PURCHASE,
+)
+BOOKING_FUNNEL = (enums.AnalyticsEventName.BOOKING_START, enums.AnalyticsEventName.BOOKING_CONFIRMED)
+
+
+def analytics_summary(window: DashboardWindow) -> dict[str, Any]:
+    """The funnels (distinct sessions per step), the visitor count, the top searches and the top products
+    (names through ``catalog.selectors.product_names``) of the window: five queries and one more for names."""
+    start, end = window.start, window.end
+    steps = analytics_selectors.step_sessions(start, end, [*SALES_FUNNEL, *BOOKING_FUNNEL])
+    top = analytics_selectors.top_viewed_products(start, end)
+    names = catalog_selectors.product_names(row["product_id"] for row in top) if top else {}
+    return {
+        "range": window.range,
+        "from": window.first,
+        "to": window.last,
+        "funnel": {str(step): steps[step] for step in SALES_FUNNEL},
+        "booking_funnel": {str(step): steps[step] for step in BOOKING_FUNNEL},
+        "sessions": analytics_selectors.session_count(start, end),
+        "top_searches": analytics_selectors.top_searches(start, end),
+        "top_products": [
+            {"product_id": row["product_id"], "name": names[row["product_id"]], "views": row["views"]}
+            for row in top
+            if row["product_id"] in names
+        ],
     }
