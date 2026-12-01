@@ -21,6 +21,7 @@ from glowderma.catalog.api.admin.views.product_images import (
     ProductImagesView,
 )
 from glowderma.catalog.api.admin.views.products import (
+    ProductBulkView,
     ProductStatsView,
     ProductViewSet,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "ProductImageRenditionsView",
     "ProductImagesOrderView",
     "ProductImagesView",
+    "ProductBulkView",
     "ProductStatsView",
     "ProductViewSet",
 ]

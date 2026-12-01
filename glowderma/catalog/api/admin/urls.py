@@ -14,6 +14,7 @@ from .views import (
     BillzImportView,
     CategoryViewSet,
     JobDetailView,
+    ProductBulkView,
     ProductImageDetailView,
     ProductImageRenditionsView,
     ProductImagesOrderView,
@@ -33,6 +34,7 @@ banner = BannerViewSet.as_view({"get": "retrieve", "patch": "partial_update", "d
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("products/", products, name="admin-products-list"),
+    path("products/bulk/", ProductBulkView.as_view(), name="admin-products-bulk"),
     path("products/stats/", ProductStatsView.as_view(), name="admin-products-stats"),
     path("products/<int:pk>/", product, name="admin-products-detail"),
     path("products/<int:pk>/images/", ProductImagesView.as_view(), name="admin-product-images"),

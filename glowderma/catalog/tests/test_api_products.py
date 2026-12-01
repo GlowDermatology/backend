@@ -67,11 +67,18 @@ def test_list_envelope_and_default_page_size_eight(staff_client: APIClient) -> N
     assert staff_client.get(PRODUCTS, {"page_size": 8}).status_code == 200
 
 
-@pytest.mark.parametrize("size", ["20", "6", "abc", "0"])
+@pytest.mark.parametrize("size", ["7", "6", "abc", "0", "101", "200"])
 def test_page_size_outside_allow_list(staff_client: APIClient, size: str) -> None:
     response = staff_client.get(PRODUCTS, {"page_size": size})
     assert response.status_code == 400
     assert errors_of(response)["page_size"] == ("invalid_choice", "Ruxsat etilmagan qiymat.")
+
+
+@pytest.mark.parametrize("size", [8, 20, 50, 100])
+def test_page_size_allow_list_up_to_100(staff_client: APIClient, size: int) -> None:
+    ProductFactory.create_batch(3)
+    response = staff_client.get(PRODUCTS, {"page_size": size})
+    assert response.status_code == 200 and response.json()["page_size"] == size
 
 
 def test_list_item_shape(staff_client: APIClient, staff: StaffUser) -> None:
@@ -216,6 +223,46 @@ def test_status_promo_stock_and_new_filters(staff_client: APIClient) -> None:
         response = staff_client.get(PRODUCTS, {param: "maybe"})
         assert response.status_code == 400, param
         assert errors_of(response)[param] == ("invalid_choice", "Ruxsat etilmagan qiymat."), param
+
+
+def _stocked(quantities: dict[str, int | None]) -> dict[str, Product]:
+    products: dict[str, Product] = {}
+    for name, quantity in quantities.items():
+        products[name] = ProductFactory.create()
+        if quantity is not None:
+            ProductStockFactory.create(product=products[name], quantity=quantity)
+    return products
+
+
+def test_stock_filter_low_and_out(staff_client: APIClient, settings: Any) -> None:
+    items = _stocked({"negative": -2, "zero": 0, "none": None, "one": 1, "edge": 3, "above": 4})
+    low = {items["one"].pk, items["edge"].pk}
+    out = {items["negative"].pk, items["zero"].pk, items["none"].pk}
+    assert set(ids(staff_client.get(PRODUCTS, {"stock": "low"}))) == low
+    assert set(ids(staff_client.get(PRODUCTS, {"stock": "out"}))) == out
+    settings.LOW_STOCK_THRESHOLD = 4
+    assert set(ids(staff_client.get(PRODUCTS, {"stock": "low"}))) == low | {items["above"].pk}
+    response = staff_client.get(PRODUCTS, {"stock": "plenty"})
+    assert response.status_code == 400
+    assert errors_of(response)["stock"] == ("invalid_choice", "Ruxsat etilmagan qiymat.")
+
+
+def test_stock_out_matches_the_out_of_stock_alias_and_wins_over_it(staff_client: APIClient) -> None:
+    items = _stocked({"zero": 0, "two": 2, "ten": 10})
+    out = {items["zero"].pk}
+    assert set(ids(staff_client.get(PRODUCTS, {"stock": "out"}))) == out
+    assert set(ids(staff_client.get(PRODUCTS, {"out_of_stock": "true"}))) == out
+    # both given and conflicting: `stock` wins
+    assert set(ids(staff_client.get(PRODUCTS, {"stock": "low", "out_of_stock": "true"}))) == {items["two"].pk}
+    assert set(ids(staff_client.get(PRODUCTS, {"stock": "out", "out_of_stock": "false"}))) == out
+
+
+def test_stock_filter_applies_to_the_export(staff_client: APIClient) -> None:
+    items = _stocked({"two": 2, "ten": 10})
+    response = staff_client.get(PRODUCTS, {"stock": "low", "export": "csv"})
+    assert response.status_code == 200
+    rows = list(csv.reader(StringIO(response.content.decode("utf-8-sig")), delimiter=";"))
+    assert len(rows) == 2 and rows[1][0] == str(items["two"].pk)
 
 
 def test_ordering_by_name_uses_the_ci_collation(staff_client: APIClient) -> None:
@@ -381,8 +428,20 @@ def test_stats_counts_and_billz_block(staff_client: APIClient) -> None:
         "hidden": 1,
         "new_from_billz": 1,
         "out_of_stock": 2,
+        "low_stock": 0,
+        "low_stock_threshold": 3,
         "billz": {"connected": True, "last_sync_at": None},
     }
+
+
+def test_stats_low_stock_and_threshold(staff_client: APIClient, settings: Any) -> None:
+    for quantity in (-1, 0, 1, 3, 4, 10):
+        ProductStockFactory.create(product=ProductFactory.create(), quantity=quantity)
+    stats = staff_client.get(f"{PRODUCTS}stats/").json()
+    assert (stats["low_stock"], stats["low_stock_threshold"], stats["out_of_stock"]) == (2, 3, 2)
+    settings.LOW_STOCK_THRESHOLD = 5
+    stats = staff_client.get(f"{PRODUCTS}stats/").json()
+    assert (stats["low_stock"], stats["low_stock_threshold"]) == (3, 5)
 
 
 # --- retrieve -----------------------------------------------------------------------------------------------

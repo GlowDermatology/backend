@@ -469,6 +469,10 @@ BILLZ_RATE_LIMIT_PER_SECOND = env_positive_float("BILLZ_RATE_LIMIT_PER_SECOND", 
 BILLZ_CONNECT_TIMEOUT_SECONDS = env_positive_float("BILLZ_CONNECT_TIMEOUT_SECONDS", 5.0, maximum=30.0)
 BILLZ_READ_TIMEOUT_SECONDS = env_positive_float("BILLZ_READ_TIMEOUT_SECONDS", 30.0, maximum=60.0)
 # GET /v2/products page size (Billz refuses limit > 300).
+# A product with 0 < stock <= this many units is "low" (admin products ``stock=low``, ``products/stats/``).
+LOW_STOCK_THRESHOLD = env_int("LOW_STOCK_THRESHOLD", 3)
+if LOW_STOCK_THRESHOLD < 1:
+    raise ImproperlyConfigured("LOW_STOCK_THRESHOLD must be at least 1")
 BILLZ_PAGE_SIZE = env_int("BILLZ_PAGE_SIZE", 300)
 if not 1 <= BILLZ_PAGE_SIZE <= 300:
     raise ImproperlyConfigured("BILLZ_PAGE_SIZE must be between 1 and 300")

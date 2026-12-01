@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TypedDict
 
+from django.conf import settings
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, QuerySet, Value
 from django.db.models.functions import Coalesce, Collate, NullIf
 
@@ -96,11 +97,19 @@ class ProductFilters(TypedDict, total=False):
     status: str
     promo: bool
     out_of_stock: bool
+    stock: str  # enums.ProductStockFilter; wins over ``out_of_stock`` (the serializer drops the alias)
     is_new: bool
     ordering: str
 
 
 OUT_OF_STOCK = Q(stock__quantity__lte=0) | Q(stock__isnull=True)
+
+
+def low_stock() -> Q:
+    """Products with some stock left but at most ``settings.LOW_STOCK_THRESHOLD`` units."""
+    return Q(stock__quantity__gt=0, stock__quantity__lte=settings.LOW_STOCK_THRESHOLD)
+
+
 # Billz quantities are refreshed by the delta sync every few minutes: a stock row older than a day is stale.
 STALE_STOCK_AFTER = timedelta(hours=24)
 
@@ -123,6 +132,8 @@ def filter_products(qs: QuerySet[Product], filters: ProductFilters) -> QuerySet[
         qs = qs.filter(promo=filters["promo"])
     if "out_of_stock" in filters:
         qs = qs.filter(OUT_OF_STOCK) if filters["out_of_stock"] else qs.exclude(OUT_OF_STOCK)
+    if "stock" in filters:
+        qs = qs.filter(OUT_OF_STOCK if filters["stock"] == enums.ProductStockFilter.OUT else low_stock())
     if "is_new" in filters:
         qs = qs.filter(is_new_from_billz=filters["is_new"])
     return order_products(qs, filters.get("ordering", "default"))
@@ -136,8 +147,11 @@ def product_counts() -> dict[str, int]:
         hidden=Count("id", filter=Q(status=enums.ProductStatus.HIDDEN)),
         new_from_billz=Count("id", filter=Q(is_new_from_billz=True)),
         out_of_stock=Count("id", filter=OUT_OF_STOCK),
+        low_stock=Count("id", filter=low_stock()),
     )
-    return {key: int(value or 0) for key, value in counts.items()}
+    return {key: int(value or 0) for key, value in counts.items()} | {
+        "low_stock_threshold": int(settings.LOW_STOCK_THRESHOLD)
+    }
 
 
 def stock_of(product: Product) -> ProductStock | None:

@@ -53,6 +53,7 @@ from glowderma.catalog.api.admin.serializers.product_texts import (
 from glowderma.catalog.api.admin.serializers.products import (
     BillzStatusSerializer,
     LastChangeSerializer,
+    ProductBulkSerializer,
     ProductListQuerySerializer,
     ProductPatchSerializer,
     ProductSerializer,
@@ -98,6 +99,7 @@ __all__ = [
     "ProductListQuerySerializer",
     "ProductPatchSerializer",
     "ProductSerializer",
+    "ProductBulkSerializer",
     "ProductStatsSerializer",
     "ProductTextSerializer",
     "ProductTextsPatchSerializer",
