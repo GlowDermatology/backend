@@ -93,6 +93,64 @@ class Category(TimeStampedModel):
         return f"{self.slug}: {self.name_uz}"
 
 
+class ProductAttribute(TimeStampedModel):
+    """The shared shape of the three product attributes (brand, skin type, concern): a slug addressed by the
+    storefront filters, a name per language and a position. Staff-owned: Billz never writes them."""
+
+    slug = models.SlugField(max_length=40, unique=True, verbose_name="slug (URL)")  # ^[a-z0-9-]{2,40}$
+    name_uz = models.CharField(max_length=60, verbose_name="nomi (uz)")
+    name_ru = models.CharField(max_length=60, blank=True, verbose_name="nomi (ru)")
+    name_en = models.CharField(max_length=60, blank=True, verbose_name="nomi (en)")
+    position = models.PositiveIntegerField(default=0, verbose_name="tartib")
+    is_active = models.BooleanField(default=True, verbose_name="faol")
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(slug__regex=r"^[a-z0-9-]{2,40}$"), name="%(class)s_slug_format"
+            ),
+            models.CheckConstraint(
+                condition=~Q(slug__in=["order", "none"]), name="%(class)s_slug_not_reserved"
+            ),
+            models.CheckConstraint(condition=~Q(name_uz=""), name="%(class)s_name_uz_required"),
+        ]
+        ordering = ["position", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.slug}: {self.name_uz}"
+
+
+class Brand(ProductAttribute):
+    """A product brand; deleting one that products still use is refused (``brand_in_use``)."""
+
+    class Meta(ProductAttribute.Meta):
+        abstract = False
+        verbose_name = "brend"
+        verbose_name_plural = "brendlar"
+        indexes = [models.Index(fields=["position", "id"], name="catalog_brand_position")]
+
+
+class SkinType(ProductAttribute):
+    """A skin type a product suits (normal, dry, oily, …)."""
+
+    class Meta(ProductAttribute.Meta):
+        abstract = False
+        verbose_name = "teri turi"
+        verbose_name_plural = "teri turlari"
+        indexes = [models.Index(fields=["position", "id"], name="catalog_skintype_position")]
+
+
+class SkinConcern(ProductAttribute):
+    """A skin concern a product addresses (acne, pigmentation, …)."""
+
+    class Meta(ProductAttribute.Meta):
+        abstract = False
+        verbose_name = "teri muammosi"
+        verbose_name_plural = "teri muammolari"
+        indexes = [models.Index(fields=["position", "id"], name="catalog_skinconcern_position")]
+
+
 class Product(TimeStampedModel):
     """A sellable item."""
 
@@ -115,6 +173,21 @@ class Product(TimeStampedModel):
         verbose_name="kategoriya",
     )
     promo = models.BooleanField(default=False, verbose_name="aksiya")
+    # B2 attributes: staff-owned (the Billz import never writes them); the storefront filters by them
+    brand = models.ForeignKey(
+        "catalog.Brand",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="products",
+        verbose_name="brend",
+    )
+    skin_types = models.ManyToManyField(
+        "catalog.SkinType", blank=True, related_name="products", verbose_name="teri turlari"
+    )
+    concerns = models.ManyToManyField(
+        "catalog.SkinConcern", blank=True, related_name="products", verbose_name="teri muammolari"
+    )
     status = models.CharField(
         max_length=8,
         choices=enums.ProductStatus.choices,
@@ -248,6 +321,8 @@ class Product(TimeStampedModel):
         indexes = [
             GinIndex(fields=["search_text"], name="catalog_product_search_trgm", opclasses=["gin_trgm_ops"]),
             models.Index(fields=["category", "status"], name="catalog_product_cat_status"),
+            models.Index(fields=["price"], name="catalog_product_price"),
+            models.Index(fields=["category", "price"], name="catalog_product_cat_price"),
             models.Index(
                 Coalesce("last_change_at", "created_at").desc(),
                 F("id").desc(),

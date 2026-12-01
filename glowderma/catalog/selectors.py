@@ -17,7 +17,16 @@ from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, QuerySet, 
 from django.db.models.functions import Coalesce, Collate, NullIf
 
 from glowderma.catalog import seo
-from glowderma.catalog.models import Banner, Category, HomePick, Product, ProductImage, ProductStock
+from glowderma.catalog.models import (
+    Banner,
+    Brand,
+    Category,
+    HomePick,
+    Product,
+    ProductAttribute,
+    ProductImage,
+    ProductStock,
+)
 from glowderma.core import enums, timeutils
 from glowderma.core.consistency import Finding, finding
 from glowderma.core.search import SearchKey, search_key
@@ -74,6 +83,11 @@ def category_queryset() -> QuerySet[Category]:
     ).order_by("position", "id")
 
 
+def attribute_queryset[A: ProductAttribute](model: type[A]) -> QuerySet[A]:
+    """Admin brands / skin types / concerns by position; ``product_count`` = every product that has it."""
+    return model.objects.annotate(product_count=Count("products", distinct=True)).order_by("position", "id")
+
+
 def banner_queryset() -> QuerySet[Banner]:
     return Banner.objects.select_related("link_product", "link_category").order_by("position", "id")
 
@@ -82,7 +96,11 @@ def product_queryset() -> QuerySet[Product]:
     """Products with everything the contract §2.3 shape needs loaded in one pass (no per-row queries)."""
     return (
         Product.objects.select_related("category", "last_change_actor", "stock")
-        .prefetch_related(Prefetch("images", queryset=ProductImage.objects.order_by("position", "id")))
+        .prefetch_related(
+            Prefetch("images", queryset=ProductImage.objects.order_by("position", "id")),
+            "skin_types",
+            "concerns",
+        )
         .annotate(stock_quantity=Coalesce(F("stock__quantity"), Value(0)))
     )
 
@@ -94,6 +112,7 @@ def get_product(product_id: int) -> Product | None:
 class ProductFilters(TypedDict, total=False):
     search: str
     category: Category | None  # ``None`` = "no category"; absent = any
+    brand: Brand | None  # ``None`` = "no brand"; absent = any
     status: str
     promo: bool
     out_of_stock: bool
@@ -126,6 +145,9 @@ def filter_products(qs: QuerySet[Product], filters: ProductFilters) -> QuerySet[
     if "category" in filters:
         category = filters["category"]
         qs = qs.filter(category__isnull=True) if category is None else qs.filter(category=category)
+    if "brand" in filters:
+        brand = filters["brand"]
+        qs = qs.filter(brand__isnull=True) if brand is None else qs.filter(brand=brand)
     if "status" in filters:
         qs = qs.filter(status=filters["status"])
     if "promo" in filters:

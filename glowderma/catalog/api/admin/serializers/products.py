@@ -21,11 +21,12 @@ from glowderma.catalog.api.admin.serializers.seo_texts import (
     SeoTextsSerializer,
     seo_texts,
 )
-from glowderma.catalog.models import Category, Product, ProductImage
+from glowderma.catalog.models import Brand, Category, Product, ProductImage, SkinConcern, SkinType
 from glowderma.core import enums, slugs
 from glowderma.core.api.bulk import BulkIdsField
 from glowderma.core.api.exceptions import ProviderUnavailable, field_error
 from glowderma.core.api.fields import (
+    BoundedListField,
     QueryBooleanField,
 )
 from glowderma.core.api.serializers import ActorSerializer
@@ -69,6 +70,9 @@ class ProductSerializer(serializers.Serializer[Product]):
     billz_name = serializers.CharField()
     volume = serializers.CharField()
     category = serializers.SerializerMethodField()
+    brand_id = serializers.IntegerField(allow_null=True, help_text="The brand id (`brands/`); null = none.")
+    skin_type_ids = serializers.SerializerMethodField(help_text="Ids of `skin-types/`, by position.")
+    concern_ids = serializers.SerializerMethodField(help_text="Ids of `concerns/`, by position.")
     price = serializers.IntegerField()
     billz_price = serializers.IntegerField(allow_null=True)
     stock = serializers.SerializerMethodField()
@@ -105,6 +109,14 @@ class ProductSerializer(serializers.Serializer[Product]):
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_category(self, obj: Product) -> str | None:
         return obj.category.slug if obj.category_id is not None and obj.category else None
+
+    @extend_schema_field(serializers.ListField(child=serializers.IntegerField()))
+    def get_skin_type_ids(self, obj: Product) -> list[int]:
+        return [row.pk for row in sorted(obj.skin_types.all(), key=lambda row: (row.position, row.pk))]
+
+    @extend_schema_field(serializers.ListField(child=serializers.IntegerField()))
+    def get_concern_ids(self, obj: Product) -> list[int]:
+        return [row.pk for row in sorted(obj.concerns.all(), key=lambda row: (row.position, row.pk))]
 
     @extend_schema_field(serializers.IntegerField())
     def get_stock(self, obj: Product) -> int:
@@ -171,6 +183,9 @@ class ProductListQuerySerializer(serializers.Serializer[dict[str, Any]]):
     category = serializers.CharField(
         required=False, help_text="A category slug, or `none` for products without a category."
     )
+    brand = serializers.CharField(
+        required=False, help_text="A brand slug, or `none` for products without a brand."
+    )
     status = serializers.ChoiceField(choices=enums.ProductStatus.values, required=False)
     promo = QueryBooleanField(required=False)
     out_of_stock = QueryBooleanField(
@@ -199,6 +214,14 @@ class ProductListQuerySerializer(serializers.Serializer[dict[str, Any]]):
         if category is None:
             raise serializers.ValidationError([field_error("invalid_choice")])
         return category
+
+    def validate_brand(self, value: str) -> Brand | None:
+        if value == "none":
+            return None
+        brand = Brand.objects.filter(slug=value).first()
+        if brand is None:
+            raise serializers.ValidationError([field_error("invalid_choice")])
+        return brand
 
 
 class ProductBulkSerializer(serializers.Serializer[dict[str, Any]]):
@@ -276,6 +299,21 @@ class ProductWriteSerializer(serializers.Serializer[Any]):
         },
     )
     category = serializers.CharField(allow_null=True, required=False, max_length=40)
+    brand_id = serializers.IntegerField(
+        allow_null=True, required=False, help_text="An existing brand id; null removes the brand."
+    )
+    skin_type_ids = BoundedListField(
+        child=serializers.IntegerField(min_value=1),
+        max_items=20,
+        required=False,
+        help_text="Ids of existing `skin-types/`; replaces the product's set (`[]` clears it).",
+    )
+    concern_ids = BoundedListField(
+        child=serializers.IntegerField(min_value=1),
+        max_items=20,
+        required=False,
+        help_text="Ids of existing `concerns/`; replaces the product's set (`[]` clears it).",
+    )
     promo = serializers.BooleanField(required=False, default=False)
     status = serializers.ChoiceField(
         choices=enums.ProductStatus.values, required=False, default=enums.ProductStatus.HIDDEN
@@ -325,6 +363,28 @@ class ProductWriteSerializer(serializers.Serializer[Any]):
             raise serializers.ValidationError([field_error("does_not_exist")])
         return category
 
+    def validate_brand_id(self, value: int | None) -> Brand | None:
+        if value is None:
+            return None
+        brand = Brand.objects.filter(pk=value).first()
+        if brand is None:
+            raise serializers.ValidationError([field_error("does_not_exist")])
+        return brand
+
+    @staticmethod
+    def _existing[R: SkinType | SkinConcern](model: type[R], ids: list[int]) -> list[R]:
+        unique = list(dict.fromkeys(ids))
+        rows = {row.pk: row for row in model.objects.filter(pk__in=unique)}
+        if len(rows) != len(unique):
+            raise serializers.ValidationError([field_error("does_not_exist")])
+        return [rows[pk] for pk in unique]
+
+    def validate_skin_type_ids(self, value: list[int]) -> list[SkinType]:
+        return self._existing(SkinType, value)
+
+    def validate_concern_ids(self, value: list[int]) -> list[SkinConcern]:
+        return self._existing(SkinConcern, value)
+
     def validate_slug(self, value: str) -> str:
         return validate_product_slug(value, current=self.product)
 
@@ -337,6 +397,10 @@ class ProductWriteSerializer(serializers.Serializer[Any]):
             price=data.get("price"),
             category=data.get("category"),
             category_set="category" in data,
+            brand=data.get("brand_id"),
+            brand_set="brand_id" in data,
+            skin_types=data.get("skin_type_ids"),
+            concerns=data.get("concern_ids"),
             promo=data.get("promo"),
             status=data.get("status"),
             slug=data.get("slug"),

@@ -14,7 +14,16 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from glowderma.catalog import selectors
-from glowderma.catalog.models import Banner, Category, Product, ProductImage, ProductStock
+from glowderma.catalog.models import (
+    Banner,
+    Brand,
+    Category,
+    Product,
+    ProductImage,
+    ProductStock,
+    SkinConcern,
+    SkinType,
+)
 from glowderma.core import timeutils
 from glowderma.core.admin import (
     SUCCESS,
@@ -81,6 +90,30 @@ register_read_only(
     title_format=_("Kategoriya: {obj.name_uz}"),
     list_display=("slug", "name_uz", "position", "is_active"),
     list_filter=("is_active", CategorySeoIssueFilter),
+    search_fields=("slug", "name_uz"),
+    ordering=("position", "id"),
+)
+register_read_only(
+    Brand,
+    title_format=_("Brend: {obj.name_uz}"),
+    list_display=("slug", "name_uz", "position", "is_active"),
+    list_filter=("is_active",),
+    search_fields=("slug", "name_uz"),
+    ordering=("position", "id"),
+)
+register_read_only(
+    SkinType,
+    title_format=_("Teri turi: {obj.name_uz}"),
+    list_display=("slug", "name_uz", "position", "is_active"),
+    list_filter=("is_active",),
+    search_fields=("slug", "name_uz"),
+    ordering=("position", "id"),
+)
+register_read_only(
+    SkinConcern,
+    title_format=_("Teri muammosi: {obj.name_uz}"),
+    list_display=("slug", "name_uz", "position", "is_active"),
+    list_filter=("is_active",),
     search_fields=("slug", "name_uz"),
     ordering=("position", "id"),
 )

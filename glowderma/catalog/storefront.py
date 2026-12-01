@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from glowderma.catalog.models import (
     Banner,
+    Brand,
     Category,
     HeroSlide,
     HeroSlideContent,
@@ -16,6 +17,8 @@ from glowderma.catalog.models import (
     Product,
     ProductImage,
     ProductStock,
+    SkinConcern,
+    SkinType,
 )
 from glowderma.core import storefront
 
@@ -31,6 +34,11 @@ def connect() -> None:
     storefront.watch(ProductStock, [storefront.PRODUCTS])
     # A category's name is on product cards; an inactive one hides its products and drops banner links.
     storefront.watch(Category, [storefront.CATEGORIES, storefront.PRODUCTS, storefront.BANNERS])
+    # Brand / skin-type / concern names are on product cards and in the facets; a product's links to them too.
+    for attribute in (Brand, SkinType, SkinConcern):
+        storefront.watch(attribute, [storefront.PRODUCTS])
+    storefront.watch_m2m(Product.skin_types.through, [storefront.PRODUCTS])
+    storefront.watch_m2m(Product.concerns.through, [storefront.PRODUCTS])
     storefront.watch(Banner, [storefront.BANNERS])
     storefront.watch(HomePick, [storefront.HOME])
     # A hero slide and either copy of its content (publishing writes the live one).
