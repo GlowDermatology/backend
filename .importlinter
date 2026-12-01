@@ -6,6 +6,7 @@ name = module layering (AGENTS.md "Architecture rules")
 type = layers
 layers =
     glowderma.reporting | glowderma.customers
+    glowderma.analytics
     glowderma.notifications
     glowderma.commerce | glowderma.appointments | glowderma.assistant
     glowderma.payments | glowderma.delivery | glowderma.loyalty | glowderma.catalog | glowderma.professionals
@@ -321,7 +322,7 @@ containers =
     glowderma.customers.api.customer.views
 exhaustive = true
 layers =
-    auth | social | me | me_social | contacts | addresses | sessions | catalog | home
+    auth | social | me | me_social | contacts | addresses | sessions | catalog | home | wishlist
     common
 
 [importlinter:contract:customers-api-customer-schemas]
@@ -331,7 +332,7 @@ containers =
     glowderma.customers.api.customer.schemas
 exhaustive = true
 layers =
-    auth | social | me | me_social | contacts | addresses | sessions | catalog | home
+    auth | social | me | me_social | contacts | addresses | sessions | catalog | home | wishlist
     common | delete_body
 
 [importlinter:contract:customers-api-customer-serializers]
@@ -341,7 +342,7 @@ containers =
     glowderma.customers.api.customer.serializers
 exhaustive = true
 layers =
-    auth | social | contacts | sessions | home
+    auth | social | contacts | sessions | home | wishlist
     catalog
     me
     addresses
@@ -371,13 +372,13 @@ modules =
 # customers.services is a package (services/__init__.py is the facade callers import): the signed-in writes
 # above social sign-in, above the sign-in flows, above what they all share.
 [importlinter:contract:customers-services]
-name = customers.services: me, cashback, purge and home above social above auth above common
+name = customers.services: me, cashback, purge, home and wishlist above social above auth above common
 type = layers
 containers =
     glowderma.customers.services
 exhaustive = true
 layers =
-    me | cashback | purge | home
+    me | cashback | purge | home | wishlist
     social
     auth
     common
@@ -698,6 +699,18 @@ name = reporting.api.admin: urls above views above schemas above serializers
 type = layers
 containers =
     glowderma.reporting.api.admin
+exhaustive = true
+layers =
+    urls
+    views
+    schemas
+    serializers
+
+[importlinter:contract:analytics-api-customer]
+name = analytics.api.customer: urls above views above schemas above serializers
+type = layers
+containers =
+    glowderma.analytics.api.customer
 exhaustive = true
 layers =
     urls

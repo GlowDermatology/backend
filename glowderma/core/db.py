@@ -7,7 +7,11 @@ from contextlib import contextmanager
 from django.db import connection, transaction
 
 # The only append-only tables a retention job may delete from, and only inside purge_window() (decision T6).
-PURGEABLE_TABLES: tuple[str, ...] = ("core_auditentry", "integrations_webhookinbox")
+PURGEABLE_TABLES: tuple[str, ...] = (
+    "core_auditentry",
+    "integrations_webhookinbox",
+    "analytics_analyticsevent",
+)
 
 # The append-only histories of one customer's money-free rows that the ops console's full purge of that
 # customer deletes (``customers.services.purge_customer``), only inside customer_purge_window(). The money

@@ -244,6 +244,27 @@ SCENES_TABLE: dict[str, list[str]] = {
     "SceneJobKind": ["studio", "ai_scene", "fit", "preview", "banner", "template", "hero"],
     "SceneJobOutcome": ["pending", "accepted", "discarded", "expired"],
 }
+# First-party analytics (``POST events/``; feat/wishlist-analytics).
+ANALYTICS_TABLE: dict[str, list[str]] = {
+    "AnalyticsEventName": [
+        "page_view",
+        "search",
+        "search_suggestion_click",
+        "filter_apply",
+        "product_view",
+        "add_to_cart",
+        "remove_from_cart",
+        "wishlist_add",
+        "wishlist_remove",
+        "share",
+        "checkout_start",
+        "purchase",
+        "booking_start",
+        "booking_confirmed",
+        "booking_rescheduled",
+        "reorder",
+    ],
+}
 ALL_TABLES = {
     **CONTRACT_TABLE,
     **CUSTOMER_TABLE,
@@ -253,6 +274,7 @@ ALL_TABLES = {
     **ASSISTANT_TABLE,
     **HOME_TABLE,
     **SCENES_TABLE,
+    **ANALYTICS_TABLE,
 }
 
 

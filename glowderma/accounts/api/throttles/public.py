@@ -66,4 +66,26 @@ class CatalogSuggestThrottle(ClientIPThrottle):
         return f"fid:{ref}" if ref is not None else f"ip:{self.get_ident(request)}"
 
 
-__all__ = ["CatalogSuggestThrottle", "PublicBffThrottle", "PublicDeviceThrottle", "PublicIPThrottle"]
+class EventsThrottle(ClientIPThrottle):
+    """``POST events/`` (first-party analytics): one extra bucket per visitor on top of the ordinary public
+    scopes — the signed-in customer, else the device when the header is present, else the client IP (the
+    visitor's own when the website's server forwards it); the website BFF's own calls share one bucket."""
+
+    scope = "events"
+
+    def cache_ident(self, request: Request, view: Any) -> str | None:
+        if idents.is_customer(request):
+            return f"customer:{request.user.pk}"
+        ref = idents.device_ref(request)
+        if idents.bff_own_call(request) and ref is None:
+            return "bff"
+        return f"fid:{ref}" if ref is not None else f"ip:{self.get_ident(request)}"
+
+
+__all__ = [
+    "CatalogSuggestThrottle",
+    "EventsThrottle",
+    "PublicBffThrottle",
+    "PublicDeviceThrottle",
+    "PublicIPThrottle",
+]

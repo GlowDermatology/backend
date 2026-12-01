@@ -39,6 +39,8 @@ DEFAULT_THROTTLE_RATES: Final[dict[str, str]] = {
     "public_ip": "3000/min",
     # catalog/suggest/ (search-as-you-type), per visitor (customer, device or client IP), on top of the above
     "catalog_suggest": "120/min",
+    # POST events/ (first-party analytics), per visitor (customer, device or client IP), on top of the above
+    "events": "60/min",
     # B-W1: the website's server-side calls made on its own behalf (secret, no forwarded browser IP: cache
     # revalidation, sitemap builds); with a forwarded IP the per-IP scopes key on the browser's IP instead.
     "public_bff": "6000/min",

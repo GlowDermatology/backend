@@ -581,6 +581,13 @@ class AddressLimit(CustomerError):
     status_code = 409
 
 
+class WishlistFull(CustomerError):
+    """409 ``wishlist_full``: The wishlist holds ``WISHLIST_MAX_ITEMS`` products already."""
+
+    error_code = "wishlist_full"
+    status_code = 409
+
+
 class QrInvalid(CustomerError):
     """409 ``qr_invalid``: POS: token unusable (one answer for all)."""
 
