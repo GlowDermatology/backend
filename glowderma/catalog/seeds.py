@@ -14,12 +14,21 @@ import functools
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from hashlib import sha256
+from typing import Any
 
 from django.core.files.base import ContentFile
 from django.db import transaction
 
 from glowderma.accounts.models import StaffUser
-from glowderma.catalog.models import Category, Product, ProductImage, ProductStock
+from glowderma.catalog.models import (
+    Brand,
+    Category,
+    Product,
+    ProductImage,
+    ProductStock,
+    SkinConcern,
+    SkinType,
+)
 from glowderma.core import enums
 from glowderma.core.images import ProcessedImage, process_image
 from glowderma.core.media import media_name
@@ -37,6 +46,50 @@ CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
     ("sun", "Quyoshdan himoya", "Защита от солнца", "Sun care"),
     ("toners", "Tonerlar", "Тонеры", "Toners"),
 )
+
+# --- attributes (B2): brands, skin types, concerns; uz uses the U+2018 apostrophe (o‘, g‘) ------------------
+
+BRANDS: tuple[tuple[str, str, str, str], ...] = (
+    ("glow-lab", "Glow Lab", "Глоу Лаб", "Glow Lab"),
+    ("dermavita", "Dermavita", "Дермавита", "Dermavita"),
+    ("pure-skin", "Pure Skin", "Пьюр Скин", "Pure Skin"),
+    ("sunveil", "Sunveil", "Санвейл", "Sunveil"),
+    ("aqua-bloom", "Aqua Bloom", "Аква Блум", "Aqua Bloom"),
+)
+
+SKIN_TYPES: tuple[tuple[str, str, str, str], ...] = (
+    ("normal", "Normal", "Нормальная", "Normal"),
+    ("dry", "Quruq", "Сухая", "Dry"),
+    ("oily", "Yog‘li", "Жирная", "Oily"),
+    ("combination", "Kombinatsiyalangan", "Комбинированная", "Combination"),
+    ("sensitive", "Sezgir", "Чувствительная", "Sensitive"),
+)
+
+CONCERNS: tuple[tuple[str, str, str, str], ...] = (
+    ("acne", "Husnbuzar", "Акне", "Acne"),
+    ("pigmentation", "Pigmentatsiya", "Пигментация", "Pigmentation"),
+    ("ageing", "Keksayish alomatlari", "Возрастные изменения", "Ageing"),
+    ("dehydration", "Suvsizlanish", "Обезвоженность", "Dehydration"),
+    ("redness", "Qizarish", "Покраснение", "Redness"),
+    ("pores", "Kengaygan teshiklar", "Расширенные поры", "Enlarged pores"),
+)
+
+# category slug -> the skin types and concerns its products are tagged with (rotated by the Billz id, so the
+# tags are deterministic and spread over the catalog)
+CATEGORY_SKIN_TYPES: dict[str, tuple[str, ...]] = {
+    "serums": ("normal", "combination", "sensitive", "dry"),
+    "cleansing": ("oily", "combination", "normal", "sensitive"),
+    "moisturizing": ("dry", "sensitive", "normal", "combination"),
+    "sun": ("normal", "oily", "sensitive", "dry"),
+    "toners": ("oily", "combination", "normal", "sensitive"),
+}
+CATEGORY_CONCERNS: dict[str, tuple[str, ...]] = {
+    "serums": ("ageing", "pigmentation", "dehydration", "redness"),
+    "cleansing": ("acne", "pores", "redness", "dehydration"),
+    "moisturizing": ("dehydration", "redness", "ageing", "pores"),
+    "sun": ("pigmentation", "ageing", "redness", "dehydration"),
+    "toners": ("pores", "acne", "dehydration", "pigmentation"),
+}
 
 # --- products -----------------------------------------------------------------------------------------------
 
@@ -465,6 +518,64 @@ def _seed_categories() -> dict[str, Category]:
     return categories
 
 
+def _seed_attributes() -> tuple[dict[str, Brand], dict[str, SkinType], dict[str, SkinConcern]]:
+    """The demo brands, skin types and concerns by slug (an existing row is left as staff made it)."""
+    brands: dict[str, Brand] = {}
+    for position, (slug, uz, ru, en) in enumerate(BRANDS):
+        brands[slug], _ = Brand.objects.get_or_create(
+            slug=slug, defaults={"name_uz": uz, "name_ru": ru, "name_en": en, "position": position}
+        )
+    skin_types: dict[str, SkinType] = {}
+    for position, (slug, uz, ru, en) in enumerate(SKIN_TYPES):
+        skin_types[slug], _ = SkinType.objects.get_or_create(
+            slug=slug, defaults={"name_uz": uz, "name_ru": ru, "name_en": en, "position": position}
+        )
+    concerns: dict[str, SkinConcern] = {}
+    for position, (slug, uz, ru, en) in enumerate(CONCERNS):
+        concerns[slug], _ = SkinConcern.objects.get_or_create(
+            slug=slug, defaults={"name_uz": uz, "name_ru": ru, "name_en": en, "position": position}
+        )
+    return brands, skin_types, concerns
+
+
+def _tag_products(specs: list[ProductSpec]) -> None:
+    """Tag the seeded categorised products with a brand, two skin types and two concerns, picked by the Billz
+    id. A product that already has a brand or any skin type / concern is left alone (staff edits survive a
+    re-run); ``update()`` keeps ``updated_at`` as the design has it."""
+    brands, skin_types, concerns = _seed_attributes()
+    brand_slugs = list(brands)
+    by_billz_id = {spec.billz_id: spec for spec in specs if spec.category in CATEGORY_SKIN_TYPES}
+    products = Product.objects.filter(billz_id__in=by_billz_id, brand__isnull=True)
+    skin_through, concern_through = Product.skin_types.through, Product.concerns.through
+    tagged = set(skin_through.objects.values_list("product_id", flat=True)) | set(
+        concern_through.objects.values_list("product_id", flat=True)
+    )
+    new_skin: list[Any] = []
+    new_concerns: list[Any] = []
+    for product in products:
+        if product.pk in tagged:
+            continue
+        spec = by_billz_id[product.billz_id]
+        category = str(spec.category)
+        seed = int(product.billz_id)
+        Product.objects.filter(pk=product.pk).update(brand=brands[brand_slugs[seed % len(brand_slugs)]])
+        types = CATEGORY_SKIN_TYPES[category]
+        wanted = CATEGORY_CONCERNS[category]
+        for offset in range(2):
+            new_skin.append(
+                skin_through(
+                    product_id=product.pk, skintype_id=skin_types[types[(seed + offset) % len(types)]].pk
+                )
+            )
+            new_concerns.append(
+                concern_through(
+                    product_id=product.pk, skinconcern_id=concerns[wanted[(seed + offset) % len(wanted)]].pk
+                )
+            )
+    skin_through.objects.bulk_create(new_skin, ignore_conflicts=True)
+    concern_through.objects.bulk_create(new_concerns, ignore_conflicts=True)
+
+
 @functools.lru_cache(maxsize=64)
 def _processed_art(kind: str, tone: str) -> ProcessedImage:
     """``process_image`` of one placeholder, once per ``(kind, tone)`` and process: the 1200×1500 photos are
@@ -555,7 +666,9 @@ def seed_catalog(context: SeedContext) -> None:
         synced_at = context.anchor - timedelta(minutes=2)
         admin = StaffUser.objects.filter(email=SEED_ADMIN_EMAIL).first()
         existing = set(Product.objects.values_list("billz_id", flat=True))
-        for index, spec in enumerate(build_catalog()):
+        specs = build_catalog()
+        for index, spec in enumerate(specs):
             if spec.billz_id in existing:
                 continue
             _seed_product(index + 1, spec, categories, synced_at, admin)
+        _tag_products(specs)

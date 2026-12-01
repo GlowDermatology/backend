@@ -14,7 +14,16 @@ from factory.declarations import LazyAttribute, LazyFunction, Sequence, SubFacto
 from factory.django import DjangoModelFactory
 from PIL import Image
 
-from glowderma.catalog.models import Banner, Category, Product, ProductImage, ProductStock
+from glowderma.catalog.models import (
+    Banner,
+    Brand,
+    Category,
+    Product,
+    ProductImage,
+    ProductStock,
+    SkinConcern,
+    SkinType,
+)
 from glowderma.core import enums
 
 
@@ -35,6 +44,33 @@ class CategoryFactory(DjangoModelFactory[Category]):
 
     slug = Sequence(lambda n: f"category-{n + 1}")  # type: ignore[no-untyped-call]
     name_uz = Sequence(lambda n: f"Kategoriya {n + 1}")  # type: ignore[no-untyped-call]
+    position = Sequence(lambda n: n)  # type: ignore[no-untyped-call]
+
+
+class BrandFactory(DjangoModelFactory[Brand]):
+    class Meta:
+        model = Brand
+
+    slug = Sequence(lambda n: f"brand-{n + 1}")  # type: ignore[no-untyped-call]
+    name_uz = Sequence(lambda n: f"Brend {n + 1}")  # type: ignore[no-untyped-call]
+    position = Sequence(lambda n: n)  # type: ignore[no-untyped-call]
+
+
+class SkinTypeFactory(DjangoModelFactory[SkinType]):
+    class Meta:
+        model = SkinType
+
+    slug = Sequence(lambda n: f"skin-type-{n + 1}")  # type: ignore[no-untyped-call]
+    name_uz = Sequence(lambda n: f"Teri turi {n + 1}")  # type: ignore[no-untyped-call]
+    position = Sequence(lambda n: n)  # type: ignore[no-untyped-call]
+
+
+class SkinConcernFactory(DjangoModelFactory[SkinConcern]):
+    class Meta:
+        model = SkinConcern
+
+    slug = Sequence(lambda n: f"concern-{n + 1}")  # type: ignore[no-untyped-call]
+    name_uz = Sequence(lambda n: f"Muammo {n + 1}")  # type: ignore[no-untyped-call]
     position = Sequence(lambda n: n)  # type: ignore[no-untyped-call]
 
 

@@ -29,6 +29,10 @@ class SlugListField(serializers.CharField):
     ``max_items``), blanks dropped, repeats merged; an over-long slug can match nothing (``invalid_choice``).
     The value is a ``list[str]`` (``[]`` = no filter)."""
 
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("allow_blank", True)  # ``?brand=`` = no filter
+        super().__init__(**kwargs)
+
     def to_internal_value(self, data: Any) -> list[str]:  # type: ignore[override]
         text = super().to_internal_value(data)
         slugs = list(dict.fromkeys(part.strip() for part in text.split(",") if part.strip()))

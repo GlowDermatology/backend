@@ -121,6 +121,7 @@ Collections embedded in a resource (customer ledger and purchases, order items, 
 | 409 | `not_cancellable` | Order cancel refused (§2.2; a Yandex Delivery order also when Yandex refuses, the parcel is delivered or out of sight, §2.18) |
 | 409 | `return_requested` | Yandex Delivery: the cancel of a picked-up order asked Yandex to bring the parcel back (or the request's answer was lost) and Yandex has not shown the return yet; the order is unchanged, retry later — a retry only re-reads, the return is never requested twice (§2.18) |
 | 409 | `coordinates_required` · `method_disabled` · `too_heavy` · `not_configured` · `suspended` · `closed` · `after_cutoff` · `returns_unavailable` | `orders/{id}/dispatch/` refusals: no map pin, the chosen method is off, the parcel is too heavy for the class, the warehouse calendar refuses a courier now (§2.18) |
+| 409 | `brand_in_use` | feat/catalog-attributes (§2.4a): `DELETE brands/{slug}/` while products still have the brand "Brendda mahsulotlar bor." |
 | 409 | `product_changed` | feat/ai-assistant, server-internal: applying AI suggestions found a product value changed since the suggestions were generated (§2.3); nothing written — `assistant/jobs/{id}/apply/` never answers it, it lists such keys in `conflicts` (§2.19) "Mahsulot boshqa joyda o‘zgartirildi: sahifani yangilab, qayta urinib ko‘ring." |
 | 409 | `assistant_disabled` | feat/ai-assistant (§2.19): the AI assistant is switched off "AI yordamchi o‘chirilgan." |
 | 409 | `ai_not_configured` | §2.19: the AI provider is disabled or has no active key "AI yordamchi hali sozlanmagan. Administratorga murojaat qiling." |
@@ -268,6 +269,9 @@ The FE creates one key per form/dialog instance (`crypto.randomUUID()`), reuses 
 | GET / POST | `categories/` | P E / JSON or multipart (gap ADM-5.1) | 200 / 201 |
 | GET / PATCH / DELETE | `categories/{slug}/` | PATCH JSON or multipart | 200 / 200 / 204 |
 | PUT | `categories/order/` | | 200 |
+| GET / POST | `brands/`, `skin-types/`, `concerns/` (feat/catalog-attributes, §2.4a) | P / JSON | 200 / 201 |
+| GET / PATCH / DELETE | `brands/{slug}/`, `skin-types/{slug}/`, `concerns/{slug}/` | PATCH JSON | 200 / 200 / 204 |
+| PUT | `brands/order/`, `skin-types/order/`, `concerns/order/` | | 200 |
 | GET / POST | `banners/` | P E / multipart | 200 / 201 |
 | GET / PATCH / DELETE | `banners/{id}/` | PATCH multipart or JSON | 200 / 200 / 204 |
 | PUT | `banners/order/` | | 200 |
@@ -570,6 +574,8 @@ A Yandex Delivery shipment (§2.18) keeps this union BTS-shaped: `not_created` u
 // Product
 {"id": 1, "billz_id": "4607012301", "billz_name": "HYALURONIC SERUM 30ML", "volume": "30 ml",   // billz_* and volume: Billz-owned, read-only
  "category": "serums",                       // slug | null
+ "brand_id": 3, "skin_type_ids": [1, 4], "concern_ids": [2],   // feat/catalog-attributes (§2.4a): staff-owned, the Billz import never
+                                             // writes them; brand_id null = none; ids by position (skin types, concerns)
  "price": 185000, "billz_price": 185000,     // price = admin (authoritative); billz_price read-only | null
  "stock": 12,                                // Billz-owned, read-only
  "promo": false, "status": "active", "is_new_from_billz": false,
@@ -602,6 +608,7 @@ A Yandex Delivery shipment (§2.18) keeps this union BTS-shaped: `not_created` u
 |---|---|---|
 | `search` | str ≤64 (longer input is trimmed to 64) | Case-insensitive substring over `texts.{uz,ru,en}.name`, `billz_name` and `billz_id` (pg_trgm GIN), folded on both sides (§1.4: apostrophe variants, `ё` = `е`; the stored `search_text` column is folded since `catalog.0002`, and since `catalog.0006` every apostrophe is removed from it and from the term, so `kopik` finds "ko‘pik"). An ASCII-digit term of ≤18 digits also matches `id` exactly. |
 | `category` | slug or `none` | `none` = no category (hence `none` is a reserved slug, §2.4); an unknown slug → 400 `invalid_choice` |
+| `brand` (feat/catalog-attributes) | brand slug or `none` | `none` = no brand; an unknown slug (inactive ones included in the admin) → 400 `invalid_choice`; part of an export's filters (§1.8) |
 | `status` | `active`, `hidden` | |
 | `promo`, `out_of_stock`, `is_new` | bool | `out_of_stock` = `stock ≤ 0`; `is_new` = `is_new_from_billz` |
 | `stock` (feat/admin-lists-bulk) | `low`, `out` | `out` = the same set as `out_of_stock=true` (stock ≤ 0 or no stock row); `low` = `0 < stock ≤ low_stock_threshold` (the `LOW_STOCK_THRESHOLD` setting, default 3, ≥ 1; reported by `products/stats/`). `out_of_stock` keeps working as an alias; when both are sent, `stock` wins and `out_of_stock` is ignored (`stock=low&out_of_stock=true` is the low list). Part of an export's filters (§1.8). |
@@ -702,6 +709,30 @@ A Yandex Delivery shipment (§2.18) keeps this union BTS-shaped: `not_created` u
 - `DELETE categories/{slug}/` → 204, or 409 `conflict` "Kategoriyada mahsulotlar bor." when `product_count > 0`.
 - `PUT categories/order/` `{"slugs": [...]}` (exact set, `mismatch`; `[]` only when there are no categories) → 200 `{"results": [Category…]}`.
 - Audit `category.created|updated|deleted|reordered`; the snapshot carries `image` (the stored file name or `null`), so an image upload, replacement or removal shows in `category.updated` as `{image: old}` → `{image: new}`.
+
+### 2.4a Brands, skin types, concerns (feat/catalog-attributes)
+Three sibling lists with the shape and routes of the categories (§2.4) minus the image and the SEO block: `brands/`,
+`skin-types/` and `concerns/`, each addressed by `slug`, each row
+```jsonc
+{"id": 3, "slug": "glow-lab", "name": {"uz": "Glow Lab", "ru": "Глоу Лаб", "en": "Glow Lab"},
+ "position": 0, "is_active": true, "product_count": 14,   // every product that has it, whatever its status
+ "created_at": "…", "updated_at": "…"}
+```
+- `GET <list>/` (P; envelope with `page_size` 20, 50, 100, 200, default 20; ordered by `position`; filter `is_active`).
+- `POST <list>/` → 201 `{slug, name{uz 2..60 required, ru, en ≤60}, is_active default true}`: `slug` `^[a-z0-9-]{2,40}$`,
+  unique (`unique`), not `order` or `none` (`invalid`), immutable afterwards; appended last.
+- `GET`/`PATCH <list>/{slug}/` (`name` merges per language, `is_active`; sending `slug` → `read_only`); an unknown slug → 404.
+- `DELETE <list>/{slug}/` → 204. **Brand:** 409 `brand_in_use` "Brendda mahsulotlar bor." while any product has it (detach the products first,
+  e.g. `PATCH products/{id}/` `brand_id: null`). **Skin type / concern:** removed from every product, then deleted (the audit row
+  records `detached_products`). Positions are compacted afterwards.
+- `PUT <list>/order/` `{"slugs": [...]}` (exact set, `mismatch`) → 200 `{"results": [row…]}`.
+- Audit `brand|skin_type|concern` `.created|updated|deleted|reordered` (entity id = the slug).
+- **On a product** (§2.3): `GET` returns `brand_id`, `skin_type_ids`, `concern_ids`; `POST products/` and `PATCH products/{id}/` accept
+  `brand_id` (an existing brand id or `null`; unknown → `does_not_exist`), `skin_type_ids` and `concern_ids` (≤20 ids of existing rows,
+  repeats merged, `does_not_exist` / `max_items`; **a list replaces the whole set**, `[]` clears it, an absent key leaves it alone).
+  An inactive attribute may be assigned (it is just hidden on the storefront). The product audit diff (`product.updated`) carries
+  `brand` (slug) and `skin_types` / `concerns` (sorted slug lists). The Billz import never touches them.
+- The customer storefront shows only **active** attributes (`catalog/products/` `brand`, `catalog/facets/`, filters; customer §2.3).
 
 ### 2.5 Banners (API only in M1)
 ```jsonc

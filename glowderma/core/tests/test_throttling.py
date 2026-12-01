@@ -41,6 +41,7 @@ def test_defaults_match_contract_1_9() -> None:
         "public",
         "public_ip",
         "public_bff",  # B-W1
+        "catalog_suggest",  # catalog/suggest/ (search-as-you-type) per visitor
         # feat/admin-ux staff invites
         "staff_password_token",
         "staff_password_link",

@@ -1299,6 +1299,14 @@ msgstr "Заполнить пустые поля"
 msgid "Bo‘shatildi"
 msgstr "Освобождён"
 
+#: glowderma/catalog/admin.py
+msgid "Brend: {obj.name_uz}"
+msgstr "Бренд: {obj.name_uz}"
+
+#: glowderma/catalog/services.py
+msgid "Brendda mahsulotlar bor."
+msgstr "У бренда есть товары."
+
 #: model metadata
 msgid "Bria"
 msgstr "Bria"
@@ -5921,6 +5929,14 @@ msgstr "Ссылка на Telegram"
 msgid "Telegram havolasi https://t.me/… ko‘rinishida bo‘lsin."
 msgstr "Используйте формат https://t.me/… для ссылки на Telegram."
 
+#: glowderma/catalog/admin.py
+msgid "Teri muammosi: {obj.name_uz}"
+msgstr "Проблема кожи: {obj.name_uz}"
+
+#: glowderma/catalog/admin.py
+msgid "Teri turi: {obj.name_uz}"
+msgstr "Тип кожи: {obj.name_uz}"
+
 #: glowderma/notifications/services/campaigns/test_devices.py
 msgid "Test qurilmasi topilmadi."
 msgstr "Тестовое устройство не найдено."
@@ -7182,6 +7198,14 @@ msgstr "причина освобождения"
 #: model metadata
 msgid "bo‘yi"
 msgstr "высота"
+
+#: model metadata
+msgid "brend"
+msgstr "бренд"
+
+#: model metadata
+msgid "brendlar"
+msgstr "бренды"
 
 #: glowderma/core/admin.py
 #: model metadata
@@ -9355,6 +9379,22 @@ msgstr "ширина картинки для телефона"
 #: model metadata
 msgid "temperatura"
 msgstr "температура"
+
+#: model metadata
+msgid "teri muammolari"
+msgstr "проблемы кожи"
+
+#: model metadata
+msgid "teri muammosi"
+msgstr "проблема кожи"
+
+#: model metadata
+msgid "teri turi"
+msgstr "тип кожи"
+
+#: model metadata
+msgid "teri turlari"
+msgstr "типы кожи"
 
 #: model metadata
 msgid "test qurilmalari"

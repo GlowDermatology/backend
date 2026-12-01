@@ -31,7 +31,7 @@ def test_catalog_products_list_answers_the_page_envelope(operations: dict[str, d
     names = [parameter["name"] for parameter in operation["parameters"]]
     assert names.count("page") == 1 and names.count("page_size") == 1
     page_size = next(p for p in operation["parameters"] if p["name"] == "page_size")
-    assert page_size["schema"]["enum"] == [20, 50]
+    assert page_size["schema"]["enum"] == [20, 40, 50, 60]
 
 
 @pytest.mark.parametrize("operation_id", ["customer_me_destroy", "customer_me_social_unlink"])

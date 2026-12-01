@@ -2547,7 +2547,6 @@ paths:
   /api/v1/admin/brands/:
     get:
       operationId: admin_brands_list
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       parameters:
       - in: query
         name: is_active
@@ -2624,7 +2623,6 @@ paths:
           description: ''
     post:
       operationId: admin_brands_create
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       tags:
       - admin
       requestBody:
@@ -2687,7 +2685,6 @@ paths:
   /api/v1/admin/brands/{slug}/:
     get:
       operationId: admin_brands_retrieve
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       parameters:
       - in: path
         name: slug
@@ -3760,7 +3757,6 @@ paths:
   /api/v1/admin/concerns/:
     get:
       operationId: admin_concerns_list
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       parameters:
       - in: query
         name: is_active
@@ -3837,7 +3833,6 @@ paths:
           description: ''
     post:
       operationId: admin_concerns_create
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       tags:
       - admin
       requestBody:
@@ -3900,7 +3895,6 @@ paths:
   /api/v1/admin/concerns/{slug}/:
     get:
       operationId: admin_concerns_retrieve
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       parameters:
       - in: path
         name: slug
@@ -11180,7 +11174,6 @@ paths:
   /api/v1/admin/skin-types/:
     get:
       operationId: admin_skin_types_list
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       parameters:
       - in: query
         name: is_active
@@ -11257,7 +11250,6 @@ paths:
           description: ''
     post:
       operationId: admin_skin_types_create
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       tags:
       - admin
       requestBody:
@@ -11320,7 +11312,6 @@ paths:
   /api/v1/admin/skin-types/{slug}/:
     get:
       operationId: admin_skin_types_retrieve
-      description: The shared behaviour; a subclass names its ``kind`` and serializers.
       parameters:
       - in: path
         name: slug
@@ -17346,7 +17337,6 @@ paths:
         name: brand
         schema:
           type: string
-          minLength: 1
         description: Brand slugs, comma-separated (at most 10).
       - in: query
         name: category
@@ -17357,7 +17347,6 @@ paths:
         name: concern
         schema:
           type: string
-          minLength: 1
         description: Concern slugs, comma-separated (at most 10).
       - in: query
         name: in_stock
@@ -17391,7 +17380,6 @@ paths:
         name: skin_type
         schema:
           type: string
-          minLength: 1
         description: Skin-type slugs, comma-separated (at most 10).
       tags:
       - catalog
@@ -17570,7 +17558,6 @@ paths:
         name: brand
         schema:
           type: string
-          minLength: 1
         description: Brand slugs, comma-separated (at most 10).
       - in: query
         name: category
@@ -17581,7 +17568,6 @@ paths:
         name: concern
         schema:
           type: string
-          minLength: 1
         description: Concern slugs, comma-separated (at most 10).
       - in: query
         name: in_stock
@@ -17647,7 +17633,6 @@ paths:
         name: skin_type
         schema:
           type: string
-          minLength: 1
         description: Skin-type slugs, comma-separated (at most 10).
       tags:
       - catalog

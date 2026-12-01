@@ -60,9 +60,9 @@ from glowderma.core.api.fields import RESERVED_SLUGS
 from glowderma.core.idempotency import idempotent
 
 
+# The shared behaviour (no docstring: it would become the OpenAPI description of every operation); a
+# subclass names its ``kind`` and serializers.
 class AttributeViewSet(mixins.ListModelMixin, AdminGenericViewSet):
-    """The shared behaviour; a subclass names its ``kind`` and serializers."""
-
     kind: ClassVar[services.AttributeKind]
     read_serializer: ClassVar[type[AttributeSerializer]]
     write_serializer: ClassVar[type[AttributeWriteSerializer]]
