@@ -57,6 +57,8 @@ CONTRACT_TABLE: dict[str, list[str]] = {
         "updated",
     ],
     "ProductOrdering": ["default", "name", "-name"],
+    "ProductStockFilter": ["low", "out"],
+    "ProductBulkAction": ["publish", "hide", "set_category", "set_promo", "clear_promo"],
     "ContentLanguage": ["uz", "ru", "en"],
     "CustomerStatus": ["active", "deleted"],
     "SpecialistRole": ["dermatologist", "cosmetologist"],

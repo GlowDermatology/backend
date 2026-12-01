@@ -2895,6 +2895,10 @@ msgstr "Enter at least 3 characters."
 msgid "Kamida bitta daraja kerak."
 msgstr "At least one tier is required."
 
+#: glowderma/core/api/bulk.py
+msgid "Kamida bitta element tanlang."
+msgstr "Select at least one item."
+
 #: glowderma/accounts/services/staff/messages.py
 msgid "Kamida bitta faol menejer qolishi kerak. Avval boshqa xodimni menejer qiling."
 msgstr "At least one active manager must remain. Make another staff member a manager first."
