@@ -390,6 +390,11 @@ CATALOG: Final[dict[str, dict[str, str]]] = {
         "ru": "Эту запись нельзя отменить.",
         "en": "This appointment cannot be cancelled.",
     },
+    "error.reschedule_not_allowed": {
+        "uz": "Bu qabulning vaqtini o‘zgartirib bo‘lmaydi.",
+        "ru": "Время этой записи изменить нельзя.",
+        "en": "This appointment cannot be rescheduled.",
+    },
     "error.qr_invalid": {
         "uz": "QR kod yaroqsiz yoki muddati o‘tgan. Mijozdan ilovada QR kodni yangilashni so‘rang.",
         "ru": "QR-код недействителен или устарел. Попросите клиента обновить его в приложении.",
@@ -649,6 +654,21 @@ CATALOG: Final[dict[str, dict[str, str]]] = {
         "uz": "Sizda bu vaqtda boshqa qabul bor.",
         "ru": "У вас уже есть запись на это время.",
         "en": "You already have an appointment at this time.",
+    },
+    "field.reschedule_unchanged": {
+        "uz": "Qabul allaqachon shu vaqtda. Boshqa vaqtni tanlang.",
+        "ru": "Запись уже на это время. Выберите другое.",
+        "en": "The appointment is already at this time. Choose another.",
+    },
+    "field.calendar_range_order": {
+        "uz": "Boshlanish sanasi tugash sanasidan keyin bo‘lmasin.",
+        "ru": "Начальная дата не может быть позже конечной.",
+        "en": "The start date cannot be after the end date.",
+    },
+    "field.calendar_range_long": {
+        "uz": "Oraliq {n} kundan oshmasin.",
+        "ru": "Диапазон не должен превышать {n} дн.",
+        "en": "The range cannot exceed {n} days.",
     },
     "label.session.browser": {
         "uz": "Veb-brauzer",

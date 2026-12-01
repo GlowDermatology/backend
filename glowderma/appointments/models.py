@@ -222,7 +222,8 @@ class AppointmentEvent(AppendOnlyModel):
             ),
             models.CheckConstraint(
                 condition=Q(type__in=["confirmed", "rejected", "attended", "rescheduled"], source="admin")
-                | Q(type__in=["requested", "cancelled"]),
+                | Q(type__in=["requested", "cancelled"])
+                | Q(type="rescheduled", source="customer"),
                 name="apptevent_source_by_type",
             ),
         ]

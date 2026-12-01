@@ -574,6 +574,13 @@ class BookingLimit(CustomerError):
     status_code = 409
 
 
+class RescheduleNotAllowed(CustomerError):
+    """409 ``reschedule_not_allowed``: The appointment is not open or is inside the cancel lead time."""
+
+    error_code = "reschedule_not_allowed"
+    status_code = 409
+
+
 class AddressLimit(CustomerError):
     """409 ``address_limit``: Too many saved addresses."""
 
