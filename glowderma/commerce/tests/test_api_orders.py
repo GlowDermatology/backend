@@ -93,7 +93,9 @@ def test_search_rule(staff_client: APIClient) -> None:
     first = place(malika)
     second = place(other)
     assert _ids(staff_client.get(URL, {"search": f"№{first.pk}"})) == [first.pk]
-    assert _ids(staff_client.get(URL, {"search": str(second.pk)[-3:]})) == [second.pk]
+    # A partial id: drop the leading digit so it is still a substring match, but long enough
+    # that it can never also hit a shopper phone (≥ 3 digits search phones too).
+    assert _ids(staff_client.get(URL, {"search": str(second.pk)[1:]})) == [second.pk]
     assert _ids(staff_client.get(URL, {"search": "1234"})) == [first.pk]  # ≥ 3 digits → phone
     assert _ids(staff_client.get(URL, {"search": "  malika "})) == [
         first.pk
