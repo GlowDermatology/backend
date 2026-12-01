@@ -133,6 +133,10 @@ from glowderma.customers.services.social.tokens import (
     TOKEN_PAIRS,
     verify_social_token,
 )
+from glowderma.customers.services.wishlist import (
+    add_to_wishlist,
+    remove_from_wishlist,
+)
 
 __all__ = [
     "DEFAULT_TOKEN_TYPES",
@@ -161,6 +165,8 @@ __all__ = [
     "SocialTicket",
     "accept_consent",
     "add_address",
+    "add_to_wishlist",
+    "remove_from_wishlist",
     "adjust_cashback",
     "attach_email",
     "attach_phone",
