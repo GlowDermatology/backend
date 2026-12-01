@@ -1045,6 +1045,7 @@ paths:
           enum:
           - 20
           - 50
+          - 100
       - in: query
         name: request_id
         schema:
@@ -3417,6 +3418,7 @@ paths:
           enum:
           - 20
           - 50
+          - 100
       - in: query
         name: search
         schema:
@@ -6555,6 +6557,7 @@ paths:
           - 10
           - 25
           - 50
+          - 100
       - in: query
         name: payment
         schema:
@@ -7276,6 +7279,83 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/orders/bulk-status/:
+    post:
+      operationId: admin_orders_bulk_status
+      description: '`transition` for up to 50 orders. Every order goes through the
+        single `transition/` rules in its own transaction: a refusal (`not_found`,
+        `invalid_transition`, `order_busy`, ...) fails that order only and is reported
+        in its result (`code` and `message` are the single endpoint''s); the others
+        are applied. Duplicated ids are processed once; results follow the request
+        order.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Client-generated UUID; replays return the stored response with
+          `Idempotent-Replayed: true`.'
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkStatusRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/orders/status-counts/:
     get:
       operationId: admin_orders_status_counts
@@ -7509,6 +7589,7 @@ paths:
           enum:
           - 20
           - 50
+          - 100
       - in: query
         name: period
         schema:
@@ -7838,6 +7919,7 @@ paths:
         name: out_of_stock
         schema:
           type: boolean
+        description: Alias of `stock=out` when `true`; ignored when `stock` is given.
       - name: page
         in: query
         required: false
@@ -7851,6 +7933,9 @@ paths:
           type: integer
           enum:
           - 8
+          - 20
+          - 50
+          - 100
       - in: query
         name: promo
         schema:
@@ -7870,6 +7955,19 @@ paths:
         description: |-
           * `active` - active
           * `hidden` - hidden
+      - in: query
+        name: stock
+        schema:
+          enum:
+          - low
+          - out
+          type: string
+          minLength: 1
+        description: |-
+          `out`: no stock left; `low`: 0 < stock <= `low_stock_threshold` of `products/stats/`. Wins over `out_of_stock` when both are given.
+
+          * `low` - low
+          * `out` - out
       tags:
       - admin
       security:
@@ -8618,6 +8716,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SceneJob'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/products/bulk/:
+    post:
+      operationId: admin_products_bulk
+      description: 'One action for up to 50 products: `publish` / `hide` (status),
+        `set_category` (needs `category`), `set_promo` / `clear_promo`. Every product
+        goes through the single `PATCH products/{id}/` rules in its own transaction:
+        a refusal (`not_found`, `validation_error` for an active product without a
+        category or an image, ...) fails that product only and is reported in its
+        result; the others are applied. Duplicated ids are processed once; results
+        follow the request order.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Client-generated UUID; replays return the stored response with
+          `Idempotent-Replayed: true`.'
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductBulkRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
           description: ''
         '400':
           content:
@@ -23009,6 +23185,56 @@ components:
       - name
       - role
       - services
+    BulkItemResult:
+      type: object
+      description: 'One row of a bulk answer: ``ok`` or the refusal the single-row
+        endpoint would have answered.'
+      properties:
+        id:
+          type: integer
+        ok:
+          type: boolean
+        code:
+          type: string
+          description: The error code of the refusal; absent when `ok`.
+        message:
+          type: string
+          description: The refusal's message in the request language; absent when
+            `ok`.
+      required:
+      - id
+      - ok
+    BulkResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkItemResult'
+        succeeded:
+          type: integer
+        failed:
+          type: integer
+      required:
+      - failed
+      - results
+      - succeeded
+    BulkStatusRequest:
+      type: object
+      description: '``POST orders/bulk-status/``: the single transition''s ``status``
+        for up to 50 orders.'
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 1–50 ids; duplicates are processed once.
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+      required:
+      - ids
+      - status
     CampaignTest:
       type: object
       description: '``NotificationRecord.tests[]``: one test push of a revision to
@@ -30474,6 +30700,49 @@ components:
       - texts
       - updated_at
       - volume
+    ProductBulkActionEnum:
+      enum:
+      - publish
+      - hide
+      - set_category
+      - set_promo
+      - clear_promo
+      type: string
+      description: |-
+        * `publish` - publish
+        * `hide` - hide
+        * `set_category` - set_category
+        * `set_promo` - set_promo
+        * `clear_promo` - clear_promo
+    ProductBulkRequest:
+      type: object
+      description: |-
+        ``POST products/bulk/``: one action for up to 50 products.
+
+        ``set_category`` needs ``category`` (a slug, as in the product update); ``set_promo`` takes an optional
+        ``promo`` (default ``true``; ``false`` clears the promo like ``clear_promo``). A non-null ``category`` /
+        ``promo`` sent with another action is refused (``read_only``).
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 1–50 ids; duplicates are processed once.
+        action:
+          $ref: '#/components/schemas/ProductBulkActionEnum'
+        category:
+          type: string
+          nullable: true
+          minLength: 1
+          description: A category slug; required for `set_category`.
+        promo:
+          type: boolean
+          nullable: true
+          description: '`set_promo` only: the new promo flag (default `true`).'
+      required:
+      - action
+      - ids
     ProductCard:
       type: object
       properties:
@@ -30808,12 +31077,20 @@ components:
           type: integer
         out_of_stock:
           type: integer
+        low_stock:
+          type: integer
+          description: Products with 0 < stock <= `low_stock_threshold`.
+        low_stock_threshold:
+          type: integer
+          description: The `LOW_STOCK_THRESHOLD` setting (>= 1).
         billz:
           $ref: '#/components/schemas/BillzStatus'
       required:
       - active
       - billz
       - hidden
+      - low_stock
+      - low_stock_threshold
       - new_from_billz
       - out_of_stock
       - total
