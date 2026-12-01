@@ -67,6 +67,8 @@ BUSINESS_PREFIXES: Final = frozenset(
         "category",
         "concern",
         "customer",
+        # customer tags (the list staff maintain): made, edited, deleted, reordered
+        "customer_tag",
         "delivery",
         # the landing's hero slides: made, edited, pictured, published, archived, reordered (§2.22)
         "hero_slide",

@@ -46,6 +46,14 @@ from glowderma.customers.selectors.admin.card import (
     ledger_entry,
     newest_order,
 )
+from glowderma.customers.selectors.admin.crm import (
+    customer_appointments,
+    customer_notes,
+    customer_tags,
+    customer_tags_of,
+    get_note,
+    get_tag,
+)
 from glowderma.customers.selectors.admin.home import (
     home_section,
     home_sections,
@@ -172,6 +180,12 @@ __all__ = [
     "cashback_payload",
     "category_payload",
     "customer_addresses",
+    "customer_appointments",
+    "customer_notes",
+    "customer_tags",
+    "customer_tags_of",
+    "get_note",
+    "get_tag",
     "customer_banners",
     "customer_card",
     "customer_categories",

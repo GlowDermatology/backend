@@ -326,6 +326,17 @@ class DashboardBucket(TextChoices):
     DAY = "day"
 
 
+class CustomerTagColor(TextChoices):
+    """Colour tokens of a customer tag (the panel maps them to its palette)."""
+
+    GOLD = "gold", "Oltin"
+    GREEN = "green", "Yashil"
+    BLUE = "blue", "Ko‘k"
+    RED = "red", "Qizil"
+    PURPLE = "purple", "Binafsha"
+    GRAY = "gray", "Kulrang"
+
+
 class JobKind(TextChoices):
     BILLZ_IMPORT = "billz_import", "Billz importi"
 
@@ -993,6 +1004,7 @@ CONTRACT_ENUMS: tuple[type[TextChoices], ...] = (
     SceneTemplateKind,
     SceneJobKind,
     SceneJobOutcome,
+    CustomerTagColor,
 )
 
 

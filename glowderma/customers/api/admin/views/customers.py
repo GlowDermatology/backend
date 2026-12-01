@@ -42,6 +42,7 @@ class CustomerViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
             search=params.get("search"),
             status=params.get("status"),
             segment_id=params.get("segment"),
+            tag_slug=params.get("tag"),
             ordering=params["ordering"],
         )
 

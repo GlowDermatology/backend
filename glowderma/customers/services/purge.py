@@ -20,7 +20,8 @@ them meanwhile waits and then fails, it can never slip in after the check):
   and test pushes, the campaigns addressed to the customer alone (with their image files);
 * the one-time codes sent to the phone or the e-mail address, with their sealed payloads in Redis; the outbox
   messages about the customer, their codes, sessions, orders, appointments and campaigns (but a pending
-  ``apple.revoke``, which still has to reach Apple); the stored Idempotency-Key responses;
+  ``apple.revoke``, which still has to reach Apple); the stored Idempotency-Key responses; the staff notes
+  about the customer and their tag links (the tags themselves stay);
 * the profile image file (after the commit) and, after the commit, the sign-in guard and per-number OTP
   throttle keys of the phone, the e-mail address and the account, so the next registration starts fresh.
 
@@ -49,6 +50,7 @@ from glowderma.core import enums
 from glowderma.core.db import customer_purge_window
 from glowderma.core.models import IdempotencyRecord, OutboxMessage
 from glowderma.core.variants import delete_with_variants
+from glowderma.customers.models import CustomerNote, CustomerTagLink
 from glowderma.customers.services.common import identifiers
 from glowderma.delivery.models import DeliveryIssue, Shipment
 from glowderma.loyalty.models import CashbackHold, LedgerEntry, LoyaltyAccount, Purchase
@@ -254,6 +256,9 @@ def purge_customer(customer_id: int) -> PurgeResult:
         campaign_ids=campaign_ids,
     )
     IdempotencyRecord.objects.filter(audience="customer", actor_id=customer_id).delete()
+
+    CustomerNote.objects.filter(customer_id=customer_id).delete()  # staff notes about the customer
+    CustomerTagLink.objects.filter(customer_id=customer_id).delete()  # the tags set on them (the tags stay)
 
     _delete_file_on_commit(stored.image)
     # addresses, social identities, devices (their test devices), the cart, delivery quotes, inbox rows,

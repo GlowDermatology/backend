@@ -368,17 +368,20 @@ modules =
     glowderma.customers.api.admin.views.cashback
     glowderma.customers.api.admin.views.sessions
     glowderma.customers.api.admin.views.home
+    glowderma.customers.api.admin.views.notes
+    glowderma.customers.api.admin.views.tags
+    glowderma.customers.api.admin.views.appointments
 
 # customers.services is a package (services/__init__.py is the facade callers import): the signed-in writes
 # above social sign-in, above the sign-in flows, above what they all share.
 [importlinter:contract:customers-services]
-name = customers.services: me, cashback, purge, home and wishlist above social above auth above common
+name = customers.services: me, cashback, purge, home, wishlist, notes and tags above social above auth above common
 type = layers
 containers =
     glowderma.customers.services
 exhaustive = true
 layers =
-    me | cashback | purge | home | wishlist
+    me | cashback | purge | home | wishlist | notes | tags
     social
     auth
     common

@@ -7,8 +7,13 @@ from django.urls import URLPattern, URLResolver, path
 
 from glowderma.customers.api.admin.views import (
     CashbackAdjustmentView,
+    CustomerAppointmentsViewSet,
+    CustomerNoteDetailView,
+    CustomerNotesViewSet,
     CustomerSessionDetailView,
     CustomerSessionsViewSet,
+    CustomerTagsSetView,
+    CustomerTagViewSet,
     CustomerViewSet,
     HeroSlideActionView,
     HeroSlideDetailView,
@@ -39,6 +44,38 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "customers/<int:pk>/sessions/<uuid:session_id>/",
         CustomerSessionDetailView.as_view(),
         name="admin-customers-session-detail",
+    ),
+    path(
+        "customers/<int:pk>/appointments/",
+        CustomerAppointmentsViewSet.as_view({"get": "list"}),
+        name="admin-customers-appointments",
+    ),
+    path(
+        "customers/<int:pk>/notes/",
+        CustomerNotesViewSet.as_view({"get": "list", "post": "create"}),
+        name="admin-customers-notes",
+    ),
+    path(
+        "customers/<int:pk>/notes/<int:note_id>/",
+        CustomerNoteDetailView.as_view(),
+        name="admin-customers-note-detail",
+    ),
+    path("customers/<int:pk>/tags/", CustomerTagsSetView.as_view(), name="admin-customers-tags"),
+    # ``order/`` is declared before the detail route so the reserved segment is never read as an id.
+    path(
+        "customer-tags/",
+        CustomerTagViewSet.as_view({"get": "list", "post": "create"}),
+        name="admin-customer-tags-list",
+    ),
+    path(
+        "customer-tags/order/",
+        CustomerTagViewSet.as_view({"put": "reorder"}),
+        name="admin-customer-tags-order",
+    ),
+    path(
+        "customer-tags/<int:pk>/",
+        CustomerTagViewSet.as_view({"patch": "partial_update", "delete": "destroy"}),
+        name="admin-customer-tags-detail",
     ),
     path("home-sections/", HomeSectionsView.as_view(), name="admin-home-sections"),
     path("home-sections/<str:key>/", HomeSectionDetailView.as_view(), name="admin-home-section-detail"),

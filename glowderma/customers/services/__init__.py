@@ -17,12 +17,12 @@ customer-level lock (``FOR NO KEY UPDATE``) before any other row (C§2.7.1); a s
 customer and the request's session under it (``accounts.services.lock_signed_in_customer``, C§6.17).
 
 The package groups them by subject: ``cashback`` (the admin adjustment), ``home`` (the admin «Bosh sahifa»
-picks, saved by ``catalog`` and ``professionals``), ``purge`` (the ops console's full purge of a customer
-without money), ``auth`` (registration, login,
-reset and the dormant-account rule), ``social`` (the token checks, sign-in, the social ticket, its completion
-and the Apple token revocation), ``me`` (re-authentication, social links, password, contacts, profile,
-addresses and deletion) and ``common`` (identifiers, results, passwords, terms, identities and the audit
-trail). Callers import this facade.
+picks, saved by ``catalog`` and ``professionals``), ``notes`` and ``tags`` (the admin customer card's staff
+notes and tags), ``purge`` (the ops console's full purge of a customer without money), ``auth``
+(registration, login, reset and the dormant-account rule), ``social`` (the token checks, sign-in, the social
+ticket, its completion and the Apple token revocation), ``me`` (re-authentication, social links, password,
+contacts, profile, addresses and deletion) and ``common`` (identifiers, results, passwords, terms, identities
+and the audit trail). Callers import this facade.
 """
 
 from glowderma.customers.services.auth.dormancy import (
@@ -102,6 +102,12 @@ from glowderma.customers.services.me.social_links import (
     link_social,
     unlink_social,
 )
+from glowderma.customers.services.notes import (
+    add_note,
+    can_manage_note,
+    delete_note,
+    update_note,
+)
 from glowderma.customers.services.purge import (
     PURGE_BLOCKERS,
     PurgeRefused,
@@ -133,6 +139,14 @@ from glowderma.customers.services.social.tokens import (
     TOKEN_PAIRS,
     verify_social_token,
 )
+from glowderma.customers.services.tags import (
+    MAX_CUSTOMER_TAGS,
+    create_tag,
+    delete_tag,
+    reorder_tags,
+    set_customer_tags,
+    update_tag,
+)
 from glowderma.customers.services.wishlist import (
     add_to_wishlist,
     remove_from_wishlist,
@@ -142,6 +156,7 @@ __all__ = [
     "DEFAULT_TOKEN_TYPES",
     "LOGIN_DEVICE_SCOPE",
     "LOGIN_SCOPE",
+    "MAX_CUSTOMER_TAGS",
     "NONCE_WILDCARD",
     "OPEN_APPOINTMENT_STATUSES",
     "PASSWORD_CODE_KEYS",
@@ -165,6 +180,7 @@ __all__ = [
     "SocialTicket",
     "accept_consent",
     "add_address",
+    "add_note",
     "add_to_wishlist",
     "remove_from_wishlist",
     "adjust_cashback",
@@ -173,10 +189,14 @@ __all__ = [
     "change_password",
     "check_login_password",
     "code_target",
+    "can_manage_note",
     "complete_social",
+    "create_tag",
     "customer_guard_key",
     "customer_identifier",
     "delete_account",
+    "delete_note",
+    "delete_tag",
     "delete_image",
     "dormant_reset",
     "is_email",
@@ -188,11 +208,13 @@ __all__ = [
     "purge_customer",
     "read_social_ticket",
     "reauthenticate",
+    "reorder_tags",
     "register",
     "remove_address",
     "reset_password",
     "revoke_refused_apple_tokens",
     "save_home_section",
+    "set_customer_tags",
     "send_attach_phone_code",
     "send_verify_email_code",
     "session_is_fresh",
@@ -202,6 +224,8 @@ __all__ = [
     "target_kwargs",
     "unlink_social",
     "update_address",
+    "update_note",
+    "update_tag",
     "update_profile",
     "validate_customer_password",
     "verify_social_token",
