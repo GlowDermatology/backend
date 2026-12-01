@@ -593,7 +593,7 @@ containers =
     glowderma.catalog.api.admin.views
 exhaustive = true
 layers =
-    products | product_images | categories | banners | billz_jobs
+    products | product_images | categories | attributes | banners | billz_jobs
     forms | common
 
 [importlinter:contract:catalog-api-admin-serializers]
@@ -603,7 +603,7 @@ containers =
     glowderma.catalog.api.admin.serializers
 exhaustive = true
 layers =
-    products | categories | banners
+    products | categories | attributes | banners
     product_texts | product_images | seo_texts
     fields
 

@@ -514,6 +514,28 @@ class Scanner:
             for verb in ("created", "updated", "deleted")
         }
 
+    def attribute_kind_actions(self) -> set[str]:
+        """``catalog.services`` attribute CRUD (brands, skin types, concerns):
+        ``<AttributeKind entity>.created|updated|deleted|reordered``, the entity being the second argument of
+        each module-level ``AttributeKind(...)`` constant."""
+        module = self.modules["glowderma.catalog.services"]
+        entities = {
+            node.args[1].value
+            for node in module.constants.values()
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "AttributeKind"
+            and len(node.args) >= 2  # noqa: PLR2004 - AttributeKind(model, entity, lock)
+            and isinstance(node.args[1], ast.Constant)
+            and isinstance(node.args[1].value, str)
+        }
+        assert entities, "no AttributeKind constants found in catalog.services"
+        return {
+            f"{entity}.{verb}"
+            for entity in entities
+            for verb in ("created", "updated", "deleted", "reordered")
+        }
+
 
 # Sites whose action is not a literal, a constant, a parameter chain or a carried ``audit_action``:
 # (module, function) → how the test enumerates what they can write. A new unresolvable site fails the scan
@@ -521,6 +543,10 @@ class Scanner:
 DECLARED_SITES = {
     ("glowderma/professionals/services/editable_rows.py", "save_row"): "entity_names",
     ("glowderma/professionals/services/editable_rows.py", "delete_row"): "entity_names",
+    ("glowderma/catalog/services.py", "create_attribute"): "attribute_kinds",
+    ("glowderma/catalog/services.py", "update_attribute"): "attribute_kinds",
+    ("glowderma/catalog/services.py", "delete_attribute"): "attribute_kinds",
+    ("glowderma/catalog/services.py", "reorder_attributes"): "attribute_kinds",
 }
 
 
@@ -545,7 +571,11 @@ def test_every_audited_action_is_classified() -> None:
                 unresolved.append(f"{site}: {ast.unparse(keyword.value)} ({exc})")
                 continue
             seen_declared.add(key)
-            values = scanner.entity_name_actions()
+            values = (
+                scanner.attribute_kind_actions()
+                if DECLARED_SITES[key] == "attribute_kinds"
+                else scanner.entity_name_actions()
+            )
         for value in values:
             found.setdefault(value, set()).add(site)
     assert calls > 100  # the scan really walked the code base  # noqa: PLR2004

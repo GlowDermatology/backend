@@ -38,6 +38,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("catalog/categories/", views.CategoriesView.as_view()),
     path("catalog/products/", views.ProductListView.as_view()),
     path("catalog/feed/", views.ProductFeedView.as_view()),
+    path("catalog/facets/", views.FacetsView.as_view()),
+    path("catalog/suggest/", views.SuggestView.as_view()),
     path("catalog/products/<int:pk>/", views.ProductDetailView.as_view()),
     path("catalog/products/<slug:slug>/", views.ProductBySlugView.as_view()),
 ]

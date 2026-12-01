@@ -2544,6 +2544,397 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
+  /api/v1/admin/brands/:
+    get:
+      operationId: admin_brands_list
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 20
+          - 50
+          - 100
+          - 200
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBrandList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: admin_brands_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandWriteRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/brands/{slug}/:
+    get:
+      operationId: admin_brands_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    patch:
+      operationId: admin_brands_partial_update
+      description: The slug never changes (sending it is `slug` `read_only`); `name`
+        merges per language.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBrandPatchRequest'
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_brands_destroy
+      description: 'A brand that products still use is refused: 409 `brand_in_use`.
+        Positions are compacted.'
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/brands/order/:
+    put:
+      operationId: admin_brands_reorder
+      description: '`slugs` lists every current slug in the new order (`mismatch`
+        otherwise).'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributeOrderRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrandResults'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/admin/cashback/policy/:
     get:
       operationId: admin_cashback_policy_retrieve
@@ -3320,6 +3711,397 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClinicLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/concerns/:
+    get:
+      operationId: admin_concerns_list
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 20
+          - 50
+          - 100
+          - 200
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConcernList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: admin_concerns_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConcernWriteRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Concern'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/concerns/{slug}/:
+    get:
+      operationId: admin_concerns_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Concern'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    patch:
+      operationId: admin_concerns_partial_update
+      description: The slug never changes (sending it is `slug` `read_only`); `name`
+        merges per language.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedConcernPatchRequest'
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Concern'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_concerns_destroy
+      description: Detaches the concern from its products, then deletes it (positions
+        are compacted).
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/concerns/order/:
+    put:
+      operationId: admin_concerns_reorder
+      description: '`slugs` lists every current slug in the new order (`mismatch`
+        otherwise).'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributeOrderRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcernResults'
           description: ''
         '400':
           content:
@@ -7884,6 +8666,12 @@ paths:
         written in Uzbek outside that scope.
       parameters:
       - in: query
+        name: brand
+        schema:
+          type: string
+          minLength: 1
+        description: A brand slug, or `none` for products without a brand.
+      - in: query
         name: category
         schema:
           type: string
@@ -10341,6 +11129,397 @@ paths:
       responses:
         '204':
           description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/skin-types/:
+    get:
+      operationId: admin_skin_types_list
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 20
+          - 50
+          - 100
+          - 200
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSkinTypeList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: admin_skin_types_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkinTypeWriteRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkinType'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/skin-types/{slug}/:
+    get:
+      operationId: admin_skin_types_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkinType'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    patch:
+      operationId: admin_skin_types_partial_update
+      description: The slug never changes (sending it is `slug` `read_only`); `name`
+        merges per language.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSkinTypePatchRequest'
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkinType'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: admin_skin_types_destroy
+      description: Detaches the skin type from its products, then deletes it (positions
+        are compacted).
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - StaffJWT: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/admin/skin-types/order/:
+    put:
+      operationId: admin_skin_types_reorder
+      description: '`slugs` lists every current slug in the new order (`mismatch`
+        otherwise).'
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributeOrderRequest'
+        required: true
+      security:
+      - StaffJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkinTypeResults'
+          description: ''
         '400':
           content:
             application/json:
@@ -16112,6 +17291,138 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerErrorEnvelope'
           description: ''
+  /api/v1/catalog/facets/:
+    get:
+      operationId: customer_catalog_facets_retrieve
+      description: 'The filter counts of `catalog/products/`: the same filter parameters,
+        and each facet is counted with every *other* filter applied (its own left
+        out), so the list a customer is choosing from does not shrink to the choice.
+        Only active brands, skin types and concerns with at least one visible product
+        are listed, plus the ones currently selected even at 0, by position; `price`
+        is the cheapest and dearest product under every filter but the price range
+        (null when none). Public cache 60 s.'
+      parameters:
+      - in: header
+        name: Accept-Language
+        schema:
+          type: string
+        description: First supported tag among uz, ru, en in q-order; else the customer's
+          language, else uz.
+      - in: header
+        name: X-GD-App-Version
+        schema:
+          type: string
+          pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+        description: App version, required with `ios`/`android` (below the platform's
+          minimum → 426 `app_update_required`); optional for `web`, where no minimum
+          applies.
+      - in: header
+        name: X-GD-Device-Id
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,128}$
+        description: Firebase installation id of this app install (an identifier,
+          not a secret).
+      - in: header
+        name: X-GD-Platform
+        schema:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        description: Device platform (`OrderChannel` literals); `web` = the website's
+          server-side BFF.
+      - in: query
+        name: brand
+        schema:
+          type: string
+        description: Brand slugs, comma-separated (at most 10).
+      - in: query
+        name: category
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: concern
+        schema:
+          type: string
+        description: Concern slugs, comma-separated (at most 10).
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+      - in: query
+        name: price_max
+        schema:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
+        description: Highest price, in so'm.
+      - in: query
+        name: price_min
+        schema:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
+        description: Lowest price, in so'm.
+      - in: query
+        name: promo
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: skin_type
+        schema:
+          type: string
+        description: Skin-type slugs, comma-separated (at most 10).
+      tags:
+      - catalog
+      security:
+      - CustomerJWT: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Facets'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
   /api/v1/catalog/feed/:
     get:
       operationId: customer_catalog_feed_list
@@ -16244,10 +17555,20 @@ paths:
         description: Device platform (`OrderChannel` literals); `web` = the website's
           server-side BFF.
       - in: query
+        name: brand
+        schema:
+          type: string
+        description: Brand slugs, comma-separated (at most 10).
+      - in: query
         name: category
         schema:
           type: string
           minLength: 1
+      - in: query
+        name: concern
+        schema:
+          type: string
+        description: Concern slugs, comma-separated (at most 10).
       - in: query
         name: in_stock
         schema:
@@ -16281,7 +17602,25 @@ paths:
           type: integer
           enum:
           - 20
+          - 40
           - 50
+          - 60
+      - in: query
+        name: price_max
+        schema:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
+        description: Highest price, in so'm.
+      - in: query
+        name: price_min
+        schema:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
+        description: Lowest price, in so'm.
       - in: query
         name: promo
         schema:
@@ -16290,6 +17629,11 @@ paths:
         name: search
         schema:
           type: string
+      - in: query
+        name: skin_type
+        schema:
+          type: string
+        description: Skin-type slugs, comma-separated (at most 10).
       tags:
       - catalog
       security:
@@ -16470,6 +17814,94 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+  /api/v1/catalog/suggest/:
+    get:
+      operationId: customer_catalog_suggest_retrieve
+      description: 'Search-as-you-type: up to 6 visible products (best match first),
+        3 categories and 3 brands whose name contains the term (prefix matches first).
+        A term under 2 characters after the search folding answers 200 with three
+        empty lists. Its own throttle scope `catalog_suggest` (120/min per visitor).
+        Public cache 30 s.'
+      parameters:
+      - in: header
+        name: Accept-Language
+        schema:
+          type: string
+        description: First supported tag among uz, ru, en in q-order; else the customer's
+          language, else uz.
+      - in: header
+        name: X-GD-App-Version
+        schema:
+          type: string
+          pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+        description: App version, required with `ios`/`android` (below the platform's
+          minimum → 426 `app_update_required`); optional for `web`, where no minimum
+          applies.
+      - in: header
+        name: X-GD-Device-Id
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,128}$
+        description: Firebase installation id of this app install (an identifier,
+          not a secret).
+      - in: header
+        name: X-GD-Platform
+        schema:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        description: Device platform (`OrderChannel` literals); `web` = the website's
+          server-side BFF.
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 2 to 64 characters (after the search folding); shorter terms
+          answer three empty lists.
+      tags:
+      - catalog
+      security:
+      - CustomerJWT: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggest'
           description: ''
         '400':
           content:
@@ -22621,6 +24053,38 @@ components:
       - origin
       - suggested
       - warnings
+    AttributeNameRequest:
+      type: object
+      description: '``name``: ``uz`` 2..60 required; ``ru`` / ``en`` ≤ 60 optional
+        (missing on create → "").'
+      properties:
+        uz:
+          type: string
+          minLength: 2
+          maxLength: 60
+        ru:
+          type: string
+          default: ''
+          maxLength: 60
+        en:
+          type: string
+          default: ''
+          maxLength: 60
+      required:
+      - uz
+    AttributeOrderRequest:
+      type: object
+      description: 'Body of ``PUT <list>/order/``: every current slug, in the new
+        order.'
+      properties:
+        slugs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+      required:
+      - slugs
     AudienceTypeEnum:
       enum:
       - all
@@ -23185,6 +24649,66 @@ components:
       - name
       - role
       - services
+    Brand:
+      type: object
+      description: A brand / skin type / concern; instances come from ``selectors.attribute_queryset``.
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          allOf:
+          - $ref: '#/components/schemas/I18nText60'
+          readOnly: true
+        position:
+          type: integer
+        is_active:
+          type: boolean
+        product_count:
+          type: integer
+          description: Every product that has it, whatever its status.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - is_active
+      - name
+      - position
+      - product_count
+      - slug
+      - updated_at
+    BrandResults:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Brand'
+      required:
+      - results
+    BrandWriteRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` (``partial``; the slug is then read-only:
+        it never changes).'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/AttributeNameRequest'
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - name
+      - slug
     BulkItemResult:
       type: object
       description: 'One row of a bulk answer: ``ok`` or the refusal the single-row
@@ -24166,6 +25690,66 @@ components:
       - phone_mask
       - purpose
       - resend_in
+    Concern:
+      type: object
+      description: A brand / skin type / concern; instances come from ``selectors.attribute_queryset``.
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          allOf:
+          - $ref: '#/components/schemas/I18nText60'
+          readOnly: true
+        position:
+          type: integer
+        is_active:
+          type: boolean
+        product_count:
+          type: integer
+          description: Every product that has it, whatever its status.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - is_active
+      - name
+      - position
+      - product_count
+      - slug
+      - updated_at
+    ConcernResults:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Concern'
+      required:
+      - results
+    ConcernWriteRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` (``partial``; the slug is then read-only:
+        it never changes).'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/AttributeNameRequest'
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - name
+      - slug
     ConfirmReturnRequest:
       type: object
       description: '``POST orders/{id}/confirm-return/`` (Yandex Delivery plan §3.8):
@@ -26255,6 +27839,57 @@ components:
         * `bts` - bts
         * `admin` - admin
         * `yandex` - yandex
+    FacetPrice:
+      type: object
+      properties:
+        min:
+          type: integer
+        max:
+          type: integer
+      required:
+      - max
+      - min
+    FacetValue:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          description: In the requested language, else Uzbek.
+        count:
+          type: integer
+          description: Visible products with this value under every other filter.
+      required:
+      - count
+      - name
+      - slug
+    Facets:
+      type: object
+      properties:
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/FacetValue'
+        skin_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/FacetValue'
+        concerns:
+          type: array
+          items:
+            $ref: '#/components/schemas/FacetValue'
+        price:
+          allOf:
+          - $ref: '#/components/schemas/FacetPrice'
+          nullable: true
+          description: Cheapest and dearest product under every other filter; null
+            if none.
+      required:
+      - brands
+      - concerns
+      - price
+      - skin_types
     FreeSlots:
       type: object
       properties:
@@ -29462,6 +31097,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BlockedPeriod'
+    PaginatedBrandList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - page_count
+      - results
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        page_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Brand'
     PaginatedCategoryList:
       type: object
       required:
@@ -29504,6 +31160,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClinicSpecialist'
+    PaginatedConcernList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - page_count
+      - results
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        page_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Concern'
     PaginatedCustomerAppointmentList:
       type: object
       required:
@@ -29801,6 +31478,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Segment'
+    PaginatedSkinTypeList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - page_count
+      - results
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        page_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkinType'
     PaginatedStaffListItemList:
       type: object
       required:
@@ -29983,6 +31681,20 @@ components:
           type: string
           format: date-time
           nullable: true
+    PatchedBrandPatchRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` (``partial``; the slug is then read-only:
+        it never changes).'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/AttributeNameRequest'
+        is_active:
+          type: boolean
+          default: true
     PatchedCategoryPatchFormRequest:
       type: object
       properties:
@@ -30163,6 +31875,20 @@ components:
           default: false
           description: 'With is_active=false: deactivate even with requested/confirmed
             appointments ahead.'
+    PatchedConcernPatchRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` (``partial``; the slug is then read-only:
+        it never changes).'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/AttributeNameRequest'
+        is_active:
+          type: boolean
+          default: true
     PatchedCustomerCartQuantityRequest:
       type: object
       properties:
@@ -30332,6 +32058,26 @@ components:
           nullable: true
           minLength: 1
           maxLength: 40
+        brand_id:
+          type: integer
+          nullable: true
+          description: An existing brand id; null removes the brand.
+        skin_type_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Ids of existing `skin-types/`; replaces the product's set (`[]`
+            clears it).
+          maxItems: 20
+        concern_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Ids of existing `concerns/`; replaces the product's set (`[]`
+            clears it).
+          maxItems: 20
         promo:
           type: boolean
           default: false
@@ -30381,6 +32127,20 @@ components:
           maxLength: 60
         rules:
           $ref: '#/components/schemas/SegmentRulesRequest'
+    PatchedSkinTypePatchRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` (``partial``; the slug is then read-only:
+        it never changes).'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/AttributeNameRequest'
+        is_active:
+          type: boolean
+          default: true
     PatchedStaffUpdateRequest:
       type: object
       description: |-
@@ -30615,6 +32375,22 @@ components:
           type: string
           nullable: true
           readOnly: true
+        brand_id:
+          type: integer
+          nullable: true
+          description: The brand id (`brands/`); null = none.
+        skin_type_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: Ids of `skin-types/`, by position.
+        concern_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: Ids of `concerns/`, by position.
         price:
           type: integer
         billz_price:
@@ -30681,7 +32457,9 @@ components:
       - billz_id
       - billz_name
       - billz_price
+      - brand_id
       - category
+      - concern_ids
       - created_at
       - id
       - images
@@ -30694,12 +32472,24 @@ components:
       - promo
       - seo
       - seo_status
+      - skin_type_ids
       - slug
       - status
       - stock
       - texts
       - updated_at
       - volume
+    ProductBrand:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          description: In the requested language, else Uzbek.
+      required:
+      - name
+      - slug
     ProductBulkActionEnum:
       enum:
       - publish
@@ -30777,6 +32567,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/ProductCategory'
           nullable: true
+        brand:
+          allOf:
+          - $ref: '#/components/schemas/ProductBrand'
+          nullable: true
+          description: Null when the product has no active brand.
         main_image_url:
           type: string
           format: uri
@@ -30808,6 +32603,7 @@ components:
           description: Last change of the product page (sitemap `lastmod`).
       required:
       - available
+      - brand
       - category
       - content_language
       - id
@@ -30886,6 +32682,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/ProductCategory'
           nullable: true
+        brand:
+          allOf:
+          - $ref: '#/components/schemas/ProductBrand'
+          nullable: true
+          description: Null when the product has no active brand.
         main_image_url:
           type: string
           format: uri
@@ -30938,6 +32739,7 @@ components:
           description: Staff-written meta description; "" = none.
       required:
       - available
+      - brand
       - category
       - content_language
       - description
@@ -31265,6 +33067,26 @@ components:
           nullable: true
           minLength: 1
           maxLength: 40
+        brand_id:
+          type: integer
+          nullable: true
+          description: An existing brand id; null removes the brand.
+        skin_type_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Ids of existing `skin-types/`; replaces the product's set (`[]`
+            clears it).
+          maxItems: 20
+        concern_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Ids of existing `concerns/`; replaces the product's set (`[]`
+            clears it).
+          maxItems: 20
         promo:
           type: boolean
           default: false
@@ -32909,6 +34731,66 @@ components:
       description: |-
         * `webhook` - webhook
         * `polling` - polling
+    SkinType:
+      type: object
+      description: A brand / skin type / concern; instances come from ``selectors.attribute_queryset``.
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          allOf:
+          - $ref: '#/components/schemas/I18nText60'
+          readOnly: true
+        position:
+          type: integer
+        is_active:
+          type: boolean
+        product_count:
+          type: integer
+          description: Every product that has it, whatever its status.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - is_active
+      - name
+      - position
+      - product_count
+      - slug
+      - updated_at
+    SkinTypeResults:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkinType'
+      required:
+      - results
+    SkinTypeWriteRequest:
+      type: object
+      description: '``POST`` and ``PATCH`` (``partial``; the slug is then read-only:
+        it never changes).'
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9-]{2,40}$
+        name:
+          $ref: '#/components/schemas/AttributeNameRequest'
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - name
+      - slug
     Slot:
       type: object
       properties:
@@ -34031,6 +35913,64 @@ components:
       description: |-
         * `in_stock` - in_stock
         * `out_of_stock` - out_of_stock
+    Suggest:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestProduct'
+          description: Up to 6.
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestName'
+          description: Up to 3.
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestName'
+          description: Up to 3.
+      required:
+      - brands
+      - categories
+      - products
+    SuggestName:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - slug
+    SuggestProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        price:
+          type: integer
+        main_image_thumbnail_url:
+          type: string
+          format: uri
+          nullable: true
+          description: 400 px WebP variant.
+        available:
+          type: integer
+          description: Units a customer can buy now (as on the product card).
+      required:
+      - available
+      - id
+      - main_image_thumbnail_url
+      - name
+      - price
+      - slug
     Suspension:
       type: object
       description: 'The courier-dispatch switch: ``suspended`` is in effect now (``until``

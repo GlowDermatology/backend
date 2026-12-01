@@ -31,6 +31,32 @@ PRODUCT_LIST_GET = extend_schema(
     responses={200: s.ProductCardSerializer(many=True), **PUBLIC_CUSTOMER_ERRORS},
 )
 
+FACETS_GET = extend_schema(
+    operation_id="customer_catalog_facets_retrieve",
+    description=(
+        "The filter counts of `catalog/products/`: the same filter parameters, and each facet is counted "
+        "with every *other* filter applied (its own left out), so the list a customer is choosing from "
+        "does not shrink to the choice. Only active brands, skin types and concerns with at least one "
+        "visible product are listed, plus the ones currently selected even at 0, by position; `price` is "
+        "the cheapest and dearest product under every filter but the price range (null when none). "
+        "Public cache 60 s."
+    ),
+    parameters=[*PUBLIC_PARAMETERS, s.FacetsQuerySerializer],
+    responses={200: s.FacetsSerializer, **PUBLIC_CUSTOMER_ERRORS},
+)
+
+SUGGEST_GET = extend_schema(
+    operation_id="customer_catalog_suggest_retrieve",
+    description=(
+        "Search-as-you-type: up to 6 visible products (best match first), 3 categories and 3 brands whose "
+        "name contains the term (prefix matches first). A term under 2 characters after the search folding "
+        "answers 200 with three empty lists. Its own throttle scope `catalog_suggest` (120/min per visitor). "
+        "Public cache 30 s."
+    ),
+    parameters=[*PUBLIC_PARAMETERS, s.SuggestQuerySerializer],
+    responses={200: s.SuggestSerializer, **PUBLIC_CUSTOMER_ERRORS},
+)
+
 PRODUCT_FEED_GET = extend_schema(
     operation_id="customer_catalog_feed_list",
     description=(
@@ -59,8 +85,10 @@ PRODUCT_BY_SLUG_GET = extend_schema(
 __all__ = [
     "BANNERS_GET",
     "CATEGORIES_GET",
+    "FACETS_GET",
     "PRODUCT_BY_SLUG_GET",
     "PRODUCT_DETAIL_GET",
     "PRODUCT_FEED_GET",
     "PRODUCT_LIST_GET",
+    "SUGGEST_GET",
 ]

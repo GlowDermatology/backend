@@ -1,5 +1,6 @@
 """Admin serializers of `catalog` (contract §2.3 Products, §2.4 Categories, §2.5 Banners), one subject per
-module: ``products``, ``product_texts``, ``product_images``, ``seo_texts``, ``categories`` and ``banners``;
+module: ``products``, ``product_texts``, ``product_images``, ``seo_texts``, ``categories``, ``attributes``
+(brands, skin types, concerns) and ``banners``;
 ``fields`` holds the shared rules and the translated name and title shapes.
 
 Write serializers validate shapes and resolve references (category slugs, Billz ids, banner link targets)
@@ -7,6 +8,25 @@ and hand a ``services.ProductInput`` / ``services.BannerInput`` to the services.
 contract shapes from the selectors' annotated querysets (``selectors.product_queryset`` and friends).
 """
 
+from glowderma.catalog.api.admin.serializers.attributes import (
+    AttributeListQuerySerializer,
+    AttributeNameSerializer,
+    AttributeOrderSerializer,
+    AttributeSerializer,
+    AttributeWriteSerializer,
+    BrandPatchSerializer,
+    BrandResultsSerializer,
+    BrandSerializer,
+    BrandWriteSerializer,
+    ConcernPatchSerializer,
+    ConcernResultsSerializer,
+    ConcernSerializer,
+    ConcernWriteSerializer,
+    SkinTypePatchSerializer,
+    SkinTypeResultsSerializer,
+    SkinTypeSerializer,
+    SkinTypeWriteSerializer,
+)
 from glowderma.catalog.api.admin.serializers.banners import (
     BannerLinkSerializer,
     BannerListQuerySerializer,
@@ -70,6 +90,23 @@ from glowderma.catalog.api.admin.serializers.seo_texts import (
 )
 
 __all__ = [
+    "AttributeListQuerySerializer",
+    "AttributeNameSerializer",
+    "AttributeOrderSerializer",
+    "AttributeSerializer",
+    "AttributeWriteSerializer",
+    "BrandPatchSerializer",
+    "BrandResultsSerializer",
+    "BrandSerializer",
+    "BrandWriteSerializer",
+    "ConcernPatchSerializer",
+    "ConcernResultsSerializer",
+    "ConcernSerializer",
+    "ConcernWriteSerializer",
+    "SkinTypePatchSerializer",
+    "SkinTypeResultsSerializer",
+    "SkinTypeSerializer",
+    "SkinTypeWriteSerializer",
     "BILLZ_ID_PATTERN",
     "TEXT_LIMITS",
     "UZ_NAME_MIN_LENGTH",

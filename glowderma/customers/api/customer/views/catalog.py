@@ -4,8 +4,6 @@ no-cache``."""
 
 from __future__ import annotations
 
-from typing import Any
-
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,7 +11,7 @@ from rest_framework.response import Response
 from glowderma.accounts.api.customer_base import (
     PublicAPIView,
 )
-from glowderma.catalog import selectors as catalog_selectors
+from glowderma.accounts.api.throttles import CatalogSuggestThrottle
 from glowderma.catalog.models import Product
 from glowderma.core import timeutils
 from glowderma.core.api.exceptions import field_error
@@ -23,10 +21,12 @@ from glowderma.customers.api.customer import serializers as s
 from glowderma.customers.api.customer.schemas.catalog import (
     BANNERS_GET,
     CATEGORIES_GET,
+    FACETS_GET,
     PRODUCT_BY_SLUG_GET,
     PRODUCT_DETAIL_GET,
     PRODUCT_FEED_GET,
     PRODUCT_LIST_GET,
+    SUGGEST_GET,
 )
 from glowderma.customers.api.customer.views.common import customer_id
 
@@ -54,36 +54,63 @@ class CategoriesView(PublicAPIView):
         )
 
 
+def catalog_filters(query: s.CatalogFilterQuerySerializer) -> selectors.CatalogFilters:
+    """The validated filter query as ``CatalogFilters``; an unknown or inactive category is 400
+    ``invalid_choice`` (the attribute slugs were checked by the serializer)."""
+    category = None
+    slug = query.validated_data.get("category")
+    if slug:
+        category = selectors.active_category(slug)
+        if category is None:
+            raise ValidationError({"category": [field_error("invalid_choice")]})
+    return query.to_filters(category)
+
+
 class ProductListView(PublicAPIView):
     public_cache_seconds = 30
     # Declared so drf-spectacular wraps the 200 in the ``Page<ProductCard>`` envelope (C§2.3) and documents
     # ``page`` / ``page_size`` from the paginator; the view paginates explicitly below.
     pagination_class = EnvelopePagination
-    page_size_options = (20, 50)
+    page_size_options = (20, 40, 50, 60)
     default_page_size = 20
 
     @PRODUCT_LIST_GET
     def get(self, request: Request) -> Response:
         query = s.ProductListQuerySerializer(data=request.query_params.dict())
         query.is_valid(raise_exception=True)
-        filters: dict[str, Any] = dict(query.validated_data)
         lang = self.language
-        qs = selectors.customer_products()
-        if filters.get("category"):
-            category = selectors.active_category(filters["category"])
-            if category is None:
-                raise ValidationError({"category": [field_error("invalid_choice")]})
-            qs = qs.filter(category=category)
-        if len(filters.get("search", "")) >= 2:
-            qs = catalog_selectors.filter_products_search(qs, filters["search"])
-        if "promo" in filters:
-            qs = qs.filter(promo=filters["promo"])
-        if "in_stock" in filters:
-            qs = selectors.filter_in_stock(qs, filters["in_stock"])
-        qs = selectors.order_customer_products(qs, filters["ordering"], lang)
+        qs = selectors.apply_filters(selectors.customer_products(), catalog_filters(query))
+        qs = selectors.order_customer_products(qs, query.validated_data["ordering"], lang)
         paginator = self.pagination_class()
         page: list[Product] = paginator.paginate_queryset(qs, request, view=self)
         return paginator.get_paginated_response(selectors.product_cards(page, lang, customer_id(request)))
+
+
+class FacetsView(PublicAPIView):
+    """The filter counts of the product list: every facet counted under all the other filters."""
+
+    public_cache_seconds = 60
+
+    @FACETS_GET
+    def get(self, request: Request) -> Response:
+        query = s.FacetsQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        return Response(
+            selectors.facets(selectors.customer_products(), catalog_filters(query), self.language)
+        )
+
+
+class SuggestView(PublicAPIView):
+    """Search-as-you-type: a few products, categories and brands; its own throttle scope."""
+
+    public_cache_seconds = 30
+    throttle_classes = [*PublicAPIView.throttle_classes, CatalogSuggestThrottle]
+
+    @SUGGEST_GET
+    def get(self, request: Request) -> Response:
+        query = s.SuggestQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        return Response(selectors.suggestions(query.validated_data.get("q", ""), self.language))
 
 
 class ProductFeedView(PublicAPIView):
@@ -133,8 +160,10 @@ class ProductBySlugView(PublicAPIView):
 __all__ = [
     "BannersView",
     "CategoriesView",
+    "FacetsView",
     "ProductBySlugView",
     "ProductDetailView",
     "ProductFeedView",
     "ProductListView",
+    "SuggestView",
 ]

@@ -29,11 +29,15 @@ from glowderma.catalog.models import (
     HOME_PICK_LIMITS,
     PRODUCT_SLUG_CONSTRAINT,
     Banner,
+    Brand,
     Category,
     HomePick,
     Product,
+    ProductAttribute,
     ProductImage,
     ProductStock,
+    SkinConcern,
+    SkinType,
 )
 from glowderma.core import audit, enums, integration_modes, renditions, storefront, timeutils
 from glowderma.core.api.exceptions import Conflict, field_error
@@ -68,6 +72,8 @@ CROP_MESSAGES = {
 }
 LAST_IMAGE_OF_ACTIVE = N_("Faol mahsulotda kamida bitta rasm bo‘lsin.")
 CATEGORY_HAS_PRODUCTS = N_("Kategoriyada mahsulotlar bor.")
+BRAND_IN_USE = N_("Brendda mahsulotlar bor.")
+BRAND_IN_USE_CODE = "brand_in_use"
 CATEGORY_LOCK = "catalog_category_position"
 BANNER_LOCK = "catalog_banner_position"
 BILLZ_ID_TAKEN = N_("Bu Billz ID bilan mahsulot allaqachon bor.")
@@ -171,6 +177,10 @@ class ProductInput:
     promo: bool | None = None
     status: str | None = None
     slug: str | None = None  # B-W1: an edited website URL segment (None = keep / derive on create)
+    brand: Brand | None = None  # B2: a staff-owned attribute (Billz never writes it)
+    brand_set: bool = False  # distinguishes "brand_id": null from an absent key
+    skin_types: Sequence[SkinType] | None = None  # None = keep; a list (even empty) replaces the set
+    concerns: Sequence[SkinConcern] | None = None
     seo: dict[str, dict[str, str]] | None = None  # B-W1: language-first {title, description}, leaf merge
     # image id → {language: alt} leaves (the AI assistant's apply; the API edits alt via the image PATCH)
     image_alt: dict[int, dict[str, str]] | None = None
@@ -228,6 +238,24 @@ def product_snapshot(product: Product, images: Iterable[ProductImage] | None = N
     for image in images:
         snapshot.update(_image_alt_snapshot(image))
     return snapshot
+
+
+def _attribute_snapshot(product: Product) -> dict[str, Any]:
+    """The B2 attributes as audit keys (slugs). Kept out of ``product_snapshot``: that one also feeds the AI
+    assistant's ``expected`` check and prompt."""
+    return {
+        "brand": product.brand.slug if product.brand_id and product.brand else None,
+        "skin_types": sorted(product.skin_types.values_list("slug", flat=True)),
+        "concerns": sorted(product.concerns.values_list("slug", flat=True)),
+    }
+
+
+def _apply_attribute_sets(product: Product, data: ProductInput) -> None:
+    """Replace the skin types / concerns the input carries (after the row is saved)."""
+    if data.skin_types is not None:
+        product.skin_types.set(data.skin_types)
+    if data.concerns is not None:
+        product.concerns.set(data.concerns)
 
 
 def _image_alt_snapshot(image: ProductImage) -> dict[str, str]:
@@ -346,6 +374,7 @@ def create_product(data: ProductInput, *, actor: Any, request: Any = None) -> Pr
         product = Product(
             price=data.price,
             category=data.category,
+            brand=data.brand,
             promo=bool(data.promo),
             status=data.status or enums.ProductStatus.HIDDEN,
             is_new_from_billz=False,
@@ -362,13 +391,14 @@ def create_product(data: ProductInput, *, actor: Any, request: Any = None) -> Pr
         ProductStock.objects.create(
             product=product, quantity=data.billz_product.stock, synced_at=data.billz_product.synced_at
         )
+        _apply_attribute_sets(product, data)
         audit.record(
             action="product.created",
             entity_type="product",
             entity_id=str(product.pk),
             actor=actor,
             request=request,
-            after=product_snapshot(product),
+            after={**product_snapshot(product), **_attribute_snapshot(product)},
         )
     return _reload_product(product.pk)
 
@@ -378,7 +408,7 @@ def update_product(product_id: int, data: ProductInput, *, actor: Any, request: 
     with transaction.atomic():
         product = (
             Product.objects.select_for_update(of=("self",))
-            .select_related("category")
+            .select_related("category", "brand")
             .filter(pk=product_id)
             .first()
         )
@@ -387,6 +417,7 @@ def update_product(product_id: int, data: ProductInput, *, actor: Any, request: 
         images = list(product.images.order_by("position", "id"))
         before = product_snapshot(product, images)
         _check_expected(before, data.expected)
+        attributes_before = _attribute_snapshot(product)
         if data.billz_product is not None and data.billz_product.billz_id != product.billz_id:
             require_live_billz()
             _apply_billz(product, data.billz_product)
@@ -397,6 +428,8 @@ def update_product(product_id: int, data: ProductInput, *, actor: Any, request: 
             product.price = data.price
         if data.category_set:
             product.category = data.category
+        if data.brand_set:
+            product.brand = data.brand
         if data.promo is not None:
             product.promo = data.promo
         if data.status is not None:
@@ -412,7 +445,10 @@ def update_product(product_id: int, data: ProductInput, *, actor: Any, request: 
         _save_product(product)
         for image in changed_images:
             image.save(update_fields=[*(f"alt_{language}" for language in LANGUAGES), "updated_at"])
-        diff_before, diff_after = _diff(before, after)
+        _apply_attribute_sets(product, data)
+        diff_before, diff_after = _diff(
+            {**before, **attributes_before}, {**after, **_attribute_snapshot(product)}
+        )
         audit.record(
             action="product.updated",
             entity_type="product",
@@ -946,6 +982,161 @@ def reorder_categories(slugs: Sequence[str], *, actor: Any, request: Any = None)
 
 def _reload_category(slug: str) -> Category:
     return selectors.category_queryset().get(slug=slug)
+
+
+# --- product attributes: brands, skin types, concerns (B2) -------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class AttributeKind:
+    """What differs between the three attribute lists: the model, the audit entity (``<entity>.created`` …)
+    and the advisory lock that serializes their position writes."""
+
+    model: type[ProductAttribute]
+    entity: str
+    lock: str
+
+
+BRANDS = AttributeKind(Brand, "brand", "catalog_brand_position")
+SKIN_TYPES = AttributeKind(SkinType, "skin_type", "catalog_skintype_position")
+CONCERNS = AttributeKind(SkinConcern, "concern", "catalog_skinconcern_position")
+
+
+def _attribute_row_snapshot(row: ProductAttribute) -> dict[str, Any]:
+    return {
+        "slug": row.slug,
+        "name.uz": row.name_uz,
+        "name.ru": row.name_ru,
+        "name.en": row.name_en,
+        "is_active": row.is_active,
+        "position": row.position,
+    }
+
+
+def _slug_constraint(kind: AttributeKind) -> str:
+    return f"{kind.model._meta.db_table}_slug_key"
+
+
+def create_attribute(
+    kind: AttributeKind,
+    slug: str,
+    name: dict[str, str],
+    *,
+    is_active: bool = True,
+    actor: Any,
+    request: Any = None,
+) -> ProductAttribute:
+    """``POST brands/`` | ``skin-types/`` | ``concerns/``: appended after the last position."""
+    with transaction.atomic():
+        _advisory_lock(kind.lock)
+        last = kind.model.objects.order_by("-position").values_list("position", flat=True).first()
+        row = kind.model(
+            slug=slug,
+            name_uz=name["uz"],
+            name_ru=name.get("ru", ""),
+            name_en=name.get("en", ""),
+            is_active=is_active,
+            position=0 if last is None else int(last) + 1,
+        )
+        _save_unique(row.save, _slug_constraint(kind), "slug")
+        audit.record(
+            action=f"{kind.entity}.created",
+            entity_type=kind.entity,
+            entity_id=row.slug,
+            actor=actor,
+            request=request,
+            after=_attribute_row_snapshot(row),
+        )
+    return _reload_attribute(kind, row.slug)
+
+
+def update_attribute(
+    kind: AttributeKind,
+    row: ProductAttribute,
+    *,
+    name: dict[str, str] | None = None,
+    is_active: bool | None = None,
+    actor: Any,
+    request: Any = None,
+) -> ProductAttribute:
+    """``PATCH``: the slug is immutable (the storefront filters link to it); ``name`` merges per language."""
+    with transaction.atomic():
+        locked = kind.model.objects.select_for_update().get(pk=row.pk)
+        before = _attribute_row_snapshot(locked)
+        for language, value in (name or {}).items():
+            setattr(locked, f"name_{language}", value)
+        if is_active is not None:
+            locked.is_active = is_active
+        locked.save()
+        diff_before, diff_after = _diff(before, _attribute_row_snapshot(locked))
+        audit.record(
+            action=f"{kind.entity}.updated",
+            entity_type=kind.entity,
+            entity_id=locked.slug,
+            actor=actor,
+            request=request,
+            before=diff_before,
+            after=diff_after,
+        )
+    return _reload_attribute(kind, locked.slug)
+
+
+def delete_attribute(kind: AttributeKind, row: ProductAttribute, *, actor: Any, request: Any = None) -> None:
+    """A brand that products still use is 409 ``brand_in_use``; a skin type / concern is first detached from
+    its products (the audit row records how many)."""
+    with transaction.atomic():
+        _advisory_lock(kind.lock)
+        locked = kind.model.objects.select_for_update().get(pk=row.pk)
+        snapshot = _attribute_row_snapshot(locked)
+        if kind is BRANDS:
+            if Product.objects.filter(brand=locked).exists():
+                raise Conflict(BRAND_IN_USE, code=BRAND_IN_USE_CODE)
+        else:
+            through = getattr(Product, "skin_types" if kind is SKIN_TYPES else "concerns").through
+            column = "skintype" if kind is SKIN_TYPES else "skinconcern"
+            detached, _ = through.objects.filter(**{f"{column}_id": locked.pk}).delete()
+            snapshot["detached_products"] = detached
+        locked.delete()
+        for position, remaining in enumerate(kind.model.objects.order_by("position", "id")):
+            if remaining.position != position:
+                kind.model.objects.filter(pk=remaining.pk).update(position=position)
+        storefront.changed(storefront.PRODUCTS)
+        audit.record(
+            action=f"{kind.entity}.deleted",
+            entity_type=kind.entity,
+            entity_id=snapshot["slug"],
+            actor=actor,
+            request=request,
+            before=snapshot,
+        )
+
+
+def reorder_attributes(
+    kind: AttributeKind, slugs: Sequence[str], *, actor: Any, request: Any = None
+) -> list[ProductAttribute]:
+    with transaction.atomic():
+        _advisory_lock(kind.lock)
+        current = list(kind.model.objects.order_by("position", "id").values_list("slug", flat=True))
+        if sorted(slugs) != sorted(current) or len(set(slugs)) != len(slugs):
+            raise ValidationError({"slugs": [field_error("mismatch")]})
+        for position, slug in enumerate(slugs):
+            kind.model.objects.filter(slug=slug).update(position=position)
+        storefront.changed(storefront.PRODUCTS)
+        audit.record(
+            action=f"{kind.entity}.reordered",
+            entity_type=kind.entity,
+            entity_id="",
+            actor=actor,
+            request=request,
+            before={"slugs": current},
+            after={"slugs": list(slugs)},
+        )
+    return list(selectors.attribute_queryset(kind.model))
+
+
+def _reload_attribute(kind: AttributeKind, slug: str) -> ProductAttribute:
+    row: ProductAttribute = selectors.attribute_queryset(kind.model).get(slug=slug)
+    return row
 
 
 # --- banners ------------------------------------------------------------------------------------------------

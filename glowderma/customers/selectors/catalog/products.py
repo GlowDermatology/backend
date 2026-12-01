@@ -22,7 +22,7 @@ def visible_product_ids(ids: list[int]) -> set[int]:
 
 
 def customer_products() -> QuerySet[Product]:
-    return catalog_selectors.customer_visible_products().select_related("category")
+    return catalog_selectors.customer_visible_products().select_related("category", "brand")
 
 
 def resolved_name_expression(lang: str) -> Coalesce:
@@ -46,14 +46,11 @@ def order_customer_products(qs: QuerySet[Product], ordering: str, lang: str) -> 
 
 
 def filter_in_stock(qs: QuerySet[Product], in_stock: bool) -> QuerySet[Product]:
-    """``available > 0`` (``customer_available_stock``: nothing while online selling is off)."""
-    ids = list(qs.values_list("pk", flat=True))
-    available = commerce_selectors.customer_available_stock(ids)
-    positive = [pk for pk, quantity in available.items() if quantity > 0]
-    return qs.filter(pk__in=positive) if in_stock else qs.exclude(pk__in=positive)
+    """``available > 0`` (``customer_available_stock``: nothing while online selling is off), in SQL."""
+    return commerce_selectors.filter_customer_in_stock(qs, in_stock)
 
 
-def _main_images(product_ids: list[int]) -> dict[int, ProductImage]:
+def main_images(product_ids: list[int]) -> dict[int, ProductImage]:
     images: dict[int, ProductImage] = {}
     for image in ProductImage.objects.filter(product_id__in=product_ids).order_by(
         "product_id", "position", "id"
@@ -77,13 +74,14 @@ def product_cards(products: list[Product], lang: str, customer_id: int | None = 
     query."""
     ids = [product.pk for product in products]
     available = commerce_selectors.customer_available_stock(ids)
-    images = _main_images(ids)
+    images = main_images(ids)
     in_cart = _cart_quantities(customer_id, ids)
     cards = []
     for product in products:
         quantity = int(available.get(product.pk, 0))
         image = images.get(product.pk)
         category = product.category
+        brand = product.brand if product.brand is not None and product.brand.is_active else None
         cards.append(
             {
                 "id": product.pk,
@@ -96,6 +94,9 @@ def product_cards(products: list[Product], lang: str, customer_id: int | None = 
                 "promo": product.promo,
                 "category": {"slug": category.slug, "name": common.localized_field(category, "name", lang)}
                 if category is not None
+                else None,
+                "brand": {"slug": brand.slug, "name": common.localized_field(brand, "name", lang)}
+                if brand is not None
                 else None,
                 **common.media_urls("main_image", image.file if image is not None else None),
                 "main_image_renditions": renditions.api_urls(image.renditions if image is not None else None),
@@ -138,6 +139,7 @@ def product_detail(product: Product, lang: str, customer_id: int | None = None) 
 __all__ = [
     "customer_products",
     "filter_in_stock",
+    "main_images",
     "order_customer_products",
     "product_cards",
     "product_detail",

@@ -79,6 +79,13 @@ from glowderma.customers.selectors.catalog.feed import (
     encode_cursor,
     product_feed,
 )
+from glowderma.customers.selectors.catalog.filters import (
+    MAX_FACET_SLUGS,
+    CatalogFilters,
+    active_ids,
+    apply_filters,
+    facets,
+)
 from glowderma.customers.selectors.catalog.hero import (
     hero_slide,
     hero_slides,
@@ -91,11 +98,15 @@ from glowderma.customers.selectors.catalog.home import (
 from glowderma.customers.selectors.catalog.products import (
     customer_products,
     filter_in_stock,
+    main_images,
     order_customer_products,
     product_cards,
     product_detail,
     resolved_name_expression,
     visible_product_ids,
+)
+from glowderma.customers.selectors.catalog.suggest import (
+    suggestions,
 )
 from glowderma.customers.selectors.common import (
     NAME_COLLATION,
@@ -114,6 +125,13 @@ from glowderma.customers.selectors.landing.automatic import (
 )
 
 __all__ = [
+    "MAX_FACET_SLUGS",
+    "CatalogFilters",
+    "active_ids",
+    "apply_filters",
+    "facets",
+    "main_images",
+    "suggestions",
     "BANNER_LIMIT",
     "BESTSELLERS_RAIL_MIN",
     "CARD_DEVICES_LIMIT",

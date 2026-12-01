@@ -148,6 +148,17 @@ def customer_in_stock_count(products: QuerySet[Product]) -> int | None:
     return _stock_rows().filter(product__in=products.values("pk"), available__gt=0).count()
 
 
+def filter_customer_in_stock(products: QuerySet[Product], in_stock: bool) -> QuerySet[Product]:
+    """``products`` that can (``in_stock``) or cannot be bought now (``customer_available_stock`` > 0), as one
+    SQL condition (a correlated ``EXISTS`` over the annotated stock rows), so it composes with any other
+    filter and paginates in the database. While online selling is off (the stock is unknown) nothing is in
+    stock."""
+    if not integration_modes.online_sales_enabled():
+        return products.none() if in_stock else products
+    available = _stock_rows().filter(product_id=OuterRef("pk"), available__gt=0)
+    return products.filter(Exists(available)) if in_stock else products.exclude(Exists(available))
+
+
 def customer_low_stock_ids(
     products: QuerySet[Product], *, minimum: int, maximum: int, limit: int
 ) -> list[int]:
@@ -599,6 +610,7 @@ __all__ = [
     "STATUS_COUNT_KEYS",
     "cached_bestseller_ids",
     "customer_in_stock_count",
+    "filter_customer_in_stock",
     "customer_low_stock_ids",
     "TopProduct",
     "paid_orders_by_day_and_channel",

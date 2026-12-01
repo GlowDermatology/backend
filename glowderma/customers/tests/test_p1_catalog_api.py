@@ -76,6 +76,7 @@ def test_card_shape_language_fallback_and_availability() -> None:
         "price",
         "promo",
         "category",
+        "brand",
         "main_image_url",
         "main_image_thumbnail_url",
         "main_image_medium_url",

@@ -29,10 +29,12 @@ from glowderma.customers.api.customer.views.auth import (
 from glowderma.customers.api.customer.views.catalog import (
     BannersView,
     CategoriesView,
+    FacetsView,
     ProductBySlugView,
     ProductDetailView,
     ProductFeedView,
     ProductListView,
+    SuggestView,
 )
 from glowderma.customers.api.customer.views.contacts import (
     EmailCodeView,
@@ -71,6 +73,7 @@ __all__ = [
     "AddressListView",
     "BannersView",
     "CategoriesView",
+    "FacetsView",
     "ConsentView",
     "DeviceView",
     "EmailCodeView",
@@ -87,6 +90,7 @@ __all__ = [
     "ProductDetailView",
     "ProductFeedView",
     "ProductListView",
+    "SuggestView",
     "RefreshView",
     "ResetPasswordView",
     "RevokeOtherSessionsView",

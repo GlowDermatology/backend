@@ -107,7 +107,7 @@ Envelope, clamping and the `page_size` error as admin §1.5.
 
 | Endpoint | `page_size` allow-list | Default |
 |---|---|---|
-| `catalog/products/` | 20, 50 | 20 |
+| `catalog/products/` | 20, 40, 50, 60 (feat/catalog-attributes: 40 and 60 added) | 20 |
 | `me/orders/` | 10, 20 | 10 |
 | `me/cashback/ledger/`, `me/notifications/`, `me/appointments/` | 20, 50 | 20 |
 
@@ -227,6 +227,7 @@ high pure-IP ceiling as a backstop; the per-phone rules are the main protection 
 | POS failed auth (not a DRF throttle; inside `PosKeyAuthentication`, because DRF authenticates before throttling) | client IP, Redis counter | `POS_FAILED_AUTH_PER_IP_PER_MIN` (20); beyond it → 429 `throttled` without a key lookup | `pos/*` |
 | **`public`** (new) | fid when the device header is present, else client IP | 300/min | every **O** route when anonymous (a signed-in caller counts against `customer`) |
 | **`public_ip`** (new) | client IP (backstop) | 3000/min | every **O** route when anonymous |
+| **`catalog_suggest`** (feat/catalog-attributes) | the signed-in customer, else the fid when the device header is present, else the client IP (the BFF's own calls share one bucket) | 120/min | `catalog/suggest/` only, **in addition to** the public scopes / `customer` (search-as-you-type fires a request per keystroke burst) |
 | **`public_bff`** (B-W1) | one bucket (`bff`) | 6000/min | every **O** route when anonymous **and** called by the website's BFF on its own behalf: a valid `X-GD-Internal-Secret` without a well-formed `X-GD-Client-IP` (cache revalidation, sitemap builds); such calls skip `public` (unless they carry a device id) and `public_ip`. With a forwarded `X-GD-Client-IP` (the `core.clientip` trust rule: only with the secret) `public` and `public_ip` key on the **browser's** IP, so website visitors never share the web server's bucket; a forged or missing secret leaves the peer IP in charge |
 
 Webhooks are not throttled when they authenticate (providers retry on 429 and would amplify); they are protected by
@@ -351,6 +352,8 @@ IP per minute, the rest only counted and sampled in the log).
 | 57 | GET | `catalog/products/{slug}/` | O | | 200 | B-W1 |
 | 58 | GET | `specialists/{slug}/` | O | | 200 | B-W1 |
 | 59 | POST | `webhooks/yandex-delivery/` (§2.13.4) | – (own HMAC reference in the query) | | 200 | Yandex Delivery |
+| 60 | GET | `catalog/facets/` | O | | 200 | feat/catalog-attributes |
+| 61 | GET | `catalog/suggest/` | O | | 200 | feat/catalog-attributes |
 
 **Shared shapes.**
 ```jsonc
@@ -1152,6 +1155,8 @@ the fake Billz serves stock normally.
  "sku": "4607012301",                               // additive: the Billz product id / barcode (billz_id) | null
  "volume": "30 ml", "price": 185000, "promo": false,
  "category": {"slug": "serums", "name": "Serumlar"},
+ "brand": {"slug": "glow-lab", "name": "Glow Lab"},   // feat/catalog-attributes (additive): the product's brand in the
+                                                    // requested language (else uz) | null (no brand, or an inactive one)
  "main_image_url": "https://media.example.uz/products/1/9f2c.webp",   // | null
  "main_image_thumbnail_url": "https://media.example.uz/products/1/9f2c_400.webp",   // image variants | null
  "main_image_medium_url": "https://media.example.uz/products/1/9f2c_1000.webp",
@@ -1177,8 +1182,7 @@ the fake Billz serves stock normally.
  "seo_description": ""}                              // (never another language's text); "" = the website builds one
 ```
 `sku` (`feat/customer-web`, additive) is the product's Billz id — the Billz product id or barcode stored as
-`billz_id`, the only article code the catalog holds. There is **no `brand`** (neither the model nor the Billz import
-carries one) and **no `old_price`**: the AKSIYA badge is the staff-set boolean `promo`, without a pre-discount or
+`billz_id`, the only article code the catalog holds. `brand` (feat/catalog-attributes, additive) is staff-owned: the Billz import never writes it (`null` without one). There is **no `old_price`**: the AKSIYA badge is the staff-set boolean `promo`, without a pre-discount or
 compare-at price (`billz_price` is Billz's reference price for staff comparison, O6, not a crossed-out price).
 
 **`GET catalog/banners/`** → `{"results": [Banner…]}` (not paginated, ≤20): `is_active` ∧ (`starts_at` null or ≤ now) ∧
@@ -1203,10 +1207,42 @@ the staff-written `seo_title` / `seo_description` in the resolved language only 
 |---|---|---|
 | `search` | str ≤64 (trimmed; longer input cut to 64) | Case-insensitive partial match over the uz/ru/en names, `billz_name`, `billz_id` (`catalog.selectors.filter_products_search`, pg_trgm), folded on both sides: the Uzbek o‘/g‘ mark typed as `'`, `` ` ``, `‘`, `’`, `ʻ` or `ʼ` is **removed** on both sides and `ё` = `е` (`ko'pik` and `kopik` find "ko‘pik"; open question GC-1, apostrophe-free since `catalog.0006`, `core.search.SearchKey`). Fewer than 2 characters is ignored. |
 | `category` | slug | unknown or inactive slug → 400 `invalid_choice` |
-| `in_stock` | bool | `available > 0` (no product while online selling is off) |
+| `in_stock` | bool | `available > 0` (no product while online selling is off); evaluated in SQL together with every other filter |
 | `promo` | bool | |
+| `brand`, `skin_type`, `concern` (feat/catalog-attributes) | comma-separated slugs, ≤10 each (blanks and repeats dropped; `?brand=` = no filter) | Alternatives (OR) within one parameter, AND across the three parameters and with every other filter. An unknown or **inactive** slug → 400 `invalid_choice` on that parameter; more than 10 slugs → 400 `max_items`. Slugs come from `catalog/facets/` (or the admin lists, admin §2.4a). |
+| `price_min`, `price_max` (feat/catalog-attributes) | integers ≥ 0, so‘m, inclusive | `price_min > price_max` → 400 on `price_max` (`min_value`); not an integer / negative → 400 `invalid` / `min_value` |
 | `ordering` | `default` (newest `created_at` first), `price`, `-price`, `name` | ties by `id` desc; `name` uses the resolved-language name under `glowderma_ci` |
 | `page`, `page_size` | §1.5 | |
+
+**`GET catalog/facets/`** (feat/catalog-attributes) → the filter counts of `catalog/products/`; public cache 60 s. Accepts the product
+list's filters (`search`, `category`, `in_stock`, `promo`, `brand`, `skin_type`, `concern`, `price_min`, `price_max`; no
+`ordering`, no paging) with the same validation and 400s.
+```jsonc
+{"brands":     [{"slug": "glow-lab", "name": "Glow Lab", "count": 14}],
+ "skin_types": [{"slug": "oily", "name": "Yog‘li", "count": 9}],
+ "concerns":   [{"slug": "acne", "name": "Husnbuzar", "count": 6}],
+ "price": {"min": 49000, "max": 640000}}              // | null when no product matches
+```
+Each facet is counted with **every other filter applied and its own left out** (choosing brand `a` still lists brand `b`
+with the count it would give; the skin-type and concern counts, the price range and the other brands' counts follow the
+brand choice). Only **active** attributes with a count above 0 are listed, plus the ones currently selected even at 0, by
+`position`; `name` is in the requested language (else uz). `price` is the cheapest and dearest product under every filter
+but the price range itself. Counts are of customer-visible products only (the list's visibility rules).
+
+**`GET catalog/suggest/?q=`** (feat/catalog-attributes) → search-as-you-type; public cache 30 s; own throttle scope `catalog_suggest`
+(120/min per visitor, §1.8). `q` is trimmed and cut to 64; when its search key (the folding of `search`) is under 2
+characters — or `q` is missing — the answer is still 200 with three empty lists.
+```jsonc
+{"products":   [{"id": 1, "slug": "gialuron-kislotali-serum", "name": "Gialuron kislotali serum", "price": 185000,
+                 "main_image_thumbnail_url": "https://…/9f2c_400.webp",   // | null
+                 "available": 12}],                                     // as ProductCard.available (0 = out of stock)
+ "categories": [{"slug": "serums", "name": "Serumlar"}],
+ "brands":     [{"slug": "glow-lab", "name": "Glow Lab"}]}
+```
+`products` (≤6) are customer-visible products whose folded search text contains the folded term, best first: pg_trgm
+`similarity` desc, then names starting with the term, then name; `categories` (≤3) and `brands` (≤3) are **active** ones
+whose folded name in any language (uz, ru, en) contains the term, prefix matches first, then `position`. The names are in
+the requested language (else uz).
 
 **`GET catalog/products/{id}/`** → `ProductDetail`; 404 when not visible.
 
