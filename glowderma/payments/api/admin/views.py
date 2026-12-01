@@ -22,6 +22,8 @@ from glowderma.payments.models import Payment
 
 class PaymentViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
     serializer_class = PaymentSerializer
+    page_size_options = (20, 50, 100)
+    default_page_size = 20
     export_name = N_("tolovlar")
     export_resource = "payments"
     export_headers = labels.PAYMENT_EXPORT_HEADERS

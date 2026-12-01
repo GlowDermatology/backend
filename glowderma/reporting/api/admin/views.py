@@ -35,6 +35,8 @@ from glowderma.reporting.api.admin.serializers import (
 
 class AuditLogViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
     serializer_class = AuditEntrySerializer
+    page_size_options = (20, 50, 100)
+    default_page_size = 20
     export_name = N_("harakatlar-jurnali")
     export_filter_keys = frozenset(AuditLogQuerySerializer().fields)
     export_resource = "audit-log"

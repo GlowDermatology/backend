@@ -28,7 +28,7 @@ from glowderma.core.uzsource import N_
 
 class OrderViewSet(ExportMixin, mixins.ListModelMixin, AdminGenericViewSet):
     serializer_class = OrderSummarySerializer
-    page_size_options = (6, 10, 25, 50)
+    page_size_options = (6, 10, 25, 50, 100)
     default_page_size = 10
     export_name = N_("buyurtmalar")
     export_resource = "orders"
