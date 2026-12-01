@@ -7,6 +7,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from glowderma.appointments.api.customer.schemas.common import PUBLIC_HEADERS
 from glowderma.appointments.api.customer.serializers import (
     AvailabilityQuerySerializer,
+    CalendarSerializer,
     FreeSlotsSerializer,
     SpecialistNextSlotListSerializer,
 )
@@ -29,6 +30,26 @@ SPECIALIST_SLOTS_GET = extend_schema(
     responses={200: FreeSlotsSerializer, **PUBLIC_CUSTOMER_ERRORS},
 )
 
+SPECIALIST_CALENDAR_GET = extend_schema(
+    operation_id="customer_specialist_calendar_list",
+    description=(
+        "A status per Tashkent day of `from … to` (default today … +30 days; at most 31 days, else 400 on "
+        "`to`; clamped to today … the booking horizon) for one specialist, service and clinic, by the rules "
+        "of `specialists/{id}/slots/` computed in one pass: `available` (`free_count` > 0, `first_slot`), "
+        "`full` (working, no free start incl. the lead-time cut-off today) or `off` (no hours, closure, "
+        "blocked day, day off or another clinic). `next_free` is the first free slot of the whole booking "
+        "horizon, whatever the range. Cached publicly for 60 s."
+    ),
+    parameters=[
+        *PUBLIC_HEADERS,
+        OpenApiParameter("location_id", int, OpenApiParameter.QUERY, required=True),
+        OpenApiParameter("service_id", int, OpenApiParameter.QUERY, required=True),
+        OpenApiParameter("from", str, OpenApiParameter.QUERY, required=False, description="YYYY-MM-DD"),
+        OpenApiParameter("to", str, OpenApiParameter.QUERY, required=False, description="YYYY-MM-DD"),
+    ],
+    responses={200: CalendarSerializer, **PUBLIC_CUSTOMER_ERRORS},
+)
+
 SPECIALIST_AVAILABILITY_GET = extend_schema(
     operation_id="customer_specialists_availability_list",
     description=(
@@ -43,5 +64,6 @@ SPECIALIST_AVAILABILITY_GET = extend_schema(
 
 __all__ = [
     "SPECIALIST_AVAILABILITY_GET",
+    "SPECIALIST_CALENDAR_GET",
     "SPECIALIST_SLOTS_GET",
 ]

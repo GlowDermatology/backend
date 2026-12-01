@@ -9,6 +9,7 @@ from glowderma.appointments.api.customer.serializers import (
     BookingSerializer,
     CancelSerializer,
     CustomerAppointmentSerializer,
+    RescheduleSerializer,
 )
 from glowderma.core import enums
 from glowderma.core.api.schema import (
@@ -40,6 +41,24 @@ APPOINTMENT_CANCEL_POST = extend_schema(
     responses={200: CustomerAppointmentSerializer, **CUSTOMER_ERRORS},
 )
 
+APPOINTMENT_RESCHEDULE_POST = extend_schema(
+    operation_id="customer_appointments_reschedule",
+    description=(
+        "Move an own `requested`/`confirmed` appointment to a new `start` (aware datetime), optionally at "
+        "another `location_id` or for another `service_id` of the same specialist (the specialist never "
+        "changes). Allowed while `can_reschedule` (the cancel rule), else 409 `reschedule_not_allowed`. The "
+        "start is checked like booking (lead time, horizon, grid, hours, busy, own overlap; the "
+        "appointment's own slot counts as free): `in_past`, `out_of_range`, `invalid`, "
+        "`outside_working_hours`, `slot_unavailable` on `start`; a lost race answers 409 `slot_taken`; a "
+        "start equal to the current slot answers 400 `invalid` on `start`. Status unchanged; event "
+        "`rescheduled` (by the customer) and a `push.appointment` notice follow. 404 for another "
+        "customer's appointment."
+    ),
+    parameters=[*HEADERS, IDEMPOTENCY_KEY_HEADER],
+    request=RescheduleSerializer,
+    responses={200: CustomerAppointmentSerializer, **CUSTOMER_ERRORS},
+)
+
 MY_APPOINTMENTS_LIST = extend_schema(
     operation_id="customer_my_appointments_list",
     description=(
@@ -66,6 +85,7 @@ MY_APPOINTMENTS_RETRIEVE = extend_schema(
 __all__ = [
     "APPOINTMENT_CANCEL_POST",
     "APPOINTMENT_CREATE_POST",
+    "APPOINTMENT_RESCHEDULE_POST",
     "MY_APPOINTMENTS_LIST",
     "MY_APPOINTMENTS_RETRIEVE",
 ]

@@ -27,6 +27,7 @@ from glowderma.core.api.exceptions import (
     BookingLimit,
     Conflict,
     InvalidTransition,
+    RescheduleNotAllowed,
     SlotTaken,
     TermsUpdateRequired,
     field_error,
@@ -592,6 +593,45 @@ def reschedule(
     agreement = {"customer_agreed": True} if specialist_clinic_move else {}
     end = start + timedelta(minutes=duration)
     check_slot(target, start, end, location_id=clinic_id, exclude_pk=appointment.pk)
+    return _apply_move(
+        appointment,
+        target=target,
+        new_service=new_service,
+        duration=duration,
+        price=price,
+        clinic_id=clinic_id,
+        start=start,
+        end=end,
+        source=AppointmentEvent.Source.ADMIN,
+        actor=actor,
+        audit_actor=actor,
+        by="admin",
+        request=request,
+        extra=agreement,
+    )
+
+
+def _apply_move(
+    appointment: Appointment,
+    *,
+    target: Professional,
+    new_service: Service,
+    duration: int,
+    price: int,
+    clinic_id: int,
+    start: datetime,
+    end: datetime,
+    source: str,
+    actor: Any,
+    audit_actor: Any,
+    by: str,
+    request: Any,
+    extra: dict[str, Any],
+    lost_race: Callable[[], Exception] = lambda: Conflict(MESSAGES["slot_taken"]),
+) -> Appointment:
+    """The write every reschedule shares, after its caller's checks (the row is locked): move the row, count
+    the reschedule, record the ``rescheduled`` event (``source`` / ``actor`` / ``by`` say who moved it),
+    enqueue the customer's push and audit ``appointment.rescheduled``. A lost race on the slot is a 409."""
     _before_write()
     before = {
         "from_start": timeutils.isoformat(appointment.start),
@@ -623,11 +663,11 @@ def reschedule(
     except (IntegrityError, OperationalError) as exc:
         if not _lost_the_slot(exc):
             raise
-        raise Conflict(MESSAGES["slot_taken"]) from exc
+        raise lost_race() from exc
     event = record_event(
         appointment,
         AppointmentEvent.Type.RESCHEDULED,
-        source=AppointmentEvent.Source.ADMIN,
+        source=source,
         actor=actor,
         data={
             **before,
@@ -636,9 +676,13 @@ def reschedule(
             "from_professional_id": from_professional,
             "to_professional_id": target.pk,
             "to_location_id": clinic_id,
-            **({"from_service_id": from_service, "to_service_id": new_service.pk} if service_changed else {}),
-            **agreement,
-            "by": "admin",
+            **(
+                {"from_service_id": from_service, "to_service_id": new_service.pk}
+                if from_service != new_service.pk
+                else {}
+            ),
+            **extra,
+            "by": by,
             "push_sent": _pushable(appointment.customer_id),
         },
     )
@@ -646,12 +690,12 @@ def reschedule(
     _audit(
         appointment,
         "rescheduled",
-        actor=actor,
+        actor=audit_actor,
         request=request,
         **before,
         to_location_id=clinic_id,
         reschedule_no=appointment.reschedule_count,
-        **agreement,
+        **extra,
     )
     return appointment
 
@@ -712,6 +756,8 @@ def _check_customer_slot(
     duration_min: int,
     now: datetime,
     location_id: int,
+    *,
+    exclude_pk: int | None = None,
 ) -> datetime:
     """The ``start`` rows of the C§2.11 booking table, in order (after the customer lock and the count);
     returns the end of the slot.
@@ -736,7 +782,7 @@ def _check_customer_slot(
     if day > selectors.booking_horizon_end(now):
         raise horizon_error
     end = start + timedelta(minutes=duration_min)
-    frame = selectors.day_frame(professional.pk, day)
+    frame = selectors.day_frame(professional.pk, day, exclude_pk=exclude_pk)
     if frame.hours is None:
         raise _field("start", "outside_working_hours", "field.outside_working_hours")
     if frame.location_id != location_id:
@@ -747,7 +793,7 @@ def _check_customer_slot(
         raise _field("start", "outside_working_hours", "field.outside_working_hours")
     if selectors.overlaps_busy(frame, start, end):
         raise _field("start", "slot_unavailable", "field.slot_unavailable")
-    if selectors.customer_open_overlap(customer_id, start, end):
+    if selectors.customer_open_overlap(customer_id, start, end, exclude_pk=exclude_pk):
         raise _field("start", "slot_unavailable", "field.own_overlap")
     return end
 
@@ -892,3 +938,82 @@ def cancel_by_customer(
     customer = Customer.objects.filter(pk=customer_id).first()
     _audit(appointment, "cancelled", actor=customer, request=request, by="customer", reason=reason or None)
     return appointment
+
+
+@transaction.atomic
+def reschedule_by_customer(
+    appointment_id: int,
+    customer_id: int,
+    start: datetime,
+    *,
+    location_id: int | None = None,
+    service_id: int | None = None,
+    request: Any = None,
+) -> Appointment:
+    """``POST appointments/{id}/reschedule/``: the customer moves an own open appointment; the specialist
+    never changes (status unchanged, ``reschedule_count`` + 1).
+
+    Under the customer lock (``FOR NO KEY UPDATE``, as booking) and the row lock: another customer's
+    appointment → ``NotFound`` (404); only what :func:`selectors.can_reschedule` allows (the cancel rule),
+    else 409 ``reschedule_not_allowed``. A new ``service_id`` must be one of the specialist's active
+    services (its duration and price are re-snapshotted); the booked service kept keeps the booked
+    duration and price.
+    The new ``start`` goes through the booking rules (:func:`_check_customer_slot`: lead time, horizon, the
+    specialist's step grid, hours, busy ranges — the appointment's own slot counts as free — and the
+    customer's other open appointments); a start equal to the current slot is refused (400 ``start``). The
+    event ``rescheduled`` (source ``customer``, ``by: "customer"``), the ``push.appointment`` outbox message
+    and the audit ``appointment.rescheduled`` (actor type ``customer``) follow the admin reschedule through
+    :func:`_apply_move`; a lost race answers 409 ``slot_taken``."""
+    customer = (
+        Customer.objects.select_for_update(no_key=True)
+        .filter(pk=customer_id, status=enums.CustomerStatus.ACTIVE)
+        .first()
+    )
+    if customer is None:
+        raise AuthFailed("SESSION_EXPIRED")
+    appointment = (
+        Appointment.objects.select_for_update().filter(pk=appointment_id, customer_id=customer_id).first()
+    )
+    if appointment is None:
+        raise NotFound
+    now = timeutils.now()
+    if not selectors.can_reschedule(appointment, now):
+        raise RescheduleNotAllowed()
+    target = appointment.professional
+    if not _hold_active_specialist(target.pk):
+        raise _field("specialist_id", "does_not_exist", "field.specialist_not_found")
+    new_service = appointment.service
+    duration, price = appointment.duration_min, appointment.price
+    if service_id is not None and service_id != appointment.service_id:
+        offer = selectors.offered_service(target.pk, service_id) if _hold_active_service(service_id) else None
+        if offer is None:
+            raise _field("service_id", "does_not_exist", "field.service_not_offered")
+        new_service, duration, price = offer, offer.duration_min, offer.price
+    target.refresh_from_db(fields=["location", "slot_step_min"])
+    clinic_id = _visit_location(target, appointment.location_id if location_id is None else location_id)
+    end = _check_customer_slot(
+        target, customer.pk, start, duration, now, clinic_id, exclude_pk=appointment.pk
+    )
+    if (
+        start == appointment.start
+        and clinic_id == appointment.location_id
+        and new_service.pk == appointment.service_id
+    ):
+        raise _field("start", "invalid", "field.reschedule_unchanged")
+    return _apply_move(
+        appointment,
+        target=target,
+        new_service=new_service,
+        duration=duration,
+        price=price,
+        clinic_id=clinic_id,
+        start=start,
+        end=end,
+        source=AppointmentEvent.Source.CUSTOMER,
+        actor=None,
+        audit_actor=customer,
+        by="customer",
+        request=request,
+        extra={},
+        lost_race=SlotTaken,
+    )

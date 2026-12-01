@@ -16,6 +16,7 @@ from glowderma.appointments import selectors, services
 from glowderma.appointments.api.customer.schemas.bookings import (
     APPOINTMENT_CANCEL_POST,
     APPOINTMENT_CREATE_POST,
+    APPOINTMENT_RESCHEDULE_POST,
     MY_APPOINTMENTS_LIST,
     MY_APPOINTMENTS_RETRIEVE,
 )
@@ -23,6 +24,7 @@ from glowderma.appointments.api.customer.serializers import (
     BookingSerializer,
     CancelSerializer,
     CustomerAppointmentSerializer,
+    RescheduleSerializer,
 )
 from glowderma.appointments.api.customer.views.common import signed_in_customer
 from glowderma.core import enums, timeutils
@@ -78,6 +80,27 @@ class AppointmentCancelView(CustomerAPIView):
         return _appointment_response(request, self, pk)
 
 
+class AppointmentRescheduleView(CustomerAPIView):
+    @APPOINTMENT_RESCHEDULE_POST
+    @idempotent()
+    def post(self, request: Request, pk: int) -> Response:
+        customer = signed_in_customer(request)
+        body = RescheduleSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        if selectors.customer_appointment(customer.pk, pk, horizon=customer.history_from) is None:
+            raise Http404
+        data = body.validated_data
+        services.reschedule_by_customer(
+            pk,
+            customer.pk,
+            data["start"],
+            location_id=data.get("location_id"),
+            service_id=data.get("service_id"),
+            request=request,
+        )
+        return _appointment_response(request, self, pk)
+
+
 class MyAppointmentsViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, CustomerGenericViewSet):
     serializer_class = CustomerAppointmentSerializer
     page_size_options = (20, 50)
@@ -111,5 +134,6 @@ class MyAppointmentsViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Cu
 __all__ = [
     "AppointmentCancelView",
     "AppointmentCreateView",
+    "AppointmentRescheduleView",
     "MyAppointmentsViewSet",
 ]

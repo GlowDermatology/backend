@@ -32,6 +32,21 @@ class BookingSerializer(serializers.Serializer[dict[str, Any]]):
     note = serializers.CharField(max_length=300, allow_null=True, allow_blank=True, required=False)
 
 
+class RescheduleSerializer(serializers.Serializer[dict[str, Any]]):
+    """The specialist never changes: only the start, and optionally the clinic and the service."""
+
+    start = AnyOffsetDateTimeField()
+    location_id = serializers.IntegerField(
+        min_value=1, max_value=2_147_483_647, required=False, help_text="Default: the booked clinic."
+    )
+    service_id = serializers.IntegerField(
+        min_value=1,
+        max_value=2_147_483_647,
+        required=False,
+        help_text="Default: the booked service (one of the same specialist's active services otherwise).",
+    )
+
+
 class CancelSerializer(serializers.Serializer[dict[str, Any]]):
     reason = serializers.CharField(max_length=300, allow_null=True, allow_blank=True, required=False)
 
@@ -98,6 +113,9 @@ class CustomerAppointmentSerializer(serializers.Serializer[Appointment]):
     cancelled_at = serializers.DateTimeField(allow_null=True)
     cancelled_by = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
+    can_reschedule = serializers.SerializerMethodField(
+        help_text="Same rule as `can_cancel`: `POST appointments/{id}/reschedule/` is allowed."
+    )
 
     def get_status_label(self, obj: Appointment) -> str:
         return i18n.t(f"label.appointment_status.{obj.status}", serializer_language(self))
@@ -114,6 +132,9 @@ class CustomerAppointmentSerializer(serializers.Serializer[Appointment]):
     def get_can_cancel(self, obj: Appointment) -> bool:
         return selectors.can_cancel(obj, self.context.get("now") or timeutils.now())
 
+    def get_can_reschedule(self, obj: Appointment) -> bool:
+        return selectors.can_reschedule(obj, self.context.get("now") or timeutils.now())
+
 
 __all__ = [
     "AppointmentServiceSerializer",
@@ -121,4 +142,5 @@ __all__ = [
     "BookingSerializer",
     "CancelSerializer",
     "CustomerAppointmentSerializer",
+    "RescheduleSerializer",
 ]
