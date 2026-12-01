@@ -61,8 +61,11 @@ BUSINESS_PREFIXES: Final = frozenset(
         "banner",
         "billz",
         "blocked_period",
+        # catalog attributes (brands, skin types, skin concerns): made, edited, deleted, reordered
+        "brand",
         "cashback",
         "category",
+        "concern",
         "customer",
         "delivery",
         # the landing's hero slides: made, edited, pictured, published, archived, reordered (§2.22)
@@ -82,6 +85,7 @@ BUSINESS_PREFIXES: Final = frozenset(
         "segment",
         "service",
         "settings",
+        "skin_type",
         "test_device",
         "working_hours",
         "working_hours_override",
