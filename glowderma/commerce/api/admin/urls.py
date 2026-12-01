@@ -13,6 +13,7 @@ from .views import (
     DeliveryIssueResolveView,
     DeliveryIssueViewSet,
     DeliverySuspensionView,
+    OrderBulkStatusView,
     OrderCancelView,
     OrderConfirmReturnView,
     OrderDispatchView,
@@ -28,6 +29,7 @@ from .views import (
 urlpatterns: list[URLPattern | URLResolver] = [
     path("orders/", OrderViewSet.as_view({"get": "list"}), name="admin-orders"),
     path("orders/status-counts/", OrderStatusCountsView.as_view(), name="admin-orders-status-counts"),
+    path("orders/bulk-status/", OrderBulkStatusView.as_view(), name="admin-orders-bulk-status"),
     path("orders/<int:pk>/", OrderViewSet.as_view({"get": "retrieve"}), name="admin-order-detail"),
     path("orders/<int:pk>/cancel/", OrderCancelView.as_view(), name="admin-order-cancel"),
     path("orders/<int:pk>/transition/", OrderTransitionView.as_view(), name="admin-order-transition"),

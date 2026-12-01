@@ -7,11 +7,13 @@ from drf_spectacular.utils import extend_schema
 
 from glowderma.commerce.api.admin.schemas.common import ACTION_ERRORS
 from glowderma.commerce.api.admin.serializers import (
+    BulkStatusSerializer,
     CancelOrderSerializer,
     ConfirmReturnSerializer,
     OrderDetailSerializer,
     TransitionSerializer,
 )
+from glowderma.core.api.bulk import BulkResultSerializer
 from glowderma.core.api.schema import (
     ADMIN_ERRORS,
     IDEMPOTENCY_KEY_HEADER,
@@ -39,6 +41,18 @@ ORDER_TRANSITION_POST = extend_schema(
     responses={200: OrderDetailSerializer, **ADMIN_ERRORS},
 )
 
+ORDER_BULK_STATUS_POST = extend_schema(
+    operation_id="admin_orders_bulk_status",
+    description="`transition` for up to 50 orders. Every order goes through the single `transition/` "
+    "rules in "
+    "its own transaction: a refusal (`not_found`, `invalid_transition`, `order_busy`, ...) fails that order "
+    "only and is reported in its result (`code` and `message` are the single endpoint's); the others are "
+    "applied. Duplicated ids are processed once; results follow the request order.",
+    parameters=[IDEMPOTENCY_KEY_HEADER],
+    request=BulkStatusSerializer,
+    responses={200: BulkResultSerializer, **ADMIN_ERRORS},
+)
+
 ORDER_RETRY_SHIPMENT_POST = extend_schema(
     operation_id="admin_orders_retry_shipment",
     parameters=[IDEMPOTENCY_KEY_HEADER],
@@ -61,6 +75,7 @@ ORDER_CONFIRM_RETURN_POST = extend_schema(
 
 
 __all__ = [
+    "ORDER_BULK_STATUS_POST",
     "ORDER_CANCEL_POST",
     "ORDER_CONFIRM_RETURN_POST",
     "ORDER_RETRY_SHIPMENT_POST",

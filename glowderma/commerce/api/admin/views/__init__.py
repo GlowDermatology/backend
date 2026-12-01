@@ -17,6 +17,7 @@ from glowderma.commerce.api.admin.views.delivery_issues import (
     OrderIssueCreateView,
 )
 from glowderma.commerce.api.admin.views.order_actions import (
+    OrderBulkStatusView,
     OrderCancelView,
     OrderConfirmReturnView,
     OrderRetryShipmentView,
@@ -38,6 +39,7 @@ __all__ = [
     "DeliveryIssueResolveView",
     "DeliveryIssueViewSet",
     "DeliverySuspensionView",
+    "OrderBulkStatusView",
     "OrderCancelView",
     "OrderConfirmReturnView",
     "OrderDispatchView",

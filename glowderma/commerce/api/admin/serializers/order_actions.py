@@ -14,6 +14,7 @@ from glowderma.commerce.api.admin.serializers.messages import (
     REASON_MIN_LENGTH,
 )
 from glowderma.core import enums
+from glowderma.core.api.bulk import BulkIdsField
 from glowderma.core.api.exceptions import field_error
 from glowderma.core.uzsource import N_
 
@@ -30,6 +31,13 @@ class CancelOrderSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class TransitionSerializer(serializers.Serializer[dict[str, Any]]):
+    status = serializers.ChoiceField(choices=enums.OrderStatus.values)
+
+
+class BulkStatusSerializer(serializers.Serializer[dict[str, Any]]):
+    """``POST orders/bulk-status/``: the single transition's ``status`` for up to 50 orders."""
+
+    ids = BulkIdsField()
     status = serializers.ChoiceField(choices=enums.OrderStatus.values)
 
 
@@ -91,6 +99,7 @@ __all__ = [
     "MESSAGE_CONTENTS_UNVERIFIED",
     "CancelOrderSerializer",
     "ConfirmReturnSerializer",
+    "BulkStatusSerializer",
     "DispatchSerializer",
     "TransitionSerializer",
 ]
