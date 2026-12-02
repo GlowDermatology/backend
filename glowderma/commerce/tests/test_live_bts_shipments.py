@@ -200,12 +200,13 @@ def test_the_lookup_window_starts_the_day_before_the_shipment_row(script: Script
     shipment = Shipment.objects.get(order=order)
     script.on("GET", "/v1/order/list", listing())
     script.on("POST", "/v1/order/add", httpx.Response(200, json=order_document(order.pk)))
-    with override_settings(**LIVE_BTS):
+    # pinned, so "today" cannot roll over between the call and the assertion
+    with override_settings(**LIVE_BTS), pinned_clock(AT + timedelta(hours=1)):
         deliver("bts.create_shipment", order.pk)
+        today = timeutils.local_date(timeutils.now())
     (lookup,) = script.to("GET", "/v1/order/list")
     created = timeutils.local_date(shipment.created_at)
     assert lookup.url.params["beginDate"] == (created - timedelta(days=1)).isoformat()
-    today = timeutils.local_date(timeutils.now())
     assert lookup.url.params["endDate"] == (today + timedelta(days=7)).isoformat()
 
 
@@ -230,7 +231,12 @@ def test_no_bts_call_runs_under_the_order_row_lock(script: Script, monkeypatch: 
     customer's order view never wait for BTS); a second delivery of the same request waits for nothing."""
     from glowderma.core import tasks as core_tasks
 
+    # No dispatcher may run inline: besides ``outbox.enqueue``'s ``.delay``, the storefront's commit hook
+    # calls ``dispatch_outbox.apply_async`` (eager under test) the first time a process sees a clock
+    # window - whether that happens depends on which tests ran before in the worker, and it would deliver
+    # this very message (``bts.create_shipment`` is due) inside ``pay()``, leaving the worker nothing to do.
     monkeypatch.setattr(core_tasks.dispatch_outbox, "delay", lambda *args, **kwargs: None)
+    monkeypatch.setattr(core_tasks.dispatch_outbox, "apply_async", lambda *args, **kwargs: None)
     order = paid_delivery_order()
     message = OutboxMessage.objects.get(topic="bts.create_shipment", payload__order_id=order.pk)
     in_lookup, release = threading.Event(), threading.Event()
