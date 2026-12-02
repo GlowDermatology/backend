@@ -7,6 +7,7 @@ from typing import Any
 from rest_framework import serializers
 
 from glowderma.appointments import selectors
+from glowderma.core import enums
 from glowderma.core.api.fields import AwareDateTimeField
 
 
@@ -39,6 +40,48 @@ class FreeSlotsSerializer(serializers.Serializer[Any]):
     slots = SlotSerializer(many=True)
 
 
+class CalendarQuerySerializer(serializers.Serializer[dict[str, Any]]):
+    """``from`` / ``to`` are declared in ``__init__``: ``from`` is a Python keyword."""
+
+    location_id = serializers.IntegerField(min_value=1, max_value=2_147_483_647)
+    service_id = serializers.IntegerField(min_value=1, max_value=2_147_483_647)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["from"] = serializers.DateField(
+            required=False, help_text="Tashkent day; default today. Clamped to today … the booking horizon."
+        )
+        self.fields["to"] = serializers.DateField(
+            required=False,
+            help_text="Tashkent day, inclusive; default `from` + 30 days. At most 31 days after `from`.",
+        )
+
+
+class CalendarDaySerializer(serializers.Serializer[Any]):
+    date = serializers.DateField()
+    status = serializers.ChoiceField(choices=enums.CalendarDayStatus.values)
+    free_count = serializers.IntegerField(help_text="Free start times that day (0 unless `available`).")
+    first_slot = serializers.CharField(
+        allow_null=True, help_text='The earliest free start, "HH:MM" Tashkent.'
+    )
+
+
+class CalendarNextFreeSerializer(serializers.Serializer[Any]):
+    date = serializers.DateField()
+    start_at = serializers.DateTimeField()
+
+
+class CalendarSerializer(serializers.Serializer[Any]):
+    specialist_id = serializers.IntegerField()
+    location_id = serializers.IntegerField()
+    service_id = serializers.IntegerField()
+    duration_min = serializers.IntegerField()
+    days = CalendarDaySerializer(many=True)
+    next_free = CalendarNextFreeSerializer(
+        allow_null=True, help_text="First free slot of the whole booking horizon (not only the range)."
+    )
+
+
 class AvailabilityQuerySerializer(serializers.Serializer[dict[str, Any]]):
     days = serializers.IntegerField(
         min_value=1,
@@ -68,6 +111,10 @@ class SpecialistNextSlotListSerializer(serializers.Serializer[Any]):
 
 __all__ = [
     "AvailabilityQuerySerializer",
+    "CalendarDaySerializer",
+    "CalendarNextFreeSerializer",
+    "CalendarQuerySerializer",
+    "CalendarSerializer",
     "FreeSlotsSerializer",
     "NextSlotSerializer",
     "SpecialistNextSlotListSerializer",

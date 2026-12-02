@@ -158,6 +158,7 @@ CUSTOMER_TABLE: dict[str, list[str]] = {
     "ProgressState": ["done", "current", "upcoming", "skipped"],
     "LedgerSource": ["online", "store", "admin"],
     "AppointmentScope": ["upcoming", "past"],
+    "CalendarDayStatus": ["available", "full", "off"],
     "AppointmentCancelledBy": ["customer", "admin"],
     "InboxKind": ["promo", "general", "order_status", "appointment"],
     "InboxLinkKind": ["none", "product", "order", "appointment", "url"],

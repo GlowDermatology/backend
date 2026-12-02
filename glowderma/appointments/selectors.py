@@ -22,6 +22,7 @@ from glowderma.professionals.selectors import (
     assigned_locations,
     booking_catalogue,
     day_schedules,
+    format_clock,
     schedules_for_days,
     schedules_for_many,
 )
@@ -463,10 +464,15 @@ def overlaps_busy(frame: DayFrame, start: datetime, end: datetime) -> bool:
     return _overlaps(start, end, frame.busy)
 
 
-def customer_open_overlap(customer_id: int, start: datetime, end: datetime) -> bool:
-    return Appointment.objects.filter(
+def customer_open_overlap(
+    customer_id: int, start: datetime, end: datetime, *, exclude_pk: int | None = None
+) -> bool:
+    rows = Appointment.objects.filter(
         customer_id=customer_id, status__in=OPEN_STATUSES, start__lt=end, end__gt=start
-    ).exists()
+    )
+    if exclude_pk is not None:
+        rows = rows.exclude(pk=exclude_pk)
+    return rows.exists()
 
 
 def customer_open_future_count(customer_id: int, now: datetime | None = None) -> int:
@@ -508,6 +514,127 @@ def can_cancel(appointment: Appointment, now: datetime | None = None) -> bool:
     instant = timeutils.now() if now is None else now
     lead = timedelta(minutes=int(settings.BOOKING_CANCEL_MIN_LEAD_MINUTES))
     return appointment.status in OPEN_STATUSES and appointment.start - instant >= lead
+
+
+def can_reschedule(appointment: Appointment, now: datetime | None = None) -> bool:
+    """``POST appointments/{id}/reschedule/``: the cancel rule (open ∧ ``start − now ≥
+    BOOKING_CANCEL_MIN_LEAD_MINUTES``), so a customer moves only what they may still cancel."""
+    return can_cancel(appointment, now)
+
+
+# --- the booking calendar (``GET specialists/{id}/calendar/``) ---
+
+CALENDAR_MAX_DAYS = 31
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarDay:
+    day: date
+    status: str  # enums.CalendarDayStatus
+    free_count: int
+    first_slot: str | None  # "HH:MM" Tashkent
+
+
+@dataclass(frozen=True, slots=True)
+class SpecialistCalendar:
+    professional_id: int
+    location_id: int
+    service_id: int
+    duration_min: int
+    days: list[CalendarDay]
+    next_free: datetime | None  # the first free slot of the whole booking horizon
+
+
+def _blocked_all_day(frame: DayFrame) -> bool:
+    """Whether the blocks (blocked periods and the recurring break) cover every minute of the day's hours."""
+    if frame.hours is None:
+        return False
+    cursor, hours_end = frame.hours
+    for start, end in sorted(frame.blocks):
+        if start > cursor:
+            return False
+        cursor = max(cursor, end)
+    return cursor >= hours_end
+
+
+def specialist_calendar(
+    professional: Professional,
+    service: Service,
+    location_id: int,
+    date_from: date,
+    date_to: date,
+    now: datetime | None = None,
+) -> SpecialistCalendar:
+    """Day statuses of ``date_from … date_to`` (already clamped to today … the horizon) and the first free
+    slot of the whole horizon, by the rule of :func:`free_slots` (:func:`frame_slots`) for every day.
+
+    Five queries whatever the length of the range: the specialist's overrides, weekly rows and blocks over the
+    whole horizon (:func:`schedules_for_days`, 3) and one read of the specialist's open appointments touching
+    it. ``off`` = the specialist does not work that day (no hours, a closed clinic, blocks covering all
+    the hours, another clinic that day), ``full`` = working but no free slot (lead-time cut-offs included)."""
+    instant = timeutils.now() if now is None else now
+    today = customer_today(instant)
+    horizon = [
+        today + timedelta(days=offset) for offset in range((booking_horizon_end(instant) - today).days + 1)
+    ]
+    schedules = schedules_for_days(professional, horizon)
+    span_start, _ = timeutils.day_bounds(horizon[0])
+    _, span_end = timeutils.day_bounds(horizon[-1])
+    busy = list(
+        Appointment.objects.filter(
+            professional_id=professional.pk, status__in=OPEN_STATUSES, start__lt=span_end, end__gt=span_start
+        ).values_list("start", "end")
+    )
+    earliest = instant + lead_time()
+    cache: dict[date, tuple[DayFrame, list[datetime]]] = {}
+
+    def day_slots(day: date) -> tuple[DayFrame, list[datetime]]:
+        if day not in cache:
+            day_start, day_end = timeutils.day_bounds(day)
+            frame = frame_of(schedules[day], day, [(s, e) for s, e in busy if s < day_end and e > day_start])
+            slots = (
+                frame_slots(
+                    frame,
+                    step_min=professional.slot_step_min,
+                    duration_min=service.duration_min,
+                    earliest=earliest,
+                )
+                if frame.location_id == location_id
+                else []
+            )
+            cache[day] = (frame, slots)
+        return cache[day]
+
+    days: list[CalendarDay] = []
+    current = date_from
+    while current <= date_to:
+        frame, slots = day_slots(current)
+        if frame.location_id != location_id:
+            status = enums.CalendarDayStatus.OFF
+        elif slots:
+            status = enums.CalendarDayStatus.AVAILABLE
+        elif _blocked_all_day(frame):
+            status = enums.CalendarDayStatus.OFF
+        else:
+            status = enums.CalendarDayStatus.FULL
+        days.append(
+            CalendarDay(
+                day=current,
+                status=status,
+                free_count=len(slots),
+                first_slot=format_clock(slots[0].astimezone(timeutils.TASHKENT).time()) if slots else None,
+            )
+        )
+        current += timedelta(days=1)
+    next_free = next((slots[0] for _, slots in map(day_slots, horizon) if slots), None)
+    return SpecialistCalendar(
+        professional_id=professional.pk,
+        location_id=location_id,
+        service_id=service.pk,
+        duration_min=service.duration_min,
+        days=days,
+        next_free=next_free,
+    )
 
 
 # --- the public booking catalogue (C§2.11: specialists and services) ---

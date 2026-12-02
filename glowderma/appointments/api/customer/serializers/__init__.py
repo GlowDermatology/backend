@@ -13,6 +13,7 @@ from glowderma.appointments.api.customer.serializers.bookings import (
     BookingSerializer,
     CancelSerializer,
     CustomerAppointmentSerializer,
+    RescheduleSerializer,
 )
 from glowderma.appointments.api.customer.serializers.catalogue import (
     ClinicHoursSerializer,
@@ -34,6 +35,10 @@ from glowderma.appointments.api.customer.serializers.fields import (
 )
 from glowderma.appointments.api.customer.serializers.slots import (
     AvailabilityQuerySerializer,
+    CalendarDaySerializer,
+    CalendarNextFreeSerializer,
+    CalendarQuerySerializer,
+    CalendarSerializer,
     FreeSlotsSerializer,
     NextSlotSerializer,
     SlotSerializer,
@@ -49,6 +54,10 @@ __all__ = [
     "AvailabilityQuerySerializer",
     "AppointmentSpecialistSerializer",
     "BookingSerializer",
+    "CalendarDaySerializer",
+    "CalendarNextFreeSerializer",
+    "CalendarQuerySerializer",
+    "CalendarSerializer",
     "CancelSerializer",
     "ClinicHoursSerializer",
     "ClinicListSerializer",
@@ -57,6 +66,7 @@ __all__ = [
     "FreeSlotsSerializer",
     "LocationSerializer",
     "NextSlotSerializer",
+    "RescheduleSerializer",
     "ServiceListSerializer",
     "ServiceOfferSerializer",
     "SlotSerializer",

@@ -595,6 +595,15 @@ class AppointmentScope(TextChoices):
     PAST = "past"
 
 
+class CalendarDayStatus(TextChoices):
+    """``GET specialists/{id}/calendar/`` day status: ``off`` = the specialist does not work that day (no
+    hours, closure, blocked period or day off), ``full`` = working but no free slot, else ``available``."""
+
+    AVAILABLE = "available"
+    FULL = "full"
+    OFF = "off"
+
+
 class AppointmentCancelledBy(TextChoices):
     """The literals of ``appointments.Appointment.CancelledBy``."""
 
@@ -955,6 +964,7 @@ CONTRACT_ENUMS: tuple[type[TextChoices], ...] = (
     ProgressState,
     LedgerSource,
     AppointmentScope,
+    CalendarDayStatus,
     AppointmentCancelledBy,
     InboxKind,
     InboxLinkKind,

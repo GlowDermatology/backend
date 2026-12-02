@@ -81,6 +81,7 @@ def test_migrate_zero_and_forward_again() -> None:
         "0004_uz_choice_labels",
         "0005_uz_field_labels",
         "0006_appointment_clinic",
+        "0007_customer_reschedule_event",
     }
     # going below 0006 also unapplied professionals.0011+ (the service split depends on our 0006): a plain
     # ``migrate`` restores them, so the next test's flush finds the current tables

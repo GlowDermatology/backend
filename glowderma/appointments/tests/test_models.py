@@ -267,12 +267,16 @@ def test_event_actor_by_source_and_source_by_type() -> None:
     violates("apptevent_actor_by_source", create, appointment=appointment, source="system", actor=staff)
     for type_ in ("confirmed", "rejected", "attended", "rescheduled"):
         violates("apptevent_source_by_type", create, appointment=appointment, source="system", type=type_)
-        violates("apptevent_source_by_type", create, appointment=appointment, source="customer", type=type_)
+        if type_ != "rescheduled":  # a customer moves their own appointment (migration 0007)
+            violates(
+                "apptevent_source_by_type", create, appointment=appointment, source="customer", type=type_
+            )
         create(appointment=appointment, source="admin", actor=staff, type=type_)
     create(appointment=appointment, source="admin", actor=staff, type="requested")
     create(appointment=appointment, source="customer", type="cancelled")
     create(appointment=appointment, source="system", type="cancelled")
-    assert AppointmentEvent.objects.count() == 7
+    create(appointment=appointment, source="customer", type="rescheduled")
+    assert AppointmentEvent.objects.count() == 8
     assert list(staff.appointment_events.order_by("id").values_list("type", flat=True)) == [
         "confirmed",
         "rejected",

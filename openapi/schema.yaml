@@ -15573,6 +15573,131 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerErrorEnvelope'
           description: ''
+  /api/v1/appointments/{id}/reschedule/:
+    post:
+      operationId: customer_appointments_reschedule
+      description: 'Move an own `requested`/`confirmed` appointment to a new `start`
+        (aware datetime), optionally at another `location_id` or for another `service_id`
+        of the same specialist (the specialist never changes). Allowed while `can_reschedule`
+        (the cancel rule), else 409 `reschedule_not_allowed`. The start is checked
+        like booking (lead time, horizon, grid, hours, busy, own overlap; the appointment''s
+        own slot counts as free): `in_past`, `out_of_range`, `invalid`, `outside_working_hours`,
+        `slot_unavailable` on `start`; a lost race answers 409 `slot_taken`; a start
+        equal to the current slot answers 400 `invalid` on `start`. Status unchanged;
+        event `rescheduled` (by the customer) and a `push.appointment` notice follow.
+        404 for another customer''s appointment.'
+      parameters:
+      - in: header
+        name: Accept-Language
+        schema:
+          type: string
+        description: First supported tag among uz, ru, en in q-order; else the customer's
+          language, else uz.
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Client-generated UUID; replays return the stored response with
+          `Idempotent-Replayed: true`.'
+        required: true
+      - in: header
+        name: X-GD-App-Version
+        schema:
+          type: string
+          pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+        description: App version, required with `ios`/`android` (below the platform's
+          minimum → 426 `app_update_required`); optional for `web`, where no minimum
+          applies.
+      - in: header
+        name: X-GD-Device-Id
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,128}$
+        description: Firebase installation id of this app install (an identifier,
+          not a secret).
+        required: true
+      - in: header
+        name: X-GD-Platform
+        schema:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        description: Device platform (`OrderChannel` literals); `web` = the website's
+          server-side BFF.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleRequest'
+        required: true
+      security:
+      - CustomerJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAppointment'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
   /api/v1/auth/login/:
     post:
       operationId: customer_auth_login
@@ -23366,6 +23491,116 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerErrorEnvelope'
           description: ''
+  /api/v1/specialists/{id}/calendar/:
+    get:
+      operationId: customer_specialist_calendar_list
+      description: 'A status per Tashkent day of `from … to` (default today … +30
+        days; at most 31 days, else 400 on `to`; clamped to today … the booking horizon)
+        for one specialist, service and clinic, by the rules of `specialists/{id}/slots/`
+        computed in one pass: `available` (`free_count` > 0, `first_slot`), `full`
+        (working, no free start incl. the lead-time cut-off today) or `off` (no hours,
+        closure, blocked day, day off or another clinic). `next_free` is the first
+        free slot of the whole booking horizon, whatever the range. Cached publicly
+        for 60 s.'
+      parameters:
+      - in: header
+        name: Accept-Language
+        schema:
+          type: string
+        description: First supported tag among uz, ru, en in q-order; else the customer's
+          language, else uz.
+      - in: header
+        name: X-GD-App-Version
+        schema:
+          type: string
+          pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+        description: App version, required with `ios`/`android` (below the platform's
+          minimum → 426 `app_update_required`); optional for `web`, where no minimum
+          applies.
+      - in: header
+        name: X-GD-Device-Id
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,128}$
+        description: Firebase installation id of this app install (an identifier,
+          not a secret).
+      - in: header
+        name: X-GD-Platform
+        schema:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        description: Device platform (`OrderChannel` literals); `web` = the website's
+          server-side BFF.
+      - in: query
+        name: from
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: location_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      tags:
+      - specialists
+      security:
+      - CustomerJWT: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
   /api/v1/specialists/{id}/slots/:
     get:
       operationId: customer_specialist_slots_list
@@ -25544,6 +25779,76 @@ components:
       required:
       - ids
       - status
+    Calendar:
+      type: object
+      properties:
+        specialist_id:
+          type: integer
+        location_id:
+          type: integer
+        service_id:
+          type: integer
+        duration_min:
+          type: integer
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDay'
+        next_free:
+          allOf:
+          - $ref: '#/components/schemas/CalendarNextFree'
+          nullable: true
+          description: First free slot of the whole booking horizon (not only the
+            range).
+      required:
+      - days
+      - duration_min
+      - location_id
+      - next_free
+      - service_id
+      - specialist_id
+    CalendarDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/CalendarDayStatusEnum'
+        free_count:
+          type: integer
+          description: Free start times that day (0 unless `available`).
+        first_slot:
+          type: string
+          nullable: true
+          description: The earliest free start, "HH:MM" Tashkent.
+      required:
+      - date
+      - first_slot
+      - free_count
+      - status
+    CalendarDayStatusEnum:
+      enum:
+      - available
+      - full
+      - 'off'
+      type: string
+      description: |-
+        * `available` - available
+        * `full` - full
+        * `off` - off
+    CalendarNextFree:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        start_at:
+          type: string
+          format: date-time
+      required:
+      - date
+      - start_at
     CampaignTest:
       type: object
       description: '``NotificationRecord.tests[]``: one test push of a revision to
@@ -26688,8 +26993,14 @@ components:
         can_cancel:
           type: boolean
           readOnly: true
+        can_reschedule:
+          type: boolean
+          readOnly: true
+          description: 'Same rule as `can_cancel`: `POST appointments/{id}/reschedule/`
+            is allowed.'
       required:
       - can_cancel
+      - can_reschedule
       - cancelled_at
       - cancelled_by
       - confirmed_at
@@ -34448,6 +34759,27 @@ components:
       description: |-
         * `app` - app
         * `admin` - admin
+    RescheduleRequest:
+      type: object
+      description: 'The specialist never changes: only the start, and optionally the
+        clinic and the service.'
+      properties:
+        start:
+          type: string
+          format: date-time
+        location_id:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: 'Default: the booked clinic.'
+        service_id:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: 'Default: the booked service (one of the same specialist''s
+            active services otherwise).'
+      required:
+      - start
     ResetPasswordRequest:
       type: object
       properties:

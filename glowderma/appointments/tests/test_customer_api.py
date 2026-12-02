@@ -410,6 +410,7 @@ def test_booking_happy_path(clock: None, customer: Customer, customer_client: AP
         "cancelled_at": None,
         "cancelled_by": None,
         "can_cancel": True,
+        "can_reschedule": True,
     }
     assert (appointment.requested_via, appointment.created_by_id, appointment.customer_id) == (
         "app",
