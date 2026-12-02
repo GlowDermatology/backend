@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.conf import settings
-from django.db.models import Count, Max, Min, Q, QuerySet
-from django.db.models.functions import TruncDate
+from django.db.models import Count, IntegerField, Max, Min, Q, QuerySet, Subquery, Sum, Value
+from django.db.models.functions import Coalesce, TruncDate, TruncDay, TruncHour
 
 from glowderma.appointments.models import OPEN_STATUSES, Appointment
 from glowderma.core import enums, timeutils
@@ -284,6 +284,117 @@ def upcoming_count(customer_id: int, now: datetime | None = None) -> int:
     return Appointment.objects.filter(
         customer_id=customer_id, status__in=OPEN_STATUSES, start__gte=instant
     ).count()
+
+
+@dataclass(frozen=True, slots=True)
+class AppointmentActivity:
+    """``admin/activity/``: the newest booking (customer and specialist loaded) and how many were created
+    after the ``since`` instant (0 without one)."""
+
+    latest: Appointment | None
+    new_count: int
+
+
+def appointment_activity(since: datetime | None) -> AppointmentActivity:
+    """The newest booking (by ``created_at``) and the count created strictly after ``since`` in **one** query
+    (a scalar subquery over ``appointment_created_idx``, evaluated for the single returned row)."""
+    rows = Appointment.objects.select_related("customer", "professional").order_by("-created_at", "-id")
+    if since is not None:
+        newer = (
+            Appointment.objects.filter(created_at__gt=since)
+            .order_by()
+            .annotate(group=Value(1))
+            .values("group")
+            .annotate(n=Count("id"))
+            .values("n")
+        )
+        rows = rows.annotate(new_count=Coalesce(Subquery(newer, output_field=IntegerField()), Value(0)))
+    latest = rows.first()
+    return AppointmentActivity(latest, int(getattr(latest, "new_count", 0) or 0))
+
+
+@dataclass(frozen=True, slots=True)
+class AppointmentStats:
+    """Appointment figures of a window (``reporting`` dashboard): see :func:`appointment_stats`."""
+
+    booked: int
+    completed: int
+    cancelled: int
+    no_show: int
+    revenue: int
+
+
+BOOKED_STATUSES = (
+    enums.AppointmentStatus.REQUESTED,
+    enums.AppointmentStatus.CONFIRMED,
+    enums.AppointmentStatus.ATTENDED,
+)
+LOST_STATUSES = (enums.AppointmentStatus.CANCELLED, enums.AppointmentStatus.REJECTED)
+
+
+def appointment_stats(
+    windows: Sequence[tuple[datetime, datetime]], now: datetime | None = None
+) -> list[AppointmentStats]:
+    """:class:`AppointmentStats` of each ``[start, end)`` window of ``windows`` (appointments whose ``start``
+    lies in it), all computed in **one** query. ``booked`` = requested, confirmed or attended (every
+    appointment that was not cancelled or rejected); ``completed`` = attended; ``cancelled`` = cancelled or
+    rejected; ``no_show`` = confirmed, never marked attended, and already over (``end <= now``);
+    ``revenue`` = Σ ``price`` of the attended ones (so'm, the price snapshotted at booking)."""
+    instant = timeutils.now() if now is None else now
+    if not windows:
+        return []
+    aggregates: dict[str, Any] = {}
+    for index, (start, end) in enumerate(windows):
+        inside = Q(start__gte=start, start__lt=end)
+        aggregates[f"booked_{index}"] = Count("id", filter=inside & Q(status__in=BOOKED_STATUSES))
+        aggregates[f"completed_{index}"] = Count(
+            "id", filter=inside & Q(status=enums.AppointmentStatus.ATTENDED)
+        )
+        aggregates[f"cancelled_{index}"] = Count("id", filter=inside & Q(status__in=LOST_STATUSES))
+        aggregates[f"no_show_{index}"] = Count(
+            "id", filter=inside & Q(status=enums.AppointmentStatus.CONFIRMED, end__lte=instant)
+        )
+        aggregates[f"revenue_{index}"] = Sum(
+            "price", filter=inside & Q(status=enums.AppointmentStatus.ATTENDED)
+        )
+    low = min(start for start, _ in windows)
+    high = max(end for _, end in windows)
+    row = Appointment.objects.filter(start__gte=low, start__lt=high).order_by().aggregate(**aggregates)
+    return [
+        AppointmentStats(
+            booked=int(row[f"booked_{index}"] or 0),
+            completed=int(row[f"completed_{index}"] or 0),
+            cancelled=int(row[f"cancelled_{index}"] or 0),
+            no_show=int(row[f"no_show_{index}"] or 0),
+            revenue=int(row[f"revenue_{index}"] or 0),
+        )
+        for index in range(len(windows))
+    ]
+
+
+def booked_in_buckets(start: datetime, end: datetime, unit: str) -> dict[datetime, int]:
+    """``{bucket start (Tashkent, aware): booked appointments}`` whose ``start`` lies in ``[start, end)``
+    (the ``booked`` rule of :func:`appointment_stats`); ``unit`` ``hour`` / ``day``. One query."""
+    trunc = TruncHour if unit == enums.DashboardBucket.HOUR else TruncDay
+    rows = (
+        Appointment.objects.filter(start__gte=start, start__lt=end, status__in=BOOKED_STATUSES)
+        .annotate(bucket=trunc("start", tzinfo=timeutils.TASHKENT))
+        .order_by()
+        .values("bucket")
+        .annotate(n=Count("id"))
+        .values_list("bucket", "n")
+    )
+    return {bucket.astimezone(timeutils.TASHKENT): int(n) for bucket, n in rows}
+
+
+def customer_history(customer_id: int) -> QuerySet[Appointment]:
+    """``GET customers/{id}/appointments/``: every appointment of the customer, any status, newest ``start``
+    first (ties by id), with the specialist, service and clinic loaded."""
+    return (
+        Appointment.objects.filter(customer_id=customer_id)
+        .select_related("service", "professional", "location")
+        .order_by("-start", "-id")
+    )
 
 
 # --- M2 (plan §1 P0): the appointment part of the dormant-account rule (customer contract §2.2.3) ---

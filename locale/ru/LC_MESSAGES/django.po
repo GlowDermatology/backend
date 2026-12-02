@@ -1180,6 +1180,10 @@ msgstr "Зарегистрирована в Billz: %(at)s"
 msgid "Billz’ga yuborilgan"
 msgstr "Отправлено в Billz"
 
+#: model metadata
+msgid "Binafsha"
+msgstr "Фиолетовый"
+
 #: admin history (professionals.Professional)
 msgid "Bio (en)"
 msgstr "Биография (en)"
@@ -3270,6 +3274,10 @@ msgid "Kosmetologiya"
 msgstr "Косметология"
 
 #: model metadata
+msgid "Ko‘k"
+msgstr "Синий"
+
+#: model metadata
 msgid "Ko‘p sotilgan"
 msgstr "Хиты продаж"
 
@@ -3311,6 +3319,10 @@ msgstr "На проверке"
 #: glowderma/assistant/templates/assistant/console/prompt_version.html
 msgid "Ko‘rsatmalar"
 msgstr "Инструкции"
+
+#: model metadata
+msgid "Kulrang"
+msgstr "Серый"
 
 #: config/settings/ops_admin.py
 msgid "Kun ish vaqti"
@@ -3597,6 +3609,10 @@ msgid "Mas’ul telefoni"
 msgstr "Телефон ответственного"
 
 #: model metadata
+msgid "Matn"
+msgstr "Текст"
+
+#: model metadata
 msgid "Matn chapda"
 msgstr "Текст слева"
 
@@ -3717,6 +3733,14 @@ msgstr "Отменено клиентом"
 msgid "Mijoz guruhga qoida orqali kiradi."
 msgstr "Клиент входит в группу по правилу."
 
+#: model metadata
+msgid "Mijoz izohi"
+msgstr "Заметка о клиенте"
+
+#: model metadata
+msgid "Mijoz izohlari"
+msgstr "Заметки о клиентах"
+
 #: glowderma/accounts/admin/auth_sessions.py
 msgid "Mijoz sessiyasini tugatish"
 msgstr "Завершить сеанс клиента"
@@ -3740,6 +3764,22 @@ msgstr "Клиент и всё, что ему принадлежит, удаля
 #: glowderma/appointments/services.py
 msgid "Mijoz yangi filialga rozi bo‘lganini tasdiqlang."
 msgstr "Подтвердите, что клиент согласился на новый филиал."
+
+#: model metadata
+msgid "Mijoz yorlig‘i"
+msgstr "Метка клиента"
+
+#: model metadata
+msgid "Mijoz yorlig‘i ulanishi"
+msgstr "Связь метки с клиентом"
+
+#: model metadata
+msgid "Mijoz yorlig‘i ulanishlari"
+msgstr "Связи меток с клиентами"
+
+#: model metadata
+msgid "Mijoz yorliqlari"
+msgstr "Метки клиентов"
 
 #: glowderma.core.labels.REFUND_MANUAL_CLICK
 msgid "Mijozga qo‘lda to‘lang, so‘ng «Qaytarildi» deb belgilang"
@@ -3820,6 +3860,10 @@ msgstr "Ориентир (ru)"
 #: admin history (professionals.Location)
 msgid "Mo‘ljal (uz)"
 msgstr "Ориентир (uz)"
+
+#: model metadata
+msgid "Muallif"
+msgstr "Автор"
 
 #: model metadata
 msgid "Muddati o‘tdi"
@@ -4115,14 +4159,17 @@ msgid "Nomi"
 msgstr "Название"
 
 #: admin history (professionals.Location)
+#: model metadata
 msgid "Nomi (en)"
 msgstr "Название (en)"
 
 #: admin history (professionals.Location)
+#: model metadata
 msgid "Nomi (ru)"
 msgstr "Название (ru)"
 
 #: admin history (professionals.Location)
+#: model metadata
 msgid "Nomi (uz)"
 msgstr "Название (uz)"
 
@@ -4260,6 +4307,10 @@ msgstr "Адрес самовывоза"
 #: glowderma.core.labels.ORDER_EXPORT_HEADERS
 msgid "Olish usuli"
 msgstr "Способ получения"
+
+#: model metadata
+msgid "Oltin"
+msgstr "Золотой"
 
 #: glowderma/delivery/admin.py
 msgid "Ombor"
@@ -4858,6 +4909,10 @@ msgstr "Значение должно быть не меньше {limit}."
 msgid "Qiymat {limit} dan oshmasin."
 msgstr "Значение не должно превышать {limit}."
 
+#: model metadata
+msgid "Qizil"
+msgstr "Красный"
+
 #: glowderma/notifications/admin.py
 msgid "Qoidalar"
 msgstr "Правила"
@@ -4986,6 +5041,10 @@ msgstr "Отклонено"
 #: model metadata
 msgid "Rad etilgan"
 msgstr "Отклонено"
+
+#: model metadata
+msgid "Rang"
+msgstr "Цвет"
 
 #: glowderma/assistant/console/forms.py
 msgid "Ranglar #rrggbb ko‘rinishida bo‘lsin."
@@ -5546,6 +5605,7 @@ msgid "Slot qadami (daq.)"
 msgstr "Шаг слота (мин.)"
 
 #: glowderma.core.labels.CATEGORY_EXPORT_HEADERS
+#: model metadata
 msgid "Slug"
 msgstr "Slug"
 
@@ -5853,6 +5913,7 @@ msgstr "История: %(title)s"
 
 #: admin history (professionals.Location)
 #: glowderma.core.labels.CATEGORY_EXPORT_HEADERS
+#: model metadata
 msgid "Tartib"
 msgstr "Порядок"
 
@@ -6780,6 +6841,10 @@ msgid "Yaratilmagan"
 msgstr "Не создано"
 
 #: model metadata
+msgid "Yashil"
+msgstr "Зелёный"
+
+#: model metadata
 msgid "Yashirildi"
 msgstr "Скрыто"
 
@@ -6876,6 +6941,7 @@ msgid "Yoqilgan"
 msgstr "Включено"
 
 #: admin history (professionals.BlockedPeriod)
+#: model metadata
 msgid "Yorliq"
 msgstr "Метка"
 

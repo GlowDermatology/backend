@@ -1,10 +1,11 @@
 """Read-side helpers of `reporting` for the shell (contract §2.10 ``dashboard/`` and ``nav-counts/``, §2.13
-``audit-log/``). ``reporting`` owns no tables: it composes the lower modules' selectors (design 03 §6.4).
+``audit-log/``, ``activity/`` and ``search/``). ``reporting`` owns no tables: it composes the lower
+modules' selectors (design 03 §6.4).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, TypedDict
 
@@ -115,8 +116,49 @@ def nav_counts() -> dict[str, int]:
     }
 
 
+ACTIVITY_MAX_AGE = timedelta(hours=24)
+
+
+def activity(since: datetime | None, now: datetime | None = None) -> dict[str, Any]:
+    """``GET activity/``: the nav counts, the newest order and booking and how many of each were created
+    strictly after ``since`` (an instant older than 24 hours is clamped to 24 hours ago, one in the future
+    to now; no ``since`` -> 0). Five queries: the three nav counts and one per newest-row lookup (each carries
+    its own ``new`` count)."""
+    instant = now or timeutils.now()
+    if since is not None:
+        since = min(max(since, instant - ACTIVITY_MAX_AGE), instant)
+    order_activity = commerce_selectors.order_activity(since)
+    visit_activity = appointment_selectors.appointment_activity(since)
+    order = order_activity.latest
+    visit = visit_activity.latest
+    return {
+        **nav_counts(),
+        "latest_order": None
+        if order is None
+        else {
+            "id": order.pk,
+            "created_at": order.created_at,
+            "total": order.total,
+            "customer_name": order.customer.name,
+        },
+        "latest_appointment": None
+        if visit is None
+        else {
+            "id": visit.pk,
+            "created_at": visit.created_at,
+            "start": visit.start,
+            "specialist_name": visit.professional.name,
+            "customer_name": visit.customer.name,
+        },
+        "new_orders": order_activity.new_count,
+        "new_appointments": visit_activity.new_count,
+        "generated_at": instant,
+    }
+
+
 # --- dashboard (contract §2.10, design 03 §6.4) -------------------------------------------------------------
 
+TOP_PRODUCTS = 5
 HOUR_BUCKET_MAX_DAYS = 2  # custom ranges of ≤ 2 days are bucketed by hour
 CUSTOM_MAX_DAYS = 366
 WEEK_DAYS = 7
@@ -199,6 +241,11 @@ def customer_stats(start: datetime, end: datetime) -> dict[str, int]:
     }
 
 
+def customers_registered(start: datetime, end: datetime) -> int:
+    """Customers registered in ``[start, end)`` (since-deleted ones included)."""
+    return Customer.objects.filter(registered_at__gte=start, registered_at__lt=end).count()
+
+
 def bts_polling_failing() -> bool:
     """``attention.bts_polling_failing`` (admin §2.10, customer contract §2.13.3): the last BTS polling run
     stopped on transport failures or tracked no parcel (``IntegrationState(bts).consecutive_failures >
@@ -211,6 +258,7 @@ def dashboard(window: DashboardWindow, now: datetime | None = None) -> dict[str,
     """``GET dashboard/``: buckets (``revenue`` = payments confirmed in the bucket net of their succeeded
     refunds; ``orders`` = orders created in the bucket), the previous period's orders, stats, attention."""
     instant = now or timeutils.now()
+    previous_orders = commerce_selectors.count_created(*window.previous)
     orders = commerce_selectors.orders_in_buckets(window.start, window.end, window.bucket)
     revenue = payment_selectors.revenue_buckets(window.start, window.end, window.bucket)
     buckets = [
@@ -219,15 +267,21 @@ def dashboard(window: DashboardWindow, now: datetime | None = None) -> dict[str,
     ]
     products = catalog_selectors.product_counts()
     pending = appointment_selectors.pending_summary(instant)
+    previous_start, previous_end = window.previous
+    current_visits, previous_visits = appointment_selectors.appointment_stats(
+        [(window.start, window.end), (previous_start, previous_end)], instant
+    )
+    booked = appointment_selectors.booked_in_buckets(window.start, window.end, window.bucket)
+    orders_count = sum(orders.get(start, 0) for start in bucket_starts(window))
     return {
         "range": window.range,
         "from": window.first,
         "to": window.last,
         "bucket": window.bucket,
         "buckets": buckets,
-        "previous_period_orders": commerce_selectors.count_created(*window.previous),
+        "previous_period_orders": previous_orders,
         "stats": {
-            "orders": sum(bucket["orders"] for bucket in buckets),
+            "orders": orders_count,
             "revenue": sum(bucket["revenue"] for bucket in buckets),
             **customer_stats(window.start, window.end),
             "out_of_stock": products["out_of_stock"],
@@ -242,6 +296,21 @@ def dashboard(window: DashboardWindow, now: datetime | None = None) -> dict[str,
             "cashback_policy_missing": loyalty_selectors.cashback_policy_missing(instant),
             "yandex_failing": delivery_admin.yandex_failing(),
         },
+        "previous": {
+            "orders": previous_orders,
+            "revenue": sum(payment_selectors.revenue_buckets(previous_start, previous_end, DAY).values()),
+            "new_customers": customers_registered(previous_start, previous_end),
+        },
+        "appointments": asdict(current_visits),
+        "previous_appointments": asdict(previous_visits),
+        "appointment_buckets": [
+            {"start": start, "count": booked.get(start, 0)} for start in bucket_starts(window)
+        ],
+        "top_products": [
+            {"id": row.product_id, "name": row.name, "quantity": row.quantity, "revenue": row.revenue}
+            for row in commerce_selectors.top_products(window.start, window.end, limit=TOP_PRODUCTS)
+        ],
+        "orders_by_status": commerce_selectors.status_breakdown(window.start, window.end),
         # order-state counters as the orders stand now (not windowed by ``range``)
         "fulfilment": delivery_admin.fulfilment_counts(instant),
         "generated_at": instant,

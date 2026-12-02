@@ -45,7 +45,11 @@ from glowderma.core.models import AuditEntry, IdempotencyRecord, OutboxMessage
 from glowderma.core.tests.console import confirm, console_client, denied, messages_of, user_of
 from glowderma.customers import services
 from glowderma.customers.admin import PURGE_REFUSALS
-from glowderma.customers.tests.factories import WishlistItemFactory
+from glowderma.customers.tests.factories import (
+    CustomerNoteFactory,
+    CustomerTagLinkFactory,
+    WishlistItemFactory,
+)
 from glowderma.customers.tests.p1_support import (
     PASSWORD,
     TERMS,
@@ -99,6 +103,8 @@ CUSTOMER_RELATIONS = {
     "notifications.CampaignRecipient.customer",
     "notifications.InboxNotification.customer",
     "customers.WishlistItem.customer",  # CASCADE
+    "customers.CustomerNote.customer",  # deleted by the purge (staff notes)
+    "customers.CustomerTagLink.customer",  # deleted by the purge (the tags stay)
     "analytics.AnalyticsEvent.customer",  # SET_NULL: the events stay, anonymous
 }
 # The columns outside those relations that copy the phone or the e-mail address.
@@ -161,6 +167,8 @@ def rich_customer() -> Customer:
         audience_type=enums.AudienceType.CUSTOMER, audience_customer=customer, audience_phone=PHONE
     )
     WishlistItemFactory.create(customer=customer)
+    CustomerNoteFactory.create(customer=customer)
+    CustomerTagLinkFactory.create(customer=customer)
     AnalyticsEventFactory.create(customer=customer)
     code = SmsCodeFactory.create(phone=PHONE)
     SmsCodeFactory.create(phone="", email=EMAIL, purpose=SmsCode.Purpose.VERIFY_EMAIL)

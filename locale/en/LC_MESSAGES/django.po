@@ -1114,6 +1114,10 @@ msgstr "Recorded in Billz: %(at)s"
 msgid "Billz’ga yuborilgan"
 msgstr "Sent to Billz"
 
+#: model metadata
+msgid "Binafsha"
+msgstr "Purple"
+
 #: admin history (professionals.Professional)
 msgid "Bio (en)"
 msgstr "Bio (en)"
@@ -3196,6 +3200,10 @@ msgid "Kosmetologiya"
 msgstr "Cosmetology"
 
 #: model metadata
+msgid "Ko‘k"
+msgstr "Blue"
+
+#: model metadata
 msgid "Ko‘p sotilgan"
 msgstr "Bestsellers"
 
@@ -3237,6 +3245,10 @@ msgstr "Under review"
 #: glowderma/assistant/templates/assistant/console/prompt_version.html
 msgid "Ko‘rsatmalar"
 msgstr "Instructions"
+
+#: model metadata
+msgid "Kulrang"
+msgstr "Gray"
 
 #: config/settings/ops_admin.py
 msgid "Kun ish vaqti"
@@ -3523,6 +3535,10 @@ msgid "Mas’ul telefoni"
 msgstr "Contact phone"
 
 #: model metadata
+msgid "Matn"
+msgstr "Text"
+
+#: model metadata
 msgid "Matn chapda"
 msgstr "Text on the left"
 
@@ -3643,6 +3659,14 @@ msgstr "Cancelled by customer"
 msgid "Mijoz guruhga qoida orqali kiradi."
 msgstr "The customer belongs to the group through a rule."
 
+#: model metadata
+msgid "Mijoz izohi"
+msgstr "Customer note"
+
+#: model metadata
+msgid "Mijoz izohlari"
+msgstr "Customer notes"
+
 #: glowderma/accounts/admin/auth_sessions.py
 msgid "Mijoz sessiyasini tugatish"
 msgstr "End customer session"
@@ -3666,6 +3690,22 @@ msgstr "The customer and everything that belongs to them is deleted for good: pr
 #: glowderma/appointments/services.py
 msgid "Mijoz yangi filialga rozi bo‘lganini tasdiqlang."
 msgstr "Confirm that the customer agreed to the new clinic."
+
+#: model metadata
+msgid "Mijoz yorlig‘i"
+msgstr "Customer tag"
+
+#: model metadata
+msgid "Mijoz yorlig‘i ulanishi"
+msgstr "Customer tag link"
+
+#: model metadata
+msgid "Mijoz yorlig‘i ulanishlari"
+msgstr "Customer tag links"
+
+#: model metadata
+msgid "Mijoz yorliqlari"
+msgstr "Customer tags"
 
 #: glowderma.core.labels.REFUND_MANUAL_CLICK
 msgid "Mijozga qo‘lda to‘lang, so‘ng «Qaytarildi» deb belgilang"
@@ -3746,6 +3786,10 @@ msgstr "Directions (ru)"
 #: admin history (professionals.Location)
 msgid "Mo‘ljal (uz)"
 msgstr "Directions (uz)"
+
+#: model metadata
+msgid "Muallif"
+msgstr "Author"
 
 #: model metadata
 msgid "Muddati o‘tdi"
@@ -4039,14 +4083,17 @@ msgid "Nomi"
 msgstr "Name"
 
 #: admin history (professionals.Location)
+#: model metadata
 msgid "Nomi (en)"
 msgstr "Name (en)"
 
 #: admin history (professionals.Location)
+#: model metadata
 msgid "Nomi (ru)"
 msgstr "Name (ru)"
 
 #: admin history (professionals.Location)
+#: model metadata
 msgid "Nomi (uz)"
 msgstr "Name (uz)"
 
@@ -4182,6 +4229,10 @@ msgstr "Pickup address"
 #: glowderma.core.labels.ORDER_EXPORT_HEADERS
 msgid "Olish usuli"
 msgstr "Fulfilment"
+
+#: model metadata
+msgid "Oltin"
+msgstr "Gold"
 
 #: glowderma/delivery/admin.py
 msgid "Ombor"
@@ -4780,6 +4831,10 @@ msgstr "The value must be at least {limit}."
 msgid "Qiymat {limit} dan oshmasin."
 msgstr "The value must not exceed {limit}."
 
+#: model metadata
+msgid "Qizil"
+msgstr "Red"
+
 #: glowderma/notifications/admin.py
 msgid "Qoidalar"
 msgstr "Rules"
@@ -4908,6 +4963,10 @@ msgstr "Rejected"
 #: model metadata
 msgid "Rad etilgan"
 msgstr "Rejected"
+
+#: model metadata
+msgid "Rang"
+msgstr "Color"
 
 #: glowderma/assistant/console/forms.py
 msgid "Ranglar #rrggbb ko‘rinishida bo‘lsin."
@@ -5468,6 +5527,7 @@ msgid "Slot qadami (daq.)"
 msgstr "Slot step (min.)"
 
 #: glowderma.core.labels.CATEGORY_EXPORT_HEADERS
+#: model metadata
 msgid "Slug"
 msgstr "Slug"
 
@@ -5775,6 +5835,7 @@ msgstr "History: %(title)s"
 
 #: admin history (professionals.Location)
 #: glowderma.core.labels.CATEGORY_EXPORT_HEADERS
+#: model metadata
 msgid "Tartib"
 msgstr "Position"
 
@@ -6698,6 +6759,10 @@ msgid "Yaratilmagan"
 msgstr "Not created"
 
 #: model metadata
+msgid "Yashil"
+msgstr "Green"
+
+#: model metadata
 msgid "Yashirildi"
 msgstr "Hidden"
 
@@ -6794,6 +6859,7 @@ msgid "Yoqilgan"
 msgstr "Enabled"
 
 #: admin history (professionals.BlockedPeriod)
+#: model metadata
 msgid "Yorliq"
 msgstr "Label"
 

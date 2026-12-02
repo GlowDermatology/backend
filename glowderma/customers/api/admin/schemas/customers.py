@@ -19,7 +19,8 @@ CUSTOMER_LIST = extend_schema(
     description=(
         "`search`: the name contains the term, or (≥ 3 digits) the phone contains its digits, or "
         "(≥ 3 characters) the e-mail address contains it. `segment`: segment membership (rules or "
-        "manual, active customers only). Orderings tie by `id`. Accounts without a phone yet show "
+        "manual, active customers only). `tag`: the slug of a customer tag (an unknown slug lists "
+        "nobody). Orderings tie by `id`. Accounts without a phone yet show "
         "`phone: null` and their `email` (exports put the e-mail in the phone column)."
     ),
     parameters=[CustomerListQuerySerializer, EXPORT_PARAM],

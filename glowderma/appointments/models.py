@@ -158,6 +158,8 @@ class Appointment(TimeStampedModel):
         indexes = [
             models.Index(fields=["professional", "start"], name="appointment_prof_start_idx"),
             models.Index(fields=["start"], name="appointment_start_idx"),
+            # ``admin/activity/``: the newest booking and the bookings after a given time
+            models.Index(fields=["created_at", "id"], name="appointment_created_idx"),
             models.Index(fields=["start"], condition=Q(status="requested"), name="appointment_req_start_idx"),
             models.Index(
                 fields=["customer", "start"],

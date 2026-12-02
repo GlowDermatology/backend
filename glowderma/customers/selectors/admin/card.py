@@ -12,6 +12,8 @@ from glowderma.accounts.models import Customer, Device
 from glowderma.appointments import selectors as appointments_selectors
 from glowderma.commerce.models import Order
 from glowderma.core import enums
+from glowderma.customers.models import CustomerTag
+from glowderma.customers.selectors.admin import crm
 from glowderma.loyalty import selectors as loyalty_selectors
 from glowderma.loyalty.selectors import AccountSummary, LedgerRow, PurchaseRow, TierInfo, Totals
 from glowderma.notifications import selectors as notifications_selectors
@@ -69,6 +71,7 @@ class CustomerCard:
     available: int
     groups: list[Group]
     upcoming_appointments: int
+    tags: list[CustomerTag]
     device: DeviceInfo | None
     devices: list[DeviceInfo]
     ledger: list[LedgerRow]
@@ -224,6 +227,7 @@ def customer_card(customer_id: int) -> CustomerCard | None:
         available=summary.available,
         groups=customer_groups(customer, totals),
         upcoming_appointments=appointments_selectors.upcoming_count(customer.pk),
+        tags=crm.customer_tags_of(customer.pk),
         device=_current(devices),
         devices=devices,
         ledger=loyalty_selectors.ledger_for_customer(customer.pk),

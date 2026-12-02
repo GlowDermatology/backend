@@ -245,6 +245,10 @@ SCENES_TABLE: dict[str, list[str]] = {
     "SceneJobKind": ["studio", "ai_scene", "fit", "preview", "banner", "template", "hero"],
     "SceneJobOutcome": ["pending", "accepted", "discarded", "expired"],
 }
+# Customer tags (admin §2.6: ``customer-tags/``).
+CUSTOMER_TAG_TABLE: dict[str, list[str]] = {
+    "CustomerTagColor": ["gold", "green", "blue", "red", "purple", "gray"],
+}
 # First-party analytics (``POST events/``; feat/wishlist-analytics).
 ANALYTICS_TABLE: dict[str, list[str]] = {
     "AnalyticsEventName": [
@@ -275,6 +279,7 @@ ALL_TABLES = {
     **ASSISTANT_TABLE,
     **HOME_TABLE,
     **SCENES_TABLE,
+    **CUSTOMER_TAG_TABLE,
     **ANALYTICS_TABLE,
 }
 

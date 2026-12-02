@@ -10,6 +10,7 @@ from rest_framework import serializers
 from glowderma.core import enums
 from glowderma.core.api.fields import PercentField
 from glowderma.core.api.serializers import ActorSerializer
+from glowderma.customers.api.admin.serializers.tags import CustomerTagSerializer
 from glowderma.loyalty.selectors import LedgerRow
 
 
@@ -154,6 +155,7 @@ class CustomerCardSerializer(serializers.Serializer[Any]):
     available = serializers.IntegerField()
     groups = CustomerGroupSerializer(many=True)
     upcoming_appointments = serializers.IntegerField()
+    tags = CustomerTagSerializer(many=True, help_text="Staff tags, in display order.")
     device = CustomerDeviceSerializer(allow_null=True)
     devices = CustomerDeviceRowSerializer(many=True)
     ledger = LedgerEntrySerializer(many=True)

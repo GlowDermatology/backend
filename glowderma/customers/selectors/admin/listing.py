@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import re
 
-from django.db.models import F, OrderBy, Q, QuerySet, Value
+from django.db.models import Exists, F, OrderBy, OuterRef, Q, QuerySet, Value
 from django.db.models.functions import Collate
 from django.db.models.lookups import Contains
 
 from glowderma.accounts.models import Customer
 from glowderma.core.search import SearchFold
+from glowderma.customers.models import CustomerTagLink
 from glowderma.customers.selectors import common
 from glowderma.loyalty import selectors as loyalty_selectors
 from glowderma.notifications import selectors as notifications_selectors
@@ -68,6 +69,7 @@ def customers_list(
     search: str | None = None,
     status: str | None = None,
     segment_id: int | None = None,
+    tag_slug: str | None = None,
     ordering: str = DEFAULT_ORDERING,
 ) -> QuerySet[Customer]:
     """The filtered, ordered customer rows annotated with ``lifetime_total``, ``balance``,
@@ -86,6 +88,8 @@ def customers_list(
         if segment is None:
             return qs.none()
         qs = qs.filter(pk__in=notifications_selectors.segment_member_ids(segment))
+    if tag_slug is not None:
+        qs = qs.filter(Exists(CustomerTagLink.objects.filter(customer_id=OuterRef("pk"), tag__slug=tag_slug)))
     return qs.order_by(*ORDERINGS[ordering])
 
 

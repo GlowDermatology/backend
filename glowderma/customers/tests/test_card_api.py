@@ -278,6 +278,7 @@ def test_full_card(staff_client: APIClient, history: dict[str, Any]) -> None:
         "available": 11_950,
         "groups": [{"id": rule.pk, "name": "Bir martalik"}, {"id": manual.pk, "name": "Qo‘lda"}],
         "upcoming_appointments": 2,
+        "tags": [],
         "device": {
             "platform": "ios",
             "model": device.model,
@@ -355,7 +356,7 @@ def test_customer_without_history(staff_client: APIClient, policies: dict[int, C
         "next": {"percent": "2.00", "from": 20 * MLN, "remaining": 20 * MLN, "progress": 0.0},
     }
     assert (data["balance"], data["held"], data["available"]) == (0, 0, 0)
-    assert data["groups"] == [] and data["upcoming_appointments"] == 0
+    assert data["groups"] == [] and data["upcoming_appointments"] == 0 and data["tags"] == []
     assert data["ledger"] == [] and data["purchases"] == []
 
 

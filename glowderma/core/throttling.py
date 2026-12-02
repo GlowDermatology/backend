@@ -16,6 +16,8 @@ DEFAULT_THROTTLE_RATES: Final[dict[str, str]] = {
     "auth_client_ip": "600/min",
     "refresh": "120/min",
     "staff": "1200/min",
+    # admin/search/ (the panel's global search box), per staff member, on top of "staff"
+    "admin_search": "120/min",
     "export": "10/min",
     "oauth": "30/min",
     "customer": "600/min",
