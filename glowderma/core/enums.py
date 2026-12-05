@@ -123,6 +123,14 @@ class RefundManualReason(TextChoices):
         "alifpay_fake",
         "Alifpay sinov rejimida",
     )  # the Alifpay port is fake under the production settings
+    UZUM_NASIYA_FAKE = (
+        "uzum_nasiya_fake",
+        "Uzum Nasiya sinov rejimida",
+    )  # the Uzum Nasiya port is fake under the production settings
+    UZUM_NASIYA_CANCEL_REFUSED = (
+        "uzum_nasiya_cancel_refused",
+        "Uzum Nasiya shartnomani bekor qilmadi",
+    )  # Nasiya refuses to cancel the contract (already delivered / active too long): settle in its cabinet
 
 
 class CashbackHoldState(TextChoices):
