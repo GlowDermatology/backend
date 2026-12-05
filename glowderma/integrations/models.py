@@ -145,6 +145,7 @@ class IntegrationState(models.Model):
         YANDEX = "yandex", "Yandex Delivery"
         UZUM = "uzum", "Uzum"
         ALIFPAY = "alifpay", "Alifpay"
+        UZUM_NASIYA = "uzum_nasiya", "Uzum Nasiya"
 
     provider = models.CharField(
         max_length=16, choices=Provider.choices, unique=True, verbose_name="provayder"

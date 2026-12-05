@@ -9323,6 +9323,7 @@ paths:
           - payme
           - uzum
           - alifpay
+          - uzum_nasiya
           type: string
           minLength: 1
         description: |-
@@ -9330,6 +9331,7 @@ paths:
           * `payme` - payme
           * `uzum` - uzum
           * `alifpay` - alifpay
+          * `uzum_nasiya` - uzum_nasiya
       - in: query
         name: refund_state
         schema:
@@ -34746,12 +34748,14 @@ components:
       - payme
       - uzum
       - alifpay
+      - uzum_nasiya
       type: string
       description: |-
         * `click` - click
         * `payme` - payme
         * `uzum` - uzum
         * `alifpay` - alifpay
+        * `uzum_nasiya` - uzum_nasiya
     PaymentStatusEnum:
       enum:
       - pending
@@ -35692,6 +35696,8 @@ components:
           $ref: '#/components/schemas/IntegrationModeEnum'
         alifpay:
           $ref: '#/components/schemas/IntegrationModeEnum'
+        uzum_nasiya:
+          $ref: '#/components/schemas/IntegrationModeEnum'
         bts:
           $ref: '#/components/schemas/IntegrationModeEnum'
         devsms:
@@ -35716,6 +35722,7 @@ components:
       - oauth
       - payme
       - uzum
+      - uzum_nasiya
       - vault
       - yandex
     ProviderReadiness:
