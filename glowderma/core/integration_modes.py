@@ -25,6 +25,7 @@ PROVIDER_MODE_SETTINGS: dict[str, str] = {
     "click": "CLICK_MODE",
     "payme": "PAYME_MODE",
     "uzum": "UZUM_MODE",
+    "alifpay": "ALIFPAY_MODE",
     "bts": "BTS_MODE",
     "devsms": "DEVSMS_MODE",
     "email": "EMAIL_MODE",
@@ -35,15 +36,16 @@ PROVIDER_MODE_SETTINGS: dict[str, str] = {
 # Setting values that name the live adapter of a provider with its own vocabulary (``EMAIL_MODE=smtp``).
 LIVE_MODE_ALIASES: dict[str, str] = {"smtp": "live"}
 # Payment providers in the order ``settings/public/`` lists them (customer contract §2.4).
-# Uzum comes last: released clients that pick the first listed provider keep picking Click.
+# Alifpay comes last: released clients that pick the first listed provider keep picking Click.
 PAYMENT_PROVIDERS: tuple[str, ...] = (
     enums.PaymentProvider.CLICK.value,
     enums.PaymentProvider.PAYME.value,
     enums.PaymentProvider.UZUM.value,
+    enums.PaymentProvider.ALIFPAY.value,
 )
 # Providers whose callbacks (webhooks) are refused while they are fake under the production settings
 # (§2.13.0).
-CALLBACK_PROVIDERS: frozenset[str] = frozenset({"click", "payme", "uzum", "bts", "yandex"})
+CALLBACK_PROVIDERS: frozenset[str] = frozenset({"click", "payme", "uzum", "alifpay", "bts", "yandex"})
 # Home-delivery providers in the order checkout prefers them (plan §3.4: Yandex, else BTS).
 DELIVERY_PROVIDERS: tuple[str, ...] = ("yandex", "bts")
 PRODUCTION_SETTINGS_MODULE = "config.settings.production"
@@ -101,7 +103,7 @@ def callbacks_refused(provider: str) -> bool:
 
 
 def payable_providers() -> list[str]:
-    """Payment providers that can take a payment now, Click, Payme then Uzum (§2.4): fakes only under
+    """Payment providers that can take a payment now, Click, Payme, Uzum then Alifpay (§2.4): fakes only under
     local/test."""
     return [provider for provider in PAYMENT_PROVIDERS if not callbacks_refused(provider)]
 
@@ -146,6 +148,10 @@ PAYME_SANDBOX_HOSTS = frozenset({"test.paycom.uz"})
 # others). A live Uzum against any of them takes no real money.
 UZUM_SANDBOX_HOSTS = frozenset({"test-checkout.uzumbank.uz", "test-chk-api.ipt-merch.com"})
 UZUM_SANDBOX_MARKERS = ("test", "sandbox", "staging", "dev")
+# Alifpay's only documented test host is its dev checkout page; the sandbox API host is not stated, so both
+# configured hosts are judged by the same name markers as Uzum's.
+ALIFPAY_SANDBOX_HOSTS = frozenset({"checkout-dev.alifpay.uz"})
+ALIFPAY_SANDBOX_MARKERS = ("test", "sandbox", "staging", "dev")
 
 
 def sandbox_providers() -> list[str]:
@@ -164,4 +170,11 @@ def sandbox_providers() -> list[str]:
         labels = host.split(".")[0].split("-") if host else []
         if host in UZUM_SANDBOX_HOSTS or any(marker in labels for marker in UZUM_SANDBOX_MARKERS):
             found.append("uzum")
+    if provider_mode("alifpay") == enums.IntegrationMode.LIVE:
+        for setting in ("ALIFPAY_CHECKOUT_BASE_URL", "ALIFPAY_API_BASE_URL"):
+            host = urlsplit(str(getattr(settings, setting, ""))).hostname or ""
+            labels = host.split(".")[0].split("-") if host else []
+            if host in ALIFPAY_SANDBOX_HOSTS or any(marker in labels for marker in ALIFPAY_SANDBOX_MARKERS):
+                found.append("alifpay")
+                break
     return found

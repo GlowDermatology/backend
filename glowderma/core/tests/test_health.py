@@ -52,7 +52,18 @@ def test_health_ready_lists_every_provider_mode() -> None:
 
     modes = {
         f"{name}_MODE": "fake"
-        for name in ("OAUTH", "BILLZ", "FCM", "PAYME", "UZUM", "BTS", "DEVSMS", "EMAIL", "YANDEX_DELIVERY")
+        for name in (
+            "OAUTH",
+            "BILLZ",
+            "FCM",
+            "PAYME",
+            "UZUM",
+            "ALIFPAY",
+            "BTS",
+            "DEVSMS",
+            "EMAIL",
+            "YANDEX_DELIVERY",
+        )
     }
     with override_settings(**modes, CLICK_MODE="live"):
         response = Client().get("/api/v1/health/?ready=1")
@@ -64,6 +75,7 @@ def test_health_ready_lists_every_provider_mode() -> None:
         "click": "live",
         "payme": "fake",
         "uzum": "fake",
+        "alifpay": "fake",
         "bts": "fake",
         "devsms": "fake",
         "email": "fake",
@@ -161,6 +173,7 @@ def test_provider_modes_serializer_follows_the_settings_map(monkeypatch: pytest.
         "click",
         "payme",
         "uzum",
+        "alifpay",
         "bts",
         "devsms",
         "email",

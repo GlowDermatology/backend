@@ -33,6 +33,7 @@ PROVIDER: dict[str, str] = {
     enums.PaymentProvider.CLICK: "Click",
     enums.PaymentProvider.PAYME: "Payme",
     enums.PaymentProvider.UZUM: "Uzum",
+    enums.PaymentProvider.ALIFPAY: "Alifpay",
 }
 FULFILMENT: dict[str, str] = {
     enums.FulfilmentMethod.DELIVERY: "Yetkazib berish",

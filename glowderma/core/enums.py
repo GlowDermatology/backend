@@ -30,6 +30,7 @@ class PaymentProvider(TextChoices):
     CLICK = "click", "Click"
     PAYME = "payme", "Payme"
     UZUM = "uzum", "Uzum"
+    ALIFPAY = "alifpay", "Alifpay"
 
 
 class FulfilmentMethod(TextChoices):
@@ -117,6 +118,10 @@ class RefundManualReason(TextChoices):
     )  # a Click payment without click_paydoc_id: Click cannot reverse it
     FAKE_MODE = "fake_mode", "Click sinov rejimida"  # the Click port is fake under the production settings
     UZUM_FAKE = "uzum_fake", "Uzum sinov rejimida"  # the Uzum port is fake under the production settings
+    ALIFPAY_FAKE = (
+        "alifpay_fake",
+        "Alifpay sinov rejimida",
+    )  # the Alifpay port is fake under the production settings
 
 
 class CashbackHoldState(TextChoices):

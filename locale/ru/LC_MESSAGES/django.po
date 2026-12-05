@@ -677,6 +677,15 @@ msgstr "Акция добавлена"
 msgid "Aksiyada"
 msgstr "По акции"
 
+#: glowderma.core.labels.PROVIDER
+#: model metadata
+msgid "Alifpay"
+msgstr "Alifpay"
+
+#: model metadata
+msgid "Alifpay sinov rejimida"
+msgstr "Alifpay в тестовом режиме"
+
 #: glowderma/assistant/templates/assistant/console/_credential.html
 #: glowderma/loyalty/admin.py
 msgid "Almashtirilgan"
