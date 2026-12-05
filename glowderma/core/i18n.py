@@ -355,6 +355,11 @@ CATALOG: Final[dict[str, dict[str, str]]] = {
         "ru": "Время на оплату истекло. Верните товары в корзину и оформите заказ заново.",
         "en": "The payment time has expired. Put the products back in the cart and place the order again.",
     },
+    "error.amount_out_of_range": {
+        "uz": "{provider} orqali bu summani to‘lab bo‘lmaydi. Boshqa to‘lov usulini tanlang.",
+        "ru": "Эту сумму нельзя оплатить через {provider}. Выберите другой способ оплаты.",
+        "en": "This amount cannot be paid with {provider}. Please choose another payment method.",
+    },
     "error.payment_in_progress": {
         "uz": "To‘lov {provider} ilovasida jarayonda. Uni yakunlang yoki biroz kuting.",
         "ru": "Оплата в {provider} уже идёт. Завершите её или подождите.",

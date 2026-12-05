@@ -546,6 +546,14 @@ class OrderExpired(CustomerError):
     status_code = 409
 
 
+class AmountOutOfRange(CustomerError):
+    """409 ``amount_out_of_range``: The order total is outside what the provider takes per charge; details
+    ``{provider, min, max}`` in so'm."""
+
+    error_code = "amount_out_of_range"
+    status_code = 409
+
+
 class AlreadyPaid(CustomerError):
     """409 ``already_paid``: The order is paid."""
 
