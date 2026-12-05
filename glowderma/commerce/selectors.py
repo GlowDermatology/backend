@@ -723,8 +723,15 @@ _CLICK = enums.PaymentProvider.CLICK
 _PAYME = enums.PaymentProvider.PAYME
 _UZUM = enums.PaymentProvider.UZUM
 _ALIFPAY = enums.PaymentProvider.ALIFPAY
+_UZUM_NASIYA = enums.PaymentProvider.UZUM_NASIYA
 PAYME_STATE_CREATED = 1
-PROVIDER_BRANDS: dict[str, str] = {_CLICK: "Click", _PAYME: "Payme", _UZUM: "Uzum", _ALIFPAY: "Alifpay"}
+PROVIDER_BRANDS: dict[str, str] = {
+    _CLICK: "Click",
+    _PAYME: "Payme",
+    _UZUM: "Uzum",
+    _ALIFPAY: "Alifpay",
+    _UZUM_NASIYA: "Uzum Nasiya",
+}
 OPEN_ORDER_SCOPES: dict[str, tuple[str, ...]] = {
     enums.OrderScope.ACTIVE: (_S.AWAITING_PAYMENT, _S.PROCESSING, _S.HANDED_TO_COURIER),
     enums.OrderScope.COMPLETED: (_S.DELIVERED,),
@@ -776,7 +783,8 @@ def attached_at(payment: PaymentLike) -> datetime | None:
     """When the payment got its provider transaction: Click ``provider_state.prepare_at`` (a Prepare answered
     ``0``), Payme ``provider_state.create_time`` (ms; a ``CreateTransaction`` answered state 1), Uzum
     ``provider_state.registered_at`` (the hosted form was registered), Alifpay
-    ``provider_state.invoice_created_at`` (the invoice was created). An unknown provider raises."""
+    ``provider_state.invoice_created_at`` (the invoice was created), Uzum Nasiya never until its flow lands
+    (part 2: a contract is a signing window, not a transaction). An unknown provider raises."""
     state = payment.provider_state if isinstance(payment.provider_state, dict) else {}
     if payment.provider == _CLICK:
         return _iso(state.get("prepare_at"))
@@ -784,6 +792,8 @@ def attached_at(payment: PaymentLike) -> datetime | None:
         return _iso(state.get("registered_at"))
     if payment.provider == _ALIFPAY:
         return _iso(state.get("invoice_created_at"))
+    if payment.provider == _UZUM_NASIYA:
+        return None  # part 2 decides what "attached" means for a contract: until then it is never open
     if payment.provider != _PAYME:
         raise ValueError(f"Unknown payment provider {payment.provider!r}")
     created = state.get("create_time")

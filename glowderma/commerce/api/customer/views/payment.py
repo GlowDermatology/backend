@@ -124,6 +124,10 @@ class PayView(CustomerAPIView):
             raise field_refusal("provider", "invalid_choice")
         if provider == enums.PaymentProvider.ALIFPAY:
             alifpay_flow.check_amount(order.total)  # 409 amount_out_of_range, before any row is written
+        if provider == enums.PaymentProvider.UZUM_NASIYA:
+            # the Uzum Nasiya flow (buyer check, tariffs, contract) lands in part 2; until then no payment
+            # row is made
+            raise ProviderUnavailable()
         payment = services.ensure_payable_payment(order.pk, provider, at=now)
         reference = payment_ref.build(order.pk)
         device = self.device

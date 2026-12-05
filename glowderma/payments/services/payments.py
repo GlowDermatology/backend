@@ -74,6 +74,8 @@ def can_fail_unilaterally(provider: str, provider_state: dict[str, Any], at: dat
         return alifpay_invoice_over(provider_state, at or timeutils.now())
     if provider == enums.PaymentProvider.CLICK:
         return True
+    if provider == enums.PaymentProvider.UZUM_NASIYA:
+        return True  # part 2 adds the signing window (a signed contract is never failed unilaterally)
     raise ValueError(f"Unknown payment provider {provider!r}")
 
 

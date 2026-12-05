@@ -232,6 +232,8 @@ class SimulatePaymentView(CustomerAPIView):
             steps = _uzum(order, success)
         elif provider == enums.PaymentProvider.ALIFPAY:
             steps = _alifpay(order, success)
+        elif provider == enums.PaymentProvider.UZUM_NASIYA:  # its simulator lands with its flow (part 2)
+            steps = [{"call": "simulate", "response": {"error": f"no simulator for provider {provider!r}"}}]
         else:
             raise ValueError(f"Unknown payment provider {provider!r}")
         return Response(
