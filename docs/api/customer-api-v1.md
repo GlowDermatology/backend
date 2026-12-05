@@ -29,7 +29,7 @@ Everything in admin §1 applies unless a row below says otherwise.
 | `/api/v1/auth/…` | app, before sign-in | none (refresh token in the body where needed) | device headers required (§1.2) |
 | `/api/v1/me/…`, `/api/v1/cart/…`, `/api/v1/orders/…`, `/api/v1/appointments/…`, `/api/v1/delivery/calculate/` | signed-in app | **C**: customer access JWT required | device headers required |
 | `/api/v1/catalog/…`, `/api/v1/settings/public/`, `/api/v1/delivery/regions/`, `/api/v1/specialists/…`, `/api/v1/services/` | anyone | **O**: optional; a present bearer must be valid | device headers optional (the app always sends them) |
-| `/api/v1/webhooks/{click,payme,bts,yandex-delivery}/…` | payment and delivery providers | provider signature / Basic auth / shared secret (§2.13); Yandex Delivery signs nothing: our own HMAC order reference in the query, the call is only a hint (§2.13.4); a provider whose mode is `fake` under the production settings starts no transaction and honours no capture (§2.13.0) | **not** the error envelope: provider-native bodies |
+| `/api/v1/webhooks/{click,payme,uzum,alifpay,bts,yandex-delivery}/…` | payment and delivery providers | provider signature (Click, Alifpay: base64 HMAC-SHA256 of the raw body in `Signature`) / Basic auth / shared secret (§2.13); Yandex Delivery signs nothing: our own HMAC order reference in the query, the call is only a hint (§2.13.4); a provider whose mode is `fake` under the production settings starts no transaction and honours no capture (§2.13.0) | **not** the error envelope: provider-native bodies |
 | `/api/v1/pos/…` | in-store cashier terminals | per-device API key (§2.10) | envelope; Uzbek messages only |
 | `/api/v1/dev/…` | developers, local/test settings only | **C** | mounted only when `DEV_FEATURES_ALLOWED` (local/test settings), `FAKE_PAYMENTS_ENABLED=true` **and** `CLICK_MODE` = `PAYME_MODE` = `fake` (§2.15); settings validation refuses the flag with any live payment mode and the production settings refuse it outright |
 
@@ -159,7 +159,8 @@ Codes added for this audience (admin §1.6 codes keep their meaning):
 | 409 | `delivery_unavailable` | BTS does not deliver to the address, or delivery is not offered at all (§2.6: fake BTS under the production settings); with the Yandex keys of §2.6: no delivery option is available | null; the §2.6 options answer: `{"options": DeliveryOption[]}` when providers are offered but none is available |
 | 409 | `online_sales_unavailable` | Online selling is off because the stock source is not live (§2.3: fake Billz under the production settings): cart add/patch and checkout | null |
 | 409 | `not_payable` · `order_expired` · `already_paid` | `orders/{id}/pay/` refusals (§2.7.2) | null |
-| 409 | `payment_in_progress` | A provider transaction of this order is in flight (§2.7.2): pay with the other provider, customer cancel, `DELETE me/` | `{"provider": str, "order_id": int}` |
+| 409 | `amount_out_of_range` | `orders/{id}/pay/` with a provider that takes only a range per charge (Alifpay: 500 … 200 000 000 so'm, §2.4 `payment_limits`); nothing is written | `{"provider": str, "min": int, "max": int}` (so'm) |
+| 409 | `payment_in_progress` | A provider transaction of this order is in flight (§2.7.2): pay with the other provider, customer cancel, `DELETE me/` (Alifpay: until its invoice ends plus a 2-minute margin, because an unpaid invoice cannot be cancelled) | `{"provider": str, "order_id": int}` |
 | 409 | `not_cancellable` | Order or appointment cancel refused (catalog key per resource, §5.0) | null |
 | 409 | `invalid_transition` | A state machine refuses a transition that a reused B5/B6 service checks itself (admin §1.6 code; rare for customers, e.g. a concurrent admin change) | null |
 | 409 | `slot_taken` | Booking race lost (§2.11) | null |
@@ -1270,7 +1271,8 @@ stable URL; it 301-redirects id URLs to the slug.
  "terms_version": "20261001-1",                       // | null while the terms are not published (registration answers 503 terms_not_published); versions terms AND privacy policy
  "terms_updated_at": "2026-10-01T10:15:00+05:00",     // | null; when that version was published (null whenever terms_version is null)
  "reservation_minutes": 15,
- "payment_providers": ["click", "payme", "uzum"],     // providers that can take a payment now, Uzum last; [] = online payment unavailable (the app hides checkout); clients ignore values they do not know
+ "payment_providers": ["click", "payme", "uzum", "alifpay"],  // providers that can take a payment now, Alifpay last; [] = online payment unavailable (the app hides checkout); clients ignore values they do not know
+ "payment_limits": {"alifpay": {"min": 500, "max": 200000000}},  // so'm per charge, for the providers that have a range: a client shows such a provider DISABLED with the reason (never hides it) for an order outside it; pay answers 409 `amount_out_of_range`
  "online_sales_enabled": true,                        // false while Billz is fake in production: stock unknown, nothing can be added to the cart or checked out (§2.3)
  "fulfilment_methods": ["delivery", "pickup"],        // FulfilmentMethod[] offered at checkout; no "delivery" while BTS is fake in production (§2.6)
  "min_app_version": {"ios": "1.0.0", "android": "1.0.0"},
@@ -1631,6 +1633,7 @@ Checked in this order (a cancelled order that is being refunded answers `not_pay
 | Status `processing`/`handed_to_courier`/`delivered`, or a `paid` payment that is not a late capture (`error_code ≠ "late_capture"`) exists | 409 `already_paid` "Buyurtma allaqachon to‘langan." · `error.already_paid` |
 | Not payable with `attaching=True` (`now ≥ reservation_expires_at`; the job has not run yet) | 409 `order_expired` "To‘lov muddati tugadi. Mahsulotlarni savatga qaytarib, qaytadan rasmiylashtiring." · `error.order_expired` — **nothing is written** (§1.7); the expiry job cancels the order |
 | `provider` differs from the provider of an in-flight payment (Click prepared < `CLICK_INFLIGHT_SECONDS` ago without Complete, or Payme state 1) | 409 `payment_in_progress` "To‘lov {provider} ilovasida jarayonda. Uni yakunlang yoki biroz kuting." · `error.payment_in_progress`, `details {provider, order_id}` |
+| `provider` is `alifpay` and `order.total` is outside `payment_limits.alifpay` | 409 `amount_out_of_range` "{provider} orqali bu summani to‘lab bo‘lmaydi. Boshqa to‘lov usulini tanlang." · `error.amount_out_of_range`, `details {provider, min, max}` (so'm) — **nothing is written** |
 | `provider` not in `settings/public` `payment_providers` (§2.4) | 400 `provider` `invalid_choice` |
 
 **Side effects** (`commerce.services.ensure_payable_payment(order_id, provider)`, P2, under `lock_order` → Payment
@@ -2544,6 +2547,36 @@ Payme id is `Payment.provider_txn_id`.
   (`docs/ops/deploy.md`), `WebhookInbox.path` has none and the stored payload holds only `claim_id` and
   `updated_ts`.
 
+#### 2.13.5 `POST webhooks/alifpay/?ref=<ref>` (Alifpay payment webhook)
+- **What Alifpay sends** (the per-invoice `webhook_url` we pass to `POST /invoice`): the invoice
+  `{id, price, payment: {id, amount, status}, …}` or the payment `{id, invoice_id, amount, status, …}` (its docs
+  describe both) as JSON, with `Signature: base64(HMAC-SHA256(ALIFPAY_WEBHOOK_SECRET, raw body))` and no event id.
+  Alifpay retries for about an hour and **cancels the payment and returns the money if it never gets HTTP 200**, so
+  after a valid signature the view always answers 200 (also for an order we no longer honour: it becomes a refused
+  capture, §2.13.0, and is refunded) and answers 500 only for an unexpected exception.
+- **Our reference.** `ref` is the payment reference of §1.4 (`payment_ref.build(order_id)`), checked with
+  `payment_ref.verify` (it also keeps another environment's calls out). The `Signature` is verified over the **raw
+  request bytes** before the body is parsed.
+- **The body is only a hint.** The order's Alifpay payment whose invoice is the body's invoice id is re-read (without
+  an invoice id: the order's pending Alifpay payments, those failed within 24 h and those paid within 2 h); outbox
+  `alifpay.sync_invoice` runs `getInvoice` and `commerce.alifpay_flow.apply_status` decides.
+- **Answers** (JSON, not the envelope):
+
+  | Situation | Answer | Stored |
+  |---|---|---|
+  | Alifpay fake under the production settings (`callbacks_refused("alifpay")`) | 403 `{"ok": false}` | bounded `rejected:` row, `fake_mode` |
+  | body over 16 KiB | 413 `{"ok": false}` | — |
+  | `Signature` missing or wrong | 401 `{"ok": false}` + alert `alifpay.webhook_bad_signature` | bounded `rejected:` row, `bad_signature` |
+  | `ALIFPAY_ALLOWED_IPS` set and the caller is not in it | 403 `{"ok": false}` | bounded `rejected:` row, `ip_refused` |
+  | `ref` missing or not verifying | 200 `{"ok": true, "ignored": true}` | `rejected:` row, `foreign_order` |
+  | verified, but no Alifpay payment of that order holds the invoice | 200 `{"ok": true, "ignored": true}` | `rejected:` row, `unknown_invoice` |
+  | verified, the event key was seen before | 200 `{"ok": true}` | `dup:` row |
+  | verified | 200 `{"ok": true}`; outbox `alifpay.sync_invoice` per matched payment | inbox row, event key `"{order_id}:{invoice or payment id}:{payment status}"`, payload = the allow-listed fields (`invoice_id`, `invoice_price`, `payment_id`, `payment_status`, `payment_amount`), entity `order:<id>` |
+  | an unexpected error | 500 `{"ok": false}` (everything rolled back; Alifpay retries) | — |
+
+- No Alifpay call runs in the request. The signature, the `ref` and any card or phone data in the body are never
+  logged or stored. Details, refunds and the go-live order: `docs/integrations/alifpay.md`.
+
 ### 2.14 Outbound provider protocols (what the adapters send)
 
 #### 2.14.1 DevSMS SMS (`integrations/devsms/`; replaced Eskiz 2026-11)
@@ -2783,7 +2816,7 @@ gains `refresh_reused` (§2.1.6).
 |---|---|---|
 | OrderStatus | `awaiting_payment`, `processing`, `handed_to_courier`, `delivered`, `cancelled` (admin §3) | orders |
 | PaymentStatus | `pending`, `paid`, `failed`, `refunded` | order payment |
-| PaymentProvider | `click`, `payme`, `uzum` (Uzum Bank Checkout: the hosted card form, `web_url` like Click and Payme; `pay_by` is the earlier of the reservation end and the form's end; a 503 `provider_unavailable` means Uzum did not register the form, retry; docs/integrations/uzum.md) | checkout, pay |
+| PaymentProvider | `click`, `payme`, `uzum` (Uzum Bank Checkout: the hosted card form, `web_url` like Click and Payme; `pay_by` is the earlier of the reservation end and the form's end; a 503 `provider_unavailable` means Uzum did not register the form, retry; docs/integrations/uzum.md), `alifpay` (Alifpay hosted checkout: one invoice per payment, `web_url` is its checkout page, the same link is returned while the invoice lives; `pay_by` is the earlier of the reservation end and the invoice's end; 409 `amount_out_of_range` outside the range of §2.4 `payment_limits`; a 503 `provider_unavailable` means no invoice was created, retry; docs/integrations/alifpay.md) | checkout, pay |
 | FulfilmentMethod | `delivery`, `pickup` | checkout, orders, delivery |
 | CancellationReason | `reservation_expired`, `admin`, `customer_request` | `cancellation.reason` |
 | LedgerKind | `credit`, `debit`, `adjustment`, `reversal` | ledger |
@@ -2994,6 +3027,7 @@ code a customer view can raise to an existing key.
 | `error.already_paid` | Buyurtma allaqachon to‘langan. | Заказ уже оплачен. | This order is already paid. |
 | `error.not_payable` | Bu buyurtmani to‘lab bo‘lmaydi. | Этот заказ нельзя оплатить. | This order cannot be paid. |
 | `error.order_expired` | To‘lov muddati tugadi. Mahsulotlarni savatga qaytarib, qaytadan rasmiylashtiring. | Время на оплату истекло. Верните товары в корзину и оформите заказ заново. | The payment time has expired. Put the products back in the cart and place the order again. |
+| `error.amount_out_of_range` | {provider} orqali bu summani to‘lab bo‘lmaydi. Boshqa to‘lov usulini tanlang. | Эту сумму нельзя оплатить через {provider}. Выберите другой способ оплаты. | This amount cannot be paid with {provider}. Please choose another payment method. |
 | `error.payment_in_progress` | To‘lov {provider} ilovasida jarayonda. Uni yakunlang yoki biroz kuting. | Оплата в {provider} уже идёт. Завершите её или подождите. | A {provider} payment is in progress. Please finish it or wait. |
 | `error.order_not_cancellable` | Bu buyurtmani ilovadan bekor qilib bo‘lmaydi. Sotuvchi bilan bog‘laning. | Этот заказ нельзя отменить в приложении. Свяжитесь с продавцом. | This order cannot be cancelled in the app. Please contact the seller. |
 | `error.not_cancellable` | Buni bekor qilib bo‘lmaydi. | Это нельзя отменить. | This cannot be cancelled. |
