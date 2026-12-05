@@ -9322,12 +9322,14 @@ paths:
           - click
           - payme
           - uzum
+          - alifpay
           type: string
           minLength: 1
         description: |-
           * `click` - click
           * `payme` - payme
           * `uzum` - uzum
+          * `alifpay` - alifpay
       - in: query
         name: refund_state
         schema:
@@ -32039,12 +32041,14 @@ components:
       - no_paydoc
       - fake_mode
       - uzum_fake
+      - alifpay_fake
       type: string
       description: |-
         * `payme` - payme
         * `no_paydoc` - no_paydoc
         * `fake_mode` - fake_mode
         * `uzum_fake` - uzum_fake
+        * `alifpay_fake` - alifpay_fake
     Me:
       type: object
       properties:
@@ -34678,11 +34682,13 @@ components:
       - click
       - payme
       - uzum
+      - alifpay
       type: string
       description: |-
         * `click` - click
         * `payme` - payme
         * `uzum` - uzum
+        * `alifpay` - alifpay
     PaymentStatusEnum:
       enum:
       - pending
@@ -35621,6 +35627,8 @@ components:
           $ref: '#/components/schemas/IntegrationModeEnum'
         uzum:
           $ref: '#/components/schemas/IntegrationModeEnum'
+        alifpay:
+          $ref: '#/components/schemas/IntegrationModeEnum'
         bts:
           $ref: '#/components/schemas/IntegrationModeEnum'
         devsms:
@@ -35635,6 +35643,7 @@ components:
           $ref: '#/components/schemas/IntegrationModeEnum'
       required:
       - ai
+      - alifpay
       - billz
       - bts
       - click
@@ -36036,12 +36045,13 @@ components:
         manual_reason:
           nullable: true
           description: |-
-            Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings); `null` for a refund that was never manual.
+            Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` (Alifpay fake under the production settings); `null` for a refund that was never manual.
 
             * `payme` - payme
             * `no_paydoc` - no_paydoc
             * `fake_mode` - fake_mode
             * `uzum_fake` - uzum_fake
+            * `alifpay_fake` - alifpay_fake
           oneOf:
           - $ref: '#/components/schemas/ManualReasonEnum'
           - $ref: '#/components/schemas/NullEnum'

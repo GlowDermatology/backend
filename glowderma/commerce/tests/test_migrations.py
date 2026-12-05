@@ -128,6 +128,7 @@ def test_migrate_zero_and_forward_again() -> None:
         "0012_uz_field_labels",
         "0013_yandex_delivery",
         "0014_uzum_provider",
+        "0015_alifpay_provider",
     }
     assert OrderFactory.create().pk == 10001
     call_command("migrate", verbosity=0)  # re-apply any app that depends on commerce (loyalty, payments, …)
