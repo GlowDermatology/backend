@@ -291,8 +291,8 @@ is no daemon in the cloud session; CI builds the image and the user runs the com
   `yandex.carrier_marker_lost`), loses the marker (a known limit, `docs/integrations/yandex-delivery.md` §12).
 - Retention jobs delete from `core.db.PURGEABLE_TABLES` only inside `core.db.purge_window()`; the outbox offers
   `outbox.on_dead(topic)` hooks for the orchestrating module to record what a dead message means.
-- Rows that must always exist (the `SiteSettings` and `DeliverySettings` singletons, the nine `IntegrationState`
-  rows — billz, bts, click, payme, devsms, fcm, yandex, uzum, alifpay —, status templates,
+- Rows that must always exist (the `SiteSettings` and `DeliverySettings` singletons, the ten `IntegrationState`
+  rows — billz, bts, click, payme, devsms, fcm, yandex, uzum, alifpay, uzum_nasiya —, status templates,
   …) are created by a data migration **and** re-ensured by a `post_migrate` receiver in the app's `AppConfig.ready()`
   (pattern: `glowderma/integrations/apps.py` `ensure_provider_rows`, `glowderma/delivery/apps.py` `ensure_settings`,
   `glowderma/site_config/apps.py`

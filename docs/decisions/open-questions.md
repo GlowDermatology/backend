@@ -116,6 +116,29 @@ implemented and configurable where a setting is named; the client or the product
 | BZ-D3 | Configuration-type failures (3xx, 403, a 404 of a route, 20009, 20085, a refused key) | Retryable (`BillzMisconfigured`) with an ERROR `billz.configuration_error` so monitoring alerts; a circuit breaker fails calls fast for 90 s after 5 consecutive transport/5xx failures. After the fix, `manage.py requeue_outbox --topic billz.push_sale --dead [--since ISO] [--order ID] [--dry-run]` replays the dead sales (audited `outbox.requeued`; it names each order and Billz draft and skips a purchase already recorded); a sale entered in Billz by hand is recorded with `manage.py billz_mark_recorded` instead (audited `billz.sale_recorded_by_hand`). | `integrations.billz.client`, `core` management command | provisional default (lead, 2026-10-26) |
 | BZ-D4 | Should online sales be sent with `skip_ofd: true` (20063; Billz open question 2)? | Not sent (`false`): online payments are fiscalised by the payment provider; if Billz requires the OFD for the sale it refuses (permanent, recorded by hand). | `integrations.billz.live._pay` | open — product owner to decide |
 
+## Uzum Nasiya (installments; recorded 2026-12-06, `feat/uzum-nasiya`)
+Everything below is for the Nasiya manager (or the accountant) and blocks go-live, not development. The build runs on the
+default shown; the first six are `# OPEN QUESTION (Nasiya manager)` placeholders in `integrations/uzum_nasiya/protocol.py` and
+`live.py`. Details: `docs/integrations/uzum-nasiya.md`.
+
+| # | Question | Provisional default | Where | Status |
+|---|---|---|---|---|
+| NS-1 | Are `price` / `total` in so'm or tiyin, and may they carry decimals? | Whole so'm, integers | `protocol.to_wire_price` | open |
+| NS-2 | Where is `response_code` for confirm / cancel (beside `data`, or inside it)? | Both are read | `protocol.read_envelope` | open |
+| NS-3 | Which field of `paymart_client` is the contract id, and is it the id confirm / check-status / cancel take? | `contract_id`, else `id`, used everywhere | `protocol.contract_id_of` | open |
+| NS-4 | Does `paymart_client` carry Nasiya's own order id? `id` vs `contract_id` of check-status? | Own order id kept but never used as the contract id; `contract_id` is the echo, `id` ignored | `protocol.parse_contract`, `parse_contract_status` | open |
+| NS-5 | Category and unit ids per line: one pair or per product, and the valid values? | One configured pair on every line | `UZUM_NASIYA_CATEGORY_ID`, `UZUM_NASIYA_UNIT_ID` | open |
+| NS-6 | Test (sandbox) base URL and scripted buyers? | None known; a base URL with a test marker is reported as a sandbox | `integration_modes.sandbox_providers` | open |
+| NS-7 | SMS code signing or the WebView: which may a merchant use in production? | WebView (`webview_path`); the SMS port methods are unused | flow | open |
+| NS-8 | Can a contract be looked up by `ext_order_id`, or created idempotently? | No: a lost create answer may leave an orphan contract that staff cancel in the Nasiya cabinet (alert `uzum_nasiya.create_unknown`); no new create until the signing window has passed | `uzum_nasiya_flow.prepare_contract` | open |
+| NS-9 | Minimum / maximum order amount and per-plan limits? | None enforced; the tariffs answer says why a plan is unavailable | `settings/public` has no Nasiya range | open |
+| NS-10 | Until when does `cancel` work on an active contract (delivery, days)? | A refused cancel (4009 / 4005 / 4004) is a `manual_required` refund `uzum_nasiya_cancel_refused` settled in the cabinet | `uzum_nasiya_flow.submit_refund` | open |
+| NS-11 | Settlement: when does Nasiya pay the shop, what does it deduct, how does a refund after settlement net out? | Not modelled; `Payment.amount` is the order total | — | open |
+| NS-12 | Fiscal receipts: who fiscalizes an installment sale and with which lines? | Not handled (ask the accountant too) | — | open |
+| NS-13 | Does the registration WebView return the customer to our URL, and how fast does `buyers/check-status` show the new status? | The app sends the customer to the WebView before the order and asks again afterwards | eligibility | open |
+| NS-14 | Is a delivery line without a product id accepted by `orders/calculate`? | `0` in `calculate`, none in the contract | `uzum_nasiya_flow` | open |
+| NS-15 | Should a customer be able to cancel an order while their Nasiya contract is still unsigned inside the signing window? | No: the contract is "in flight" until the deadline plus 2 minutes, like Alifpay's invoice (cancel answers 409 `payment_in_progress`); an unsigned contract is cancelled at the deadline | `commerce.selectors.in_flight` | open |
+
 ## M3 integrations and operations — open questions (recorded 2026-10-26)
 Collected at the M3 integration from the Billz, live-adapter and operations work (`docs/integrations/*.md`,
 `docs/ops/compliance.md` §6, `docs/ops/monitoring.md`). Each runs today on the default shown; "ask Billz/BTS" rows

@@ -160,7 +160,10 @@ Codes added for this audience (admin §1.6 codes keep their meaning):
 | 409 | `online_sales_unavailable` | Online selling is off because the stock source is not live (§2.3: fake Billz under the production settings): cart add/patch and checkout | null |
 | 409 | `not_payable` · `order_expired` · `already_paid` | `orders/{id}/pay/` refusals (§2.7.2) | null |
 | 409 | `amount_out_of_range` | `orders/{id}/pay/` with a provider that takes only a range per charge (Alifpay: 500 … 200 000 000 so'm, §2.4 `payment_limits`); nothing is written | `{"provider": str, "min": int, "max": int}` (so'm) |
-| 409 | `payment_in_progress` | A provider transaction of this order is in flight (§2.7.2): pay with the other provider, customer cancel, `DELETE me/` (Alifpay: until its invoice ends plus a 2-minute margin, because an unpaid invoice cannot be cancelled) | `{"provider": str, "order_id": int}` |
+| 409 | `payment_in_progress` | A provider transaction of this order is in flight (§2.7.2): pay with the other provider, customer cancel, `DELETE me/` (Alifpay: until its invoice ends plus a 2-minute margin, because an unpaid invoice cannot be cancelled; Uzum Nasiya: until the contract's signing window plus 2 minutes is over, and while it is signed or in moderation; also a different `tariff` while the contract is signed) | `{"provider": str, "order_id": int}` |
+| 409 | `nasiya_registration_required` | Uzum Nasiya: the customer must register in Nasiya's WebView first (`me/uzum-nasiya/eligibility/`, `orders/{id}/uzum-nasiya/tariffs/`, `orders/{id}/pay/` with `uzum_nasiya`; §2.7.5) | `{"registration_url": str, "status": int}` |
+| 409 | `nasiya_refused` | Uzum Nasiya does not sell to this customer (blocked, blacklisted, in debt, "call the centre"; §2.7.5) | `{"status": int}` |
+| 409 | `nasiya_tariff_unavailable` | `orders/{id}/pay/` with a `tariff` that is not in a fresh calculation or not available, or a cart Uzum Nasiya cannot be given (§2.7.2, §2.7.5); nothing is written | null |
 | 409 | `not_cancellable` | Order or appointment cancel refused (catalog key per resource, §5.0) | null |
 | 409 | `invalid_transition` | A state machine refuses a transition that a reused B5/B6 service checks itself (admin §1.6 code; rare for customers, e.g. a concurrent admin change) | null |
 | 409 | `slot_taken` | Booking race lost (§2.11) | null |
@@ -224,6 +227,7 @@ high pure-IP ceiling as a backstop; the per-phone rules are the main protection 
 | **`qr`** (new) | customer id | 6/min | `me/qr/` (in addition to `customer`) |
 | `checkout` | customer id | 30/min | `orders/checkout/` (in addition to `customer`) |
 | `pay` | customer id | 30/min | `orders/{id}/pay/` (in addition to `customer`) |
+| `nasiya` (Uzum Nasiya) | customer id | 30/min | `me/uzum-nasiya/eligibility/`, `orders/{id}/uzum-nasiya/tariffs/` (in addition to `customer`; each asks Nasiya) |
 | **`delivery_quote`** (Yandex Delivery) | customer id, counted only for a request with `with_options`, `delivery_provider` or `delivery_method` | 30/min | `delivery/calculate/` (in addition to `customer`; the released request without those keys is not counted) |
 | `pos` | POS device id (after successful key auth) | 120/min | `pos/*` |
 | POS failed auth (not a DRF throttle; inside `PosKeyAuthentication`, because DRF authenticates before throttling) | client IP, Redis counter | `POS_FAILED_AUTH_PER_IP_PER_MIN` (20); beyond it → 429 `throttled` without a key lookup | `pos/*` |
@@ -1271,7 +1275,7 @@ stable URL; it 301-redirects id URLs to the slug.
  "terms_version": "20261001-1",                       // | null while the terms are not published (registration answers 503 terms_not_published); versions terms AND privacy policy
  "terms_updated_at": "2026-10-01T10:15:00+05:00",     // | null; when that version was published (null whenever terms_version is null)
  "reservation_minutes": 15,
- "payment_providers": ["click", "payme", "uzum", "alifpay"],  // providers that can take a payment now, Alifpay last; [] = online payment unavailable (the app hides checkout); clients ignore values they do not know
+ "payment_providers": ["click", "payme", "uzum", "alifpay", "uzum_nasiya"],  // providers that can take a payment now, Uzum Nasiya last; [] = online payment unavailable (the app hides checkout); clients ignore values they do not know
  "payment_limits": {"alifpay": {"min": 500, "max": 200000000}},  // so'm per charge, for the providers that have a range: a client shows such a provider DISABLED with the reason (never hides it) for an order outside it; pay answers 409 `amount_out_of_range`
  "online_sales_enabled": true,                        // false while Billz is fake in production: stock unknown, nothing can be added to the cart or checked out (§2.3)
  "fulfilment_methods": ["delivery", "pickup"],        // FulfilmentMethod[] offered at checkout; no "delivery" while BTS is fake in production (§2.6)
@@ -1596,7 +1600,9 @@ per order), the delivery `Shipment` (`not_created`), events `order_created {chan
 Replay with the same key → the stored 201 even though the cart is now empty.
 
 #### 2.7.2 `POST orders/{id}/pay/` (**C**, **I**, throttle `pay`)
-Body `{"provider": PaymentProvider | null}` (default: the order's `payment_provider`). Returns where to pay; it never
+Body `{"provider": PaymentProvider | null, "tariff": string | null}` (default provider: the order's `payment_provider`;
+`tariff` is **required** for `uzum_nasiya` — a `tariff` id of §2.7.6 that is `available`, else 400 `tariff` `required` — and
+rejected with 400 `tariff` `invalid` for any other provider). Returns where to pay; it never
 moves money, never creates order events and never expires an order.
 
 **Definitions** (`commerce.services`, P2; one definition for the app, the jobs and every provider callback):
@@ -1634,6 +1640,7 @@ Checked in this order (a cancelled order that is being refunded answers `not_pay
 | Not payable with `attaching=True` (`now ≥ reservation_expires_at`; the job has not run yet) | 409 `order_expired` "To‘lov muddati tugadi. Mahsulotlarni savatga qaytarib, qaytadan rasmiylashtiring." · `error.order_expired` — **nothing is written** (§1.7); the expiry job cancels the order |
 | `provider` differs from the provider of an in-flight payment (Click prepared < `CLICK_INFLIGHT_SECONDS` ago without Complete, or Payme state 1) | 409 `payment_in_progress` "To‘lov {provider} ilovasida jarayonda. Uni yakunlang yoki biroz kuting." · `error.payment_in_progress`, `details {provider, order_id}` |
 | `provider` is `alifpay` and `order.total` is outside `payment_limits.alifpay` | 409 `amount_out_of_range` "{provider} orqali bu summani to‘lab bo‘lmaydi. Boshqa to‘lov usulini tanlang." · `error.amount_out_of_range`, `details {provider, min, max}` (so'm) — **nothing is written** |
+| `provider` is `uzum_nasiya` and the buyer cannot buy / the `tariff` is not available | 409 `nasiya_registration_required` · `nasiya_refused` · `nasiya_tariff_unavailable` (§2.7.5) — **nothing is written** |
 | `provider` not in `settings/public` `payment_providers` (§2.4) | 400 `provider` `invalid_choice` |
 
 **Side effects** (`commerce.services.ensure_payable_payment(order_id, provider)`, P2, under `lock_order` → Payment
@@ -1706,6 +1713,57 @@ lock): an existing cart line keeps the larger of its quantity and the order quan
 with status `unavailable` / `out_of_stock` (they are skipped only when the cart would exceed `CART_MAX_LINES`, then
 409 `cart_full` with nothing written). 404 for another customer's order or an order beyond the history horizon
 (§2.2.3). No audit, no event.
+
+#### 2.7.5 `GET me/uzum-nasiya/eligibility/` (**C**, throttle `nasiya`)
+Whether the signed-in customer may buy in installments with **Uzum Nasiya** (installments / BNPL, `docs/integrations/uzum-nasiya.md`).
+Uses the customer's own phone (409 `phone_required` without one); asks Uzum Nasiya (503 `provider_unavailable` when it does not
+answer). Nothing is stored. Registration happens in Nasiya's own WebView and can take hours, so the app shows it **before**
+the customer commits to an order.
+```jsonc
+// 200
+{"category": "verified",            // "verified" | "needs_registration" | "refused"
+ "status": 4,                        // Uzum Nasiya's own buyer status code (support)
+ "can_buy": true,
+ "balance": 12000000,                // | null; the available installment limit, so'm
+ "registration_url": null}           // https WebView; only for "needs_registration"
+```
+`needs_registration`: open `registration_url` in the system browser, then ask again. `refused`: say Nasiya cannot offer
+installments and show the other providers. `can_buy` is true only for `verified` buyers without a blacklist or overdue flag.
+
+#### 2.7.6 `POST orders/{id}/uzum-nasiya/tariffs/` (**C**, throttle `nasiya`)
+Empty body. The installment plans of an `awaiting_payment` order of the customer (another customer's order: 404; the
+`orders/{id}/pay/` order checks apply: 409 `not_payable` · `already_paid` · `order_expired`). Asks Uzum Nasiya
+(`buyers/check-status` then `orders/calculate`); nothing is stored.
+- The buyer must be `verified` and `can_buy`: else 409 `nasiya_registration_required` (`details {registration_url, status}`) or
+  409 `nasiya_refused` (`details {status}`). Nasiya not answering: 503 `provider_unavailable`. A cart Nasiya cannot be given:
+  409 `nasiya_tariff_unavailable`.
+- **Every** plan is returned, including those that are not available, each with its `error_message`: show the plan disabled
+  with the reason, never hide it. Money is whole so'm.
+```jsonc
+// 200
+{"order_id": 10248, "amount": 784400,       // the order total: what the shop receives
+ "tariffs": [
+  {"tariff": "3 Default",                   // send this as `tariff` to orders/{id}/pay/
+   "name": "3 oy", "title_uz": "3 oy", "title_ru": "3 мес.",
+   "period_months": 3, "available": true, "error_message": "",
+   "month": 285000,                         // | null; the monthly payment
+   "total": 855000,                         // | null; what the customer pays Nasiya in total (with markup)
+   "deposit": 0,                            // | null; the first payment
+   "first_payment_date": "2026-11-23"},     // | null
+  {"tariff": "12 Default", "name": "12 oy", "title_uz": "12 oy", "title_ru": "12 мес.", "period_months": 12,
+   "available": false, "error_message": "…", "month": 80000, "total": 960000, "deposit": 0, "first_payment_date": null}]}
+```
+**Paying.** `POST orders/{id}/pay/ {"provider": "uzum_nasiya", "tariff": "3 Default"}` creates the contract and answers the
+usual `PayLink` whose `web_url` is **Nasiya's signing WebView** and `pay_by` the earlier of the signing deadline
+(`UZUM_NASIYA_SIGN_TIMEOUT_SECS`, 15 min by default) and the reservation end; `amount` is the order total, never the
+markup total. Open `web_url` in the system browser. One contract per payment: the same `tariff` again returns the same link
+while the window is open; another `tariff` cancels the unsigned contract and creates a new one (409 `payment_in_progress`
+when the contract is already signed or being moderated); 409 `order_expired` when the signing window would outlive the
+reservation; 503 `provider_unavailable` when Nasiya did not create the contract (retry; after a lost answer a retry waits
+until the signing window has passed). **Nasiya never calls us**: after the customer signs, the server confirms the contract
+and the order becomes `processing` — the app polls `GET me/orders/{id}/` as in §2.7.2 (each poll also asks the server to
+check the contract, at most every 15 s). A contract that is signed but not yet confirmed or is in moderation keeps
+`payment.in_progress` true (it can take hours); an unsigned one is cancelled at the deadline and the payment fails.
 
 ### 2.8 Customer orders
 
@@ -2816,7 +2874,7 @@ gains `refresh_reused` (§2.1.6).
 |---|---|---|
 | OrderStatus | `awaiting_payment`, `processing`, `handed_to_courier`, `delivered`, `cancelled` (admin §3) | orders |
 | PaymentStatus | `pending`, `paid`, `failed`, `refunded` | order payment |
-| PaymentProvider | `click`, `payme`, `uzum` (Uzum Bank Checkout: the hosted card form, `web_url` like Click and Payme; `pay_by` is the earlier of the reservation end and the form's end; a 503 `provider_unavailable` means Uzum did not register the form, retry; docs/integrations/uzum.md), `alifpay` (Alifpay hosted checkout: one invoice per payment, `web_url` is its checkout page, the same link is returned while the invoice lives; `pay_by` is the earlier of the reservation end and the invoice's end; 409 `amount_out_of_range` outside the range of §2.4 `payment_limits`; a 503 `provider_unavailable` means no invoice was created, retry; docs/integrations/alifpay.md) | checkout, pay |
+| PaymentProvider | `click`, `payme`, `uzum` (Uzum Bank Checkout: the hosted card form, `web_url` like Click and Payme; `pay_by` is the earlier of the reservation end and the form's end; a 503 `provider_unavailable` means Uzum did not register the form, retry; docs/integrations/uzum.md), `alifpay` (Alifpay hosted checkout: one invoice per payment, `web_url` is its checkout page, the same link is returned while the invoice lives; `pay_by` is the earlier of the reservation end and the invoice's end; 409 `amount_out_of_range` outside the range of §2.4 `payment_limits`; a 503 `provider_unavailable` means no invoice was created, retry; docs/integrations/alifpay.md), `uzum_nasiya` (Uzum Nasiya installments, listed last: `pay` needs a `tariff` (§2.7.6), `web_url` is Nasiya's signing WebView and `pay_by` the signing deadline; eligibility §2.7.5; docs/integrations/uzum-nasiya.md) | checkout, pay |
 | FulfilmentMethod | `delivery`, `pickup` | checkout, orders, delivery |
 | CancellationReason | `reservation_expired`, `admin`, `customer_request` | `cancellation.reason` |
 | LedgerKind | `credit`, `debit`, `adjustment`, `reversal` | ledger |
@@ -3028,6 +3086,9 @@ code a customer view can raise to an existing key.
 | `error.not_payable` | Bu buyurtmani to‘lab bo‘lmaydi. | Этот заказ нельзя оплатить. | This order cannot be paid. |
 | `error.order_expired` | To‘lov muddati tugadi. Mahsulotlarni savatga qaytarib, qaytadan rasmiylashtiring. | Время на оплату истекло. Верните товары в корзину и оформите заказ заново. | The payment time has expired. Put the products back in the cart and place the order again. |
 | `error.amount_out_of_range` | {provider} orqali bu summani to‘lab bo‘lmaydi. Boshqa to‘lov usulini tanlang. | Эту сумму нельзя оплатить через {provider}. Выберите другой способ оплаты. | This amount cannot be paid with {provider}. Please choose another payment method. |
+| `error.nasiya_registration_required` | Bo‘lib to‘lash uchun avval Uzum Nasiya’da ro‘yxatdan o‘ting. | Чтобы оплатить в рассрочку, сначала зарегистрируйтесь в Uzum Nasiya. | To pay in installments, please register with Uzum Nasiya first. |
+| `error.nasiya_refused` | Uzum Nasiya hozir sizga bo‘lib to‘lashni taklif qila olmaydi. Boshqa to‘lov usulini tanlang. | Uzum Nasiya сейчас не может предложить вам рассрочку. Выберите другой способ оплаты. | Uzum Nasiya cannot offer you installments right now. Please choose another payment method. |
+| `error.nasiya_tariff_unavailable` | Tanlangan bo‘lib to‘lash rejasi mavjud emas. Boshqa rejani tanlang. | Выбранный план рассрочки недоступен. Выберите другой план. | The selected installment plan is not available. Please choose another plan. |
 | `error.payment_in_progress` | To‘lov {provider} ilovasida jarayonda. Uni yakunlang yoki biroz kuting. | Оплата в {provider} уже идёт. Завершите её или подождите. | A {provider} payment is in progress. Please finish it or wait. |
 | `error.order_not_cancellable` | Bu buyurtmani ilovadan bekor qilib bo‘lmaydi. Sotuvchi bilan bog‘laning. | Этот заказ нельзя отменить в приложении. Свяжитесь с продавцом. | This order cannot be cancelled in the app. Please contact the seller. |
 | `error.not_cancellable` | Buni bekor qilib bo‘lmaydi. | Это нельзя отменить. | This cannot be cancelled. |
