@@ -15,8 +15,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("delivery/calculate/", views.DeliveryCalculateView.as_view()),
     path("orders/checkout/", views.CheckoutView.as_view()),
     path("orders/<int:pk>/pay/", views.PayView.as_view()),
+    path("orders/<int:pk>/uzum-nasiya/tariffs/", views.UzumNasiyaTariffsView.as_view()),
     path("orders/<int:pk>/cancel/", views.CancelView.as_view()),
     path("orders/<int:pk>/reorder/", views.ReorderView.as_view()),
+    path("me/uzum-nasiya/eligibility/", views.UzumNasiyaEligibilityView.as_view()),
     path("me/orders/", views.MyOrdersViewSet.as_view({"get": "list"})),
     path("me/orders/<int:pk>/", views.MyOrdersViewSet.as_view({"get": "retrieve"})),
 ]

@@ -631,7 +631,7 @@ containers =
     glowderma.commerce.api.customer.views
 exhaustive = true
 layers =
-    cart | delivery_quote | checkout | payment | order_actions | my_orders
+    cart | delivery_quote | checkout | payment | nasiya | order_actions | my_orders
     destinations | quote_answers
     common
 

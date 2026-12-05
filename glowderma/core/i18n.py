@@ -360,6 +360,21 @@ CATALOG: Final[dict[str, dict[str, str]]] = {
         "ru": "Эту сумму нельзя оплатить через {provider}. Выберите другой способ оплаты.",
         "en": "This amount cannot be paid with {provider}. Please choose another payment method.",
     },
+    "error.nasiya_registration_required": {
+        "uz": "Bo‘lib to‘lash uchun avval Uzum Nasiya’da ro‘yxatdan o‘ting.",
+        "ru": "Чтобы оплатить в рассрочку, сначала зарегистрируйтесь в Uzum Nasiya.",
+        "en": "To pay in installments, please register with Uzum Nasiya first.",
+    },
+    "error.nasiya_refused": {
+        "uz": "Uzum Nasiya hozir sizga bo‘lib to‘lashni taklif qila olmaydi. Boshqa to‘lov usulini tanlang.",
+        "ru": "Uzum Nasiya сейчас не может предложить вам рассрочку. Выберите другой способ оплаты.",
+        "en": "Uzum Nasiya cannot offer you installments right now. Please choose another payment method.",
+    },
+    "error.nasiya_tariff_unavailable": {
+        "uz": "Tanlangan bo‘lib to‘lash rejasi mavjud emas. Boshqa rejani tanlang.",
+        "ru": "Выбранный план рассрочки недоступен. Выберите другой план.",
+        "en": "The selected installment plan is not available. Please choose another plan.",
+    },
     "error.payment_in_progress": {
         "uz": "To‘lov {provider} ilovasida jarayonda. Uni yakunlang yoki biroz kuting.",
         "ru": "Оплата в {provider} уже идёт. Завершите её или подождите.",

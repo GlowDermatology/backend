@@ -66,6 +66,7 @@ from glowderma.commerce import (
     services,
     topics,
     uzum_flow,
+    uzum_nasiya_flow,
     yandex_flow,
 )
 from glowderma.commerce.billz_sales import PurchaseJournal, get_sale_port, sale_request
@@ -797,6 +798,7 @@ def submit_refund(payload: dict[str, Any]) -> None:
         enums.PaymentProvider.CLICK,
         enums.PaymentProvider.UZUM,
         enums.PaymentProvider.ALIFPAY,
+        enums.PaymentProvider.UZUM_NASIYA,
     ):
         # Payme refunds are cabinet refunds (manual_required from the start): one that reached here is a bug
         logger.error(
@@ -818,6 +820,9 @@ def submit_refund(payload: dict[str, Any]) -> None:
         return
     if refund.provider == enums.PaymentProvider.ALIFPAY:
         alifpay_flow.submit_refund(refund)
+        return
+    if refund.provider == enums.PaymentProvider.UZUM_NASIYA:
+        uzum_nasiya_flow.submit_refund(refund)
         return
     ref = refund.provider_payment_ref
     if not ref or integration_modes.callbacks_refused("click"):
@@ -950,7 +955,9 @@ __all__ = [
     "poll_yandex",
     "reconcile_alifpay",
     "reconcile_uzum",
+    "reconcile_uzum_nasiya",
     "sync_alifpay_invoice",
+    "sync_uzum_nasiya_contract",
     "sync_uzum_order",
     "sync_yandex_claim",
     "create_shipment",
@@ -1227,6 +1234,26 @@ def reconcile_alifpay() -> dict[str, int]:
     runs under the production settings): pending, recently failed and recently paid Alifpay payments, and
     submitting refunds."""
     return alifpay_flow.reconcile()
+
+
+# --- Uzum Nasiya (docs/integrations/uzum-nasiya.md) --------------------------------------------------------
+
+
+@outbox.register(topics.UZUM_NASIYA_SYNC_CONTRACT)
+def sync_uzum_nasiya_contract(message: OutboxMessage) -> None:
+    """``uzum_nasiya.sync_contract``: the return page's poll, a cancelled / expired order or an accepted
+    refund → ``contracts/check-status`` → the payment's outcome (``commerce.uzum_nasiya_flow.apply_status``;
+    confirm and cancel run outside the Order lock)."""
+    uzum_nasiya_flow.sync_payment(int(_payload(message)["payment_id"]))
+
+
+@shared_task(name="commerce.reconcile_uzum_nasiya")  # type: ignore[untyped-decorator]
+def reconcile_uzum_nasiya() -> dict[str, int]:
+    """Uzum Nasiya reconciliation (beat ``commerce-reconcile-uzum-nasiya`` every minute; a no-op while the
+    fake runs under the production settings): Nasiya sends no callback, so this is the only path that learns a
+    contract was signed — pending payments with a contract, those failed within 24 hours and submitting
+    refunds."""
+    return uzum_nasiya_flow.reconcile()
 
 
 @shared_task(name="commerce.poll_yandex")  # type: ignore[untyped-decorator]

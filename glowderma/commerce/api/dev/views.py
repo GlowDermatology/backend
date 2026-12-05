@@ -22,7 +22,7 @@ from rest_framework.response import Response
 
 from glowderma.accounts.api.customer_base import CustomerAPIView
 from glowderma.accounts.models import Customer
-from glowderma.commerce import alifpay_flow, payment_ref, selectors, services, uzum_flow
+from glowderma.commerce import alifpay_flow, payment_ref, selectors, services, uzum_flow, uzum_nasiya_flow
 from glowderma.commerce.api.dev.schemas.payments import SIMULATE_PAYMENT_POST
 from glowderma.commerce.api.dev.serializers import (
     SimulateResultSerializer,
@@ -43,6 +43,8 @@ from glowderma.integrations.payme import fake as fake_payme
 from glowderma.integrations.payme import sandbox as payme_sandbox
 from glowderma.integrations.uzum import fake as fake_uzum
 from glowderma.integrations.uzum import sandbox as uzum_sandbox
+from glowderma.integrations.uzum_nasiya import fake as fake_nasiya
+from glowderma.integrations.uzum_nasiya import protocol as nasiya_protocol
 from glowderma.payments import selectors as payment_selectors
 
 CLICK_DECLINED = -5017
@@ -208,6 +210,26 @@ def _alifpay(order: Order, success: bool) -> list[dict[str, Any]]:
     return steps
 
 
+def _nasiya(order: Order, success: bool) -> list[dict[str, Any]]:
+    """The customer in the fake Uzum Nasiya WebView: the order's pending Nasiya contract (``pay/`` first) is
+    signed (``success``: the status sync then confirms it and the payment is paid) or cancelled at Nasiya
+    (the sync fails the payment). Nasiya never calls us, so the sync runs inline."""
+    payment = payment_selectors.active_payment(order.pk, enums.PaymentStatus.PENDING)
+    if payment is None or payment.provider != enums.PaymentProvider.UZUM_NASIYA or not payment.transaction_id:
+        return [{"call": "contract", "response": {"error": "no Uzum Nasiya contract: call pay/ first"}}]
+    contract_id = int(payment.transaction_id)
+    if success:
+        fake_nasiya.sign(contract_id)
+        step = "sign"
+    else:
+        fake_nasiya.set_status(contract_id, nasiya_protocol.CONTRACT_CANCELLED)
+        step = "cancel"
+    return [
+        {"call": step, "response": {"contract_id": contract_id}},
+        {"call": "sync", "response": {"outcome": uzum_nasiya_flow.sync_payment(payment.id)}},
+    ]
+
+
 def _call(view: Any, request: Any) -> dict[str, Any]:
     response = view.as_view()(request)
     return cast(dict[str, Any], response.data)
@@ -232,8 +254,8 @@ class SimulatePaymentView(CustomerAPIView):
             steps = _uzum(order, success)
         elif provider == enums.PaymentProvider.ALIFPAY:
             steps = _alifpay(order, success)
-        elif provider == enums.PaymentProvider.UZUM_NASIYA:  # its simulator lands with its flow (part 2)
-            steps = [{"call": "simulate", "response": {"error": f"no simulator for provider {provider!r}"}}]
+        elif provider == enums.PaymentProvider.UZUM_NASIYA:
+            steps = _nasiya(order, success)
         else:
             raise ValueError(f"Unknown payment provider {provider!r}")
         return Response(

@@ -30,6 +30,14 @@ class CustomerPaySerializer(serializers.Serializer[dict[str, Any]]):
     provider = serializers.ChoiceField(
         choices=enums.PaymentProvider.values, required=False, allow_null=True, default=None
     )
+    tariff = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None,
+        max_length=64,
+        help_text="Required for `uzum_nasiya` (an available `tariff` id of "
+        "`orders/{id}/uzum-nasiya/tariffs/`), rejected for any other provider.",
+    )
 
 
 class CustomerReorderSerializer(serializers.Serializer[dict[str, Any]]):

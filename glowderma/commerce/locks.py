@@ -1,6 +1,7 @@
 """Session-level advisory locks that serialise one order's calls to a provider: a carrier (Yandex Delivery
 plan §3.6, §3.8, decision 9), Uzum's payment form registration (``uzum:pay:{order_id}``) and Alifpay's
-invoice creation (``alifpay:pay:{order_id}``).
+invoice creation (``alifpay:pay:{order_id}``) and Uzum Nasiya's contract creation
+(``uzum_nasiya:pay:{order_id}``).
 
 Every flow that calls Yandex for an order — the dispatch handler (``commerce.tasks.dispatch_courier``) and
 the carrier-side cancel (``commerce.services.cancel_at_carrier``) — holds ``yandex:{order_id}`` across its
@@ -95,12 +96,41 @@ def alifpay_pay_lock(order_id: int) -> Iterator[None]:
             cursor.execute("SELECT pg_advisory_unlock(hashtext(%s))", [key])
 
 
+class UzumNasiyaBusy(RuntimeError):
+    """Another request is creating (or replacing) an Uzum Nasiya contract for this order right now."""
+
+
+def uzum_nasiya_pay_lock_key(order_id: int) -> str:
+    return f"uzum_nasiya:pay:{order_id}"
+
+
+@contextmanager
+def uzum_nasiya_pay_lock(order_id: int) -> Iterator[None]:
+    """Hold ``pg_try_advisory_lock(hashtext('uzum_nasiya:pay:{order_id}'))`` while an Uzum Nasiya contract is
+    created for the order or a superseded one is cancelled (no row lock, no open transaction:
+    ``commerce.uzum_nasiya_flow.prepare_contract``); :class:`UzumNasiyaBusy` when another session holds it."""
+    key = uzum_nasiya_pay_lock_key(order_id)
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(hashtext(%s))", [key])
+        row = cursor.fetchone()
+    if not row or not row[0]:
+        raise UzumNasiyaBusy(f"order {order_id}: another request is creating an Uzum Nasiya contract")
+    try:
+        yield
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(hashtext(%s))", [key])
+
+
 __all__ = [
     "AlifpayBusy",
     "UzumBusy",
+    "UzumNasiyaBusy",
     "YandexBusy",
     "alifpay_pay_lock",
     "alifpay_pay_lock_key",
+    "uzum_nasiya_pay_lock",
+    "uzum_nasiya_pay_lock_key",
     "uzum_pay_lock",
     "uzum_pay_lock_key",
     "yandex_lock",

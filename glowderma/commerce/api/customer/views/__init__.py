@@ -3,10 +3,10 @@ checkout, pay, customer cancel, reorder and the customer's orders. ``delivery/ca
 reads the cart, ``loyalty`` and ``commerce.selectors.cashback_max``, which ``delivery`` may not import);
 ``delivery`` serves ``delivery/regions/``.
 
-One subject per module: ``cart``, ``delivery_quote``, ``checkout``, ``payment``, ``order_actions`` (cancel and
-reorder) and ``my_orders``; ``common`` holds the request helpers and responses they share, ``destinations``
-and ``quote_answers`` the delivery address and the quote options. Their OpenAPI declarations live in
-``glowderma.commerce.api.customer.schemas``.
+One subject per module: ``cart``, ``delivery_quote``, ``checkout``, ``payment``, ``nasiya`` (Uzum Nasiya
+eligibility and tariffs), ``order_actions`` (cancel and reorder) and ``my_orders``; ``common`` holds the
+request helpers and responses they share, ``destinations`` and ``quote_answers`` the delivery address and the
+quote options. Their OpenAPI declarations live in ``glowderma.commerce.api.customer.schemas``.
 """
 
 from glowderma.commerce.api.customer.views.cart import (
@@ -26,6 +26,10 @@ from glowderma.commerce.api.customer.views.delivery_quote import (
 from glowderma.commerce.api.customer.views.my_orders import (
     MyOrdersViewSet,
 )
+from glowderma.commerce.api.customer.views.nasiya import (
+    UzumNasiyaEligibilityView,
+    UzumNasiyaTariffsView,
+)
 from glowderma.commerce.api.customer.views.order_actions import (
     CancelView,
     ReorderView,
@@ -44,5 +48,7 @@ __all__ = [
     "MyOrdersViewSet",
     "PayView",
     "ReorderView",
+    "UzumNasiyaEligibilityView",
+    "UzumNasiyaTariffsView",
     "fake_scenario_header",
 ]

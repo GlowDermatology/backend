@@ -856,6 +856,7 @@ def expire_reservation(order_id: int, at: datetime | None = None, *, skip_locked
         if pending is not None:
             result = payment_services.fail_payment(pending.id, "expired", instant, unilateral=True)
             payment_failed = result.changed
+            release_nasiya_contract(pending)
         released = _settle_reservations(
             order,
             state=StockReservation.State.RELEASED,
@@ -1062,6 +1063,7 @@ def cancel_order(
             pending = payment_selectors.active_payment(order.pk, enums.PaymentStatus.PENDING)
             if pending is not None:
                 payment_services.fail_payment(pending.id, "cancelled", instant, unilateral=True)
+                release_nasiya_contract(pending)
             stock_released = (
                 _settle_reservations(
                     order,
@@ -2277,8 +2279,9 @@ def refund_manual_reason(payment: payment_selectors.PaymentRow) -> str | None:
     """Why a new refund of ``payment`` is ``manual_required`` (admin §4 ``refund_requested.manual_reason``):
     ``payme`` (Payme refunds are cabinet refunds), ``no_paydoc`` (a Click payment without ``click_paydoc_id``
     was never sent to Click with another id), ``fake_mode`` (the Click port is fake under the production
-    settings: the fake would report a reversal that moved no money), ``uzum_fake`` / ``alifpay_fake`` (the
-    same for Uzum / Alifpay); ``None`` = submitted to the provider (Click, Uzum, Alifpay)."""
+    settings: the fake would report a reversal that moved no money), ``uzum_fake`` / ``alifpay_fake`` /
+    ``uzum_nasiya_fake`` (the same for Uzum / Alifpay / Uzum Nasiya); ``None`` = submitted to the provider
+    (Click, Uzum, Alifpay, Uzum Nasiya)."""
     if payment.provider == enums.PaymentProvider.PAYME:
         return MANUAL_REASON_PAYME
     if payment.provider == enums.PaymentProvider.UZUM:
@@ -2290,6 +2293,11 @@ def refund_manual_reason(payment: payment_selectors.PaymentRow) -> str | None:
         # refunds go to Alifpay's API with the payment's invoice id (its provider transaction id)
         if integration_modes.callbacks_refused("alifpay"):
             return enums.RefundManualReason.ALIFPAY_FAKE.value
+        return None
+    if payment.provider == enums.PaymentProvider.UZUM_NASIYA:
+        # a refund is the cancel of the contract (Nasiya's API, keyed by the contract id)
+        if integration_modes.callbacks_refused("uzum_nasiya"):
+            return enums.RefundManualReason.UZUM_NASIYA_FAKE.value
         return None
     if payment.provider != enums.PaymentProvider.CLICK:
         raise ValueError(f"Unknown payment provider {payment.provider!r}")
@@ -3094,6 +3102,20 @@ def checkout(customer_id: int, data: CheckoutInput, *, stock: StockCheck = FRESH
 # --------------------------------------------------------------------------------
 
 
+def release_nasiya_contract(payment: payment_selectors.PaymentRow) -> None:
+    """A Uzum Nasiya payment with a contract was failed (or left pending) by an order cancel, an expiry or a
+    provider switch: ask the Nasiya flow to cancel the contract at Nasiya so the customer's limit is freed
+    (outbox ``uzum_nasiya.sync_contract``; the call runs outside every lock and the reconciler repeats it).
+    Anything else is a no-op."""
+    if payment.provider != enums.PaymentProvider.UZUM_NASIYA or not payment.transaction_id:
+        return
+    outbox.enqueue(
+        topics.UZUM_NASIYA_SYNC_CONTRACT,
+        {"payment_id": payment.id},
+        dedupe_key=topics.uzum_nasiya_sync_contract_key(payment.id, "release"),
+    )
+
+
 def ensure_payable_payment(
     order_id: int,
     provider: str,
@@ -3106,12 +3128,12 @@ def ensure_payable_payment(
 
     Same provider → the active ``pending`` payment is reused as it is (nothing written); with
     ``superseding=<click_trans_id>`` (Click Prepare only) a Click payment attached to **another** transaction
-    is failed ``abandoned`` (no event) and a new ``pending`` row is created; with ``renew=True`` (Uzum and
-    Alifpay only: the payment's form / invoice is spent — its session is over, Uzum refused the order number,
-    or the attempt's outcome is unknown) the Uzum / Alifpay row is failed ``abandoned`` and replaced the same
-    way, never while its form or invoice may still take the money (:class:`PaymentInProgress`); a Payme row
-    is reused only while it has no transaction (``attach_transaction`` refuses another id with
-    ``TransactionTaken``). Other
+    is failed ``abandoned`` (no event) and a new ``pending`` row is created; with ``renew=True`` (Uzum,
+    Alifpay and Uzum Nasiya only: the payment's form / invoice is spent — its session is over, Uzum refused
+    the order number, or the attempt's outcome is unknown) the Uzum / Alifpay / Nasiya row is failed
+    ``abandoned`` and replaced the same way, never while its form or invoice may still take the money
+    (:class:`PaymentInProgress`); a Payme row is reused only while it has no transaction
+    (``attach_transaction`` refuses another id with ``TransactionTaken``). Other
     provider: in flight → :class:`PaymentInProgress`; else the pending row is failed ``abandoned`` and a new
     one created (``Order.payment_provider`` updated). A failed previous attempt gets a new ``pending`` row. An
     order with a non-late ``paid`` payment raises ``AlreadyPaid``."""
@@ -3127,7 +3149,15 @@ def ensure_payable_payment(
                 and provider == enums.PaymentProvider.CLICK
                 and bool(pending.transaction_id)
                 and pending.transaction_id != superseding
-            ) or (renew and provider in (enums.PaymentProvider.UZUM, enums.PaymentProvider.ALIFPAY))
+            ) or (
+                renew
+                and provider
+                in (
+                    enums.PaymentProvider.UZUM,
+                    enums.PaymentProvider.ALIFPAY,
+                    enums.PaymentProvider.UZUM_NASIYA,
+                )
+            )
             if not superseded:
                 return pending
             result = payment_services.fail_payment(pending.id, "abandoned", now, unilateral=True)
@@ -3148,6 +3178,7 @@ def ensure_payable_payment(
                     details={"provider": pending.provider, "order_id": order_id},
                     params={"provider": selectors.provider_brand(pending.provider)},
                 )
+            release_nasiya_contract(pending)
         created = payment_services.create_payment(order_id, provider, order.total)
         if order.payment_provider != provider:
             order.payment_provider = provider
@@ -3164,8 +3195,8 @@ def cancel_by_customer(order_id: int, customer_id: int, *, at: datetime | None =
     """Cancel an ``awaiting_payment`` order of the customer (C-6); returns the order id.
 
     Another customer's order → :class:`OrderNotFound`; any other status → 409 ``not_cancellable``
-    (``error.order_not_cancellable``); a **Click**, **Uzum** or **Alifpay** payment in flight → 409
-    ``payment_in_progress``. The pending payment fails unilaterally (``cancelled``; a Payme state-1
+    (``error.order_not_cancellable``); a **Click**, **Uzum**, **Alifpay** or **Uzum Nasiya** payment in flight
+    → 409 ``payment_in_progress``. The pending payment fails unilaterally (``cancelled``; a Payme state-1
     transaction stays ``pending`` until Payme's ``CancelTransaction``), reservations and the hold are
     released, ``cancelled`` / ``customer_request`` with ``cancelled_by`` null, event ``cancelled`` (source
     system), push ``cancelled``. No audit."""
@@ -3181,7 +3212,12 @@ def cancel_by_customer(order_id: int, customer_id: int, *, at: datetime | None =
         if (
             pending is not None
             and pending.provider
-            in (enums.PaymentProvider.CLICK, enums.PaymentProvider.UZUM, enums.PaymentProvider.ALIFPAY)
+            in (
+                enums.PaymentProvider.CLICK,
+                enums.PaymentProvider.UZUM,
+                enums.PaymentProvider.ALIFPAY,
+                enums.PaymentProvider.UZUM_NASIYA,
+            )
             and in_flight(pending, instant)
         ):
             raise PaymentInProgress(
@@ -3190,6 +3226,7 @@ def cancel_by_customer(order_id: int, customer_id: int, *, at: datetime | None =
             )
         if pending is not None:
             payment_services.fail_payment(pending.id, "cancelled", instant, unilateral=True)
+            release_nasiya_contract(pending)
         stock_released = (
             _settle_reservations(
                 order,

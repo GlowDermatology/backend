@@ -28,6 +28,10 @@ UZUM_SYNC_ORDER = "uzum.sync_order"
 # Alifpay (docs/integrations/alifpay.md): a webhook (or an accepted refund) asked for a fresh getInvoice of
 # one payment.
 ALIFPAY_SYNC_INVOICE = "alifpay.sync_invoice"
+# Uzum Nasiya (docs/integrations/uzum-nasiya.md): no callbacks exist, so the customer's return page, an
+# order the customer or staff cancelled and an accepted refund ask for a fresh contracts/check-status of
+# one payment.
+UZUM_NASIYA_SYNC_CONTRACT = "uzum_nasiya.sync_contract"
 
 # Topics whose handler is ``commerce/tasks.py`` (B5).
 HANDLED_TOPICS: tuple[str, ...] = (
@@ -39,13 +43,15 @@ HANDLED_TOPICS: tuple[str, ...] = (
     YANDEX_SYNC_CLAIM,
     UZUM_SYNC_ORDER,
     ALIFPAY_SYNC_INVOICE,
+    UZUM_NASIYA_SYNC_CONTRACT,
 )
 # Topics ``commerce.services`` enqueues directly (``bts.create_shipment`` goes through
 # ``delivery.services.request_bts_create``; ``refund.submit`` through ``payments.services.create_refund``);
 # ``billz.stock_reread`` is enqueued by the ``billz.push_sale`` handler; ``yandex.dispatch`` by
 # ``services.request_dispatch``, ``yandex.sync_claim`` by the Yandex callback view, ``uzum.sync_order`` by the
 # Uzum callback view and the Uzum refund submitter, ``alifpay.sync_invoice`` by the Alifpay webhook view and
-# the Alifpay refund submitter.
+# the Alifpay refund submitter, ``uzum_nasiya.sync_contract`` by the order-detail view, the cancel / expiry
+# paths and the Nasiya flow.
 PRODUCED_TOPICS: tuple[str, ...] = (
     BILLZ_PUSH_SALE,
     PUSH_ORDER_STATUS,
@@ -54,6 +60,7 @@ PRODUCED_TOPICS: tuple[str, ...] = (
     YANDEX_SYNC_CLAIM,
     UZUM_SYNC_ORDER,
     ALIFPAY_SYNC_INVOICE,
+    UZUM_NASIYA_SYNC_CONTRACT,
 )
 # Topics whose ``dead`` message has a business consequence recorded by ``commerce.tasks.on_outbox_dead``:
 # the shipment / refund is marked failed with ``dead_letter`` and a ``shipment_failed`` / ``refund_failed``
@@ -72,6 +79,7 @@ PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
     YANDEX_SYNC_CLAIM: ("order_id", "claim_id", "updated_ts"),
     UZUM_SYNC_ORDER: ("payment_id",),
     ALIFPAY_SYNC_INVOICE: ("payment_id",),
+    UZUM_NASIYA_SYNC_CONTRACT: ("payment_id",),
 }
 
 
@@ -114,6 +122,12 @@ def alifpay_sync_invoice_key(payment_id: int, event: str) -> str:
     return f"{ALIFPAY_SYNC_INVOICE}:{payment_id}:{event}"[:254]
 
 
+def uzum_nasiya_sync_contract_key(payment_id: int, event: str) -> str:
+    """One status read per event of a payment: a time bucket of the order-detail poll, a release after a
+    cancel / expiry, an accepted refund."""
+    return f"{UZUM_NASIYA_SYNC_CONTRACT}:{payment_id}:{event}"[:254]
+
+
 __all__ = [
     "ALIFPAY_SYNC_INVOICE",
     "BILLZ_PUSH_SALE",
@@ -126,10 +140,12 @@ __all__ = [
     "PRODUCED_TOPICS",
     "PUSH_ORDER_STATUS",
     "REFUND_SUBMIT",
+    "UZUM_NASIYA_SYNC_CONTRACT",
     "UZUM_SYNC_ORDER",
     "YANDEX_DISPATCH",
     "YANDEX_SYNC_CLAIM",
     "alifpay_sync_invoice_key",
+    "uzum_nasiya_sync_contract_key",
     "billz_push_sale_key",
     "billz_stock_reread_key",
     "bts_create_shipment_key",
