@@ -64,6 +64,7 @@ def dev_routes_enabled() -> bool:
         and settings.PAYME_MODE == "fake"
         and settings.UZUM_MODE == "fake"
         and settings.ALIFPAY_MODE == "fake"
+        and settings.UZUM_NASIYA_MODE == "fake"
     )
 
 

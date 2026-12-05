@@ -24,6 +24,7 @@ ALL_FAKE = {
         "CLICK",
         "UZUM",
         "ALIFPAY",
+        "UZUM_NASIYA",
         "PAYME",
         "BTS",
         "DEVSMS",
@@ -71,7 +72,7 @@ def test_production_warns_once_per_process_listing_the_fake_providers(
         (
             "WARNING",
             "integrations running in fake mode in production: billz, fcm, click, payme, uzum, alifpay, "
-            "devsms, email, yandex, ai, vault",
+            "uzum_nasiya, devsms, email, yandex, ai, vault",
         )
     ]
 
@@ -99,7 +100,7 @@ def test_ready_emits_the_warning_and_no_system_check_reports_fake_mode(
         (
             "WARNING",
             "integrations running in fake mode in production: oauth, billz, fcm, click, payme, uzum, "
-            "alifpay, bts, devsms, email, yandex, ai, vault",
+            "alifpay, uzum_nasiya, bts, devsms, email, yandex, ai, vault",
         )
     ]
     assert not [m for m in messages if "fake" in str(m.msg).lower()]
@@ -115,6 +116,7 @@ def test_provider_modes_cover_every_mode_setting() -> None:
             "payme": "live",
             "uzum": "fake",
             "alifpay": "fake",
+            "uzum_nasiya": "fake",
             "bts": "fake",
             "devsms": "fake",
             "email": "fake",
@@ -129,6 +131,7 @@ def test_provider_modes_cover_every_mode_setting() -> None:
             "click",
             "uzum",
             "alifpay",
+            "uzum_nasiya",
             "bts",
             "devsms",
             "email",

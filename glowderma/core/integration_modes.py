@@ -26,6 +26,7 @@ PROVIDER_MODE_SETTINGS: dict[str, str] = {
     "payme": "PAYME_MODE",
     "uzum": "UZUM_MODE",
     "alifpay": "ALIFPAY_MODE",
+    "uzum_nasiya": "UZUM_NASIYA_MODE",
     "bts": "BTS_MODE",
     "devsms": "DEVSMS_MODE",
     "email": "EMAIL_MODE",
@@ -36,16 +37,20 @@ PROVIDER_MODE_SETTINGS: dict[str, str] = {
 # Setting values that name the live adapter of a provider with its own vocabulary (``EMAIL_MODE=smtp``).
 LIVE_MODE_ALIASES: dict[str, str] = {"smtp": "live"}
 # Payment providers in the order ``settings/public/`` lists them (customer contract §2.4).
-# Alifpay comes last: released clients that pick the first listed provider keep picking Click.
+# Uzum Nasiya comes last: released clients that pick the first listed provider keep picking Click.
 PAYMENT_PROVIDERS: tuple[str, ...] = (
     enums.PaymentProvider.CLICK.value,
     enums.PaymentProvider.PAYME.value,
     enums.PaymentProvider.UZUM.value,
     enums.PaymentProvider.ALIFPAY.value,
+    enums.PaymentProvider.UZUM_NASIYA.value,
 )
 # Providers whose callbacks (webhooks) are refused while they are fake under the production settings
-# (§2.13.0).
-CALLBACK_PROVIDERS: frozenset[str] = frozenset({"click", "payme", "uzum", "alifpay", "bts", "yandex"})
+# (§2.13.0). Uzum Nasiya has no inbound callback, but it is listed so that ``callbacks_refused`` (the one
+# fake-in-production predicate ``payable_providers`` uses) answers for it too.
+CALLBACK_PROVIDERS: frozenset[str] = frozenset(
+    {"click", "payme", "uzum", "alifpay", "uzum_nasiya", "bts", "yandex"}
+)
 # Home-delivery providers in the order checkout prefers them (plan §3.4: Yandex, else BTS).
 DELIVERY_PROVIDERS: tuple[str, ...] = ("yandex", "bts")
 PRODUCTION_SETTINGS_MODULE = "config.settings.production"
@@ -103,8 +108,8 @@ def callbacks_refused(provider: str) -> bool:
 
 
 def payable_providers() -> list[str]:
-    """Payment providers that can take a payment now, Click, Payme, Uzum then Alifpay (§2.4): fakes only under
-    local/test."""
+    """Payment providers that can take a payment now, Click, Payme, Uzum, Alifpay then Uzum Nasiya (§2.4):
+    fakes only under local/test."""
     return [provider for provider in PAYMENT_PROVIDERS if not callbacks_refused(provider)]
 
 
@@ -152,6 +157,8 @@ UZUM_SANDBOX_MARKERS = ("test", "sandbox", "staging", "dev")
 # configured hosts are judged by the same name markers as Uzum's.
 ALIFPAY_SANDBOX_HOSTS = frozenset({"checkout-dev.alifpay.uz"})
 ALIFPAY_SANDBOX_MARKERS = ("test", "sandbox", "staging", "dev")
+# Uzum Nasiya documents no test host: the configured base URL is judged by the same name markers.
+UZUM_NASIYA_SANDBOX_MARKERS = ("test", "sandbox", "staging", "dev")
 
 
 def sandbox_providers() -> list[str]:
@@ -177,4 +184,9 @@ def sandbox_providers() -> list[str]:
             if host in ALIFPAY_SANDBOX_HOSTS or any(marker in labels for marker in ALIFPAY_SANDBOX_MARKERS):
                 found.append("alifpay")
                 break
+    if provider_mode("uzum_nasiya") == enums.IntegrationMode.LIVE:
+        host = urlsplit(str(getattr(settings, "UZUM_NASIYA_BASE_URL", ""))).hostname or ""
+        labels = host.split(".")[0].split("-") if host else []
+        if any(marker in labels for marker in UZUM_NASIYA_SANDBOX_MARKERS):
+            found.append("uzum_nasiya")
     return found

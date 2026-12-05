@@ -6399,6 +6399,11 @@ msgstr "Статусы отправлений BTS, которые давно н�
 msgid "Uzum"
 msgstr "Uzum"
 
+#: glowderma.core.labels.PROVIDER
+#: model metadata
+msgid "Uzum Nasiya"
+msgstr "Uzum Nasiya"
+
 #: model metadata
 msgid "Uzum sinov rejimida"
 msgstr "Uzum в тестовом режиме"

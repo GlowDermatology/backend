@@ -31,6 +31,7 @@ class PaymentProvider(TextChoices):
     PAYME = "payme", "Payme"
     UZUM = "uzum", "Uzum"
     ALIFPAY = "alifpay", "Alifpay"
+    UZUM_NASIYA = "uzum_nasiya", "Uzum Nasiya"
 
 
 class FulfilmentMethod(TextChoices):
