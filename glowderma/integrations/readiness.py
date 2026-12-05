@@ -4,7 +4,7 @@
 that refuses its settings raises ``ImproperlyConfigured`` / ``ValueError`` → not configured) and
 ``is_configured()`` must say yes (Billz: the key and the shop, cash box and payment-type ids; Payme: the
 merchant id and key; Uzum: an https Checkout base URL, the terminal id and the API key; Alifpay: an https API
-base URL and the token; Click: the three
+base URL and the token; Uzum Nasiya: an https base URL and the token; Click: the three
 numeric ids, not ``00000``, and the secret key; BTS: login, password, sender city code and, for a branch
 pickup, the branch code; DevSMS: the API token and a valid service name;
 e-mail (``EMAIL_MODE=smtp``): host and sender; FCM: the project id and an existing key file; Yandex Delivery:
@@ -33,6 +33,7 @@ from glowderma.integrations.models import IntegrationState
 from glowderma.integrations.oauth.registry import STAFF_PROVIDERS, get_oauth_provider
 from glowderma.integrations.payme.registry import get_payme
 from glowderma.integrations.uzum.registry import get_uzum
+from glowderma.integrations.uzum_nasiya.registry import get_uzum_nasiya
 from glowderma.integrations.vault.registry import get_vault
 from glowderma.integrations.yandex_delivery.registry import get_yandex_delivery
 
@@ -50,6 +51,7 @@ BUILDERS: dict[str, Callable[[], Iterable[object]]] = {
     "payme": lambda: [get_payme()],
     "uzum": lambda: [get_uzum()],
     "alifpay": lambda: [get_alifpay()],
+    "uzum_nasiya": lambda: [get_uzum_nasiya()],
     "bts": lambda: [get_bts()],
     "devsms": lambda: [get_sms_port()],
     "email": lambda: [get_email_port()],

@@ -1,0 +1,6 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2: a validation error (HTTP 400) has an error list and no response_code; the texts are invented (not recorded)",
+  "status": "error",
+  "error": [{"type": "validation", "text": "phone is invalid", "sub_text": "+998901234567"}],
+  "data": []
+}

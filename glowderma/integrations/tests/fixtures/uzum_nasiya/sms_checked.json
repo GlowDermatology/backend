@@ -1,0 +1,6 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 /v3/buyers/check-code-sms: fields from the documentation, values invented (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": {"contract_id": 880021, "message": "OK"}
+}

@@ -1,0 +1,18 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 buyers/check-status: status 1 (register and add a card); values invented (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": {
+    "phone": "998901234567",
+    "has_limit": false,
+    "status": 1,
+    "buyer_id": 55102,
+    "custom_discount": null,
+    "verified_at": null,
+    "available_periods": [],
+    "is_in_black_list": false,
+    "webview": "https://nasiya.uz/register/55102",
+    "balance": "0",
+    "has_overdue_contracts": false
+  }
+}

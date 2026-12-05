@@ -1,0 +1,6 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 /v3/buyers/send-code-sms: fields from the documentation, values invented (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": {"hashed": "e3b0c44298fc1c149afbf4c8996fb924", "is_registered": true}
+}

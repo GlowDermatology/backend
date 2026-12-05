@@ -1,0 +1,7 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2: response_code 1000 (technical error); the error text is invented (not recorded)",
+  "status": "error",
+  "error": [{"type": "technical", "text": "Technical error"}],
+  "data": [],
+  "response_code": 1000
+}
