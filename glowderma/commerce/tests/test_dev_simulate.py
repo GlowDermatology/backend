@@ -158,11 +158,9 @@ def test_simulate_uzum_without_a_form_says_so(
     assert response.json()["steps"][0]["call"] == "register"
 
 
-def test_simulate_alifpay_never_falls_through_to_uzum(
+def test_simulate_alifpay_without_an_invoice_says_so_and_never_runs_uzum(
     dev_routes: None, customer_client: APIClient, customer: Customer
 ) -> None:
-    """Alifpay's simulator lands with its flow (part 2); until then the answer says so instead of running
-    another provider's."""
     seed_policies()
     order = place(customer, fulfilment="pickup", provider="alifpay")
     response = customer_client.post(
@@ -172,5 +170,37 @@ def test_simulate_alifpay_never_falls_through_to_uzum(
     )
     assert response.status_code == 200, response.json()
     assert response.json()["provider"] == "alifpay"
-    assert [step["call"] for step in response.json()["steps"]] == ["simulate"]
-    assert "alifpay" in response.json()["steps"][0]["response"]["error"]
+    assert [step["call"] for step in response.json()["steps"]] == ["invoice"]
+    assert "alifpay" in response.json()["steps"][0]["response"]["error"].lower()
+
+
+@pytest.mark.parametrize(("outcome", "status"), [("success", "paid"), ("fail", "pending")])
+def test_simulate_alifpay_plays_the_payer_on_the_fake_invoice(
+    dev_routes: None, customer_client: APIClient, customer: Customer, outcome: str, status: str
+) -> None:
+    """A failed attempt leaves the invoice payable (as at Alifpay): the payment stays pending, and paying
+    afterwards succeeds on the same invoice."""
+    import uuid
+
+    seed_policies()
+    order = place(customer, fulfilment="pickup", provider="alifpay", when=timeutils.now())
+    pay = customer_client.post(
+        f"/api/v1/orders/{order.pk}/pay/",
+        {"provider": "alifpay"},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+    )
+    assert pay.status_code == 200, pay.json()
+    url = f"/api/v1/dev/payments/{order.pk}/simulate/"
+    response = customer_client.post(url, {"outcome": outcome}, format="json")
+    assert response.status_code == 200, response.json()
+    steps = response.json()["steps"]
+    assert [step["call"] for step in steps] == ["webhook", "sync"]
+    assert steps[0]["response"] == {"ok": True}
+    assert Payment.objects.get(pk=pay.json()["payment_id"]).status == status
+    if outcome == "fail":
+        again = customer_client.post(url, {"outcome": "success"}, format="json")
+        assert [step["call"] for step in again.json()["steps"]] == ["webhook", "sync"]
+        assert Payment.objects.get(pk=pay.json()["payment_id"]).status == "paid"
+        order.refresh_from_db()
+        assert order.status == "processing"

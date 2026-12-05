@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from glowderma.accounts import services as account_services
 from glowderma.accounts.api.customer_base import CustomerAPIView
 from glowderma.accounts.api.throttles import CustomerRateThrottle
-from glowderma.commerce import payment_ref, selectors, services, state, uzum_flow
+from glowderma.commerce import alifpay_flow, payment_ref, selectors, services, state, uzum_flow
 from glowderma.commerce.api.customer.schemas.payment import PAY_POST
 from glowderma.commerce.api.customer.serializers import (
     CustomerPayLinkSerializer,
@@ -51,11 +51,13 @@ class PayView(CustomerAPIView):
 
     @PAY_POST
     def post(self, request: Request, pk: int) -> Response:
-        # Uzum: the hosted form is registered here, before the @idempotent transaction and holding no row lock
-        # while Uzum answers (uzum_flow.prepare_form); the handler only hands out the stored form. A replayed
-        # key (or one the decorator refuses) asks Uzum nothing.
+        # Uzum / Alifpay: the hosted form / invoice is created here, before the @idempotent transaction and
+        # holding no row lock while the provider answers (uzum_flow.prepare_form,
+        # alifpay_flow.prepare_invoice); the handler only hands out the stored link. A replayed key (or one
+        # the decorator refuses) asks the provider nothing.
         if idempotency_key(request) is not None and not already_answered(request):
             self._prepare_uzum(request, pk)
+            self._prepare_alifpay(request, pk)
         return self._pay(request, pk)
 
     def _prepare_uzum(self, request: Request, pk: int) -> None:
@@ -73,6 +75,24 @@ class PayView(CustomerAPIView):
             order.pk,
             customer=customer,
             language=self.language,
+            return_url=_return_url(
+                order.pk, platform=device.platform if device is not None else None, language=self.language
+            ),
+        )
+
+    def _prepare_alifpay(self, request: Request, pk: int) -> None:
+        customer = signed_in_customer(request)
+        body = CustomerPaySerializer(data=request.data)
+        if not body.is_valid() or not customer.phone:
+            return  # the handler answers the refusal
+        order = selectors.customer_order(pk, customer.pk)
+        if order is None:
+            return
+        if (body.validated_data["provider"] or order.payment_provider) != enums.PaymentProvider.ALIFPAY:
+            return
+        device = self.device
+        alifpay_flow.prepare_invoice(
+            order.pk,
             return_url=_return_url(
                 order.pk, platform=device.platform if device is not None else None, language=self.language
             ),
@@ -103,8 +123,7 @@ class PayView(CustomerAPIView):
         if provider not in integration_modes.payable_providers():
             raise field_refusal("provider", "invalid_choice")
         if provider == enums.PaymentProvider.ALIFPAY:
-            # the Alifpay flow (invoice, stored link) lands in part 2; until then no payment row is made
-            raise ProviderUnavailable()
+            alifpay_flow.check_amount(order.total)  # 409 amount_out_of_range, before any row is written
         payment = services.ensure_payable_payment(order.pk, provider, at=now)
         reference = payment_ref.build(order.pk)
         device = self.device
@@ -131,6 +150,18 @@ class PayView(CustomerAPIView):
             session_ends = selectors.uzum_session_ends(payment)
             if session_ends is not None and (pay_by is None or session_ends < pay_by):
                 pay_by = session_ends  # the form closes before the reservation does
+        elif provider == enums.PaymentProvider.ALIFPAY:
+            stored = alifpay_flow.stored_link(
+                payment, now
+            )  # created by _prepare_alifpay, before this transaction
+            if stored is None:
+                if not alifpay_flow.invoice_window_open(order, now):
+                    raise OrderExpired()
+                raise ProviderUnavailable()  # Alifpay did not create it, or another tap is doing so: retry
+            web_url = stored
+            invoice_ends = selectors.alifpay_invoice_ends(payment)
+            if invoice_ends is not None and (pay_by is None or invoice_ends < pay_by):
+                pay_by = invoice_ends  # the invoice ends before the reservation does
         else:
             raise ValueError(f"Unknown payment provider {provider!r}")
         link = {

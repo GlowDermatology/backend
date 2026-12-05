@@ -43,6 +43,10 @@ app.conf.beat_schedule = {
     # Uzum Checkout (docs/integrations/uzum.md): getOrderStatus of pending and recently failed Uzum payments
     # and of submitting Uzum refunds — the reliable path behind Uzum's unsigned callbacks (≤ 5 attempts).
     "commerce-reconcile-uzum": {"task": "commerce.reconcile_uzum", "schedule": 120.0},
+    # Alifpay (docs/integrations/alifpay.md): getInvoice of pending, recently failed and recently paid Alifpay
+    # payments (a lost webhook, a reversal) and of submitting Alifpay refunds; Alifpay returns the money of a
+    # payment whose webhook never got HTTP 200, so this is the safety net.
+    "commerce-reconcile-alifpay": {"task": "commerce.reconcile_alifpay", "schedule": 120.0},
     # Yandex Delivery (plan §3.9): self-closing delivery issues (preparation deadline in working minutes,
     # courier search > 30 min, returns while the warehouse is closed, half-done cancels) and reminders of
     # urgent issues untouched for 30 minutes.

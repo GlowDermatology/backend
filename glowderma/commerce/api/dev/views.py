@@ -2,13 +2,15 @@
 
 Mounted by ``config.urls`` only with ``DEV_FEATURES_ALLOWED``, ``FAKE_PAYMENTS_ENABLED`` and fake Click/Payme.
 It builds a correctly signed Click Prepare + Complete (or Payme ``CheckPerformTransaction`` +
-``CreateTransaction`` + ``PerformTransaction`` / ``CancelTransaction``, or the Uzum payer on the fake form and
-Uzum's callback) and runs it through the **real webhook views** in-process, so the mobile team can finish a
+``CreateTransaction`` + ``PerformTransaction`` / ``CancelTransaction``, the Uzum payer on the fake form and
+Uzum's callback, or the Alifpay payer on the fake invoice and Alifpay's signed webhook) and runs it through
+the **real webhook views** in-process, so the mobile team can finish a
 purchase without provider accounts."""
 
 from __future__ import annotations
 
 import json
+import uuid
 from typing import Any, cast
 from urllib.parse import urlencode
 
@@ -20,17 +22,21 @@ from rest_framework.response import Response
 
 from glowderma.accounts.api.customer_base import CustomerAPIView
 from glowderma.accounts.models import Customer
-from glowderma.commerce import payment_ref, selectors, services, uzum_flow
+from glowderma.commerce import alifpay_flow, payment_ref, selectors, services, uzum_flow
 from glowderma.commerce.api.dev.schemas.payments import SIMULATE_PAYMENT_POST
 from glowderma.commerce.api.dev.serializers import (
     SimulateResultSerializer,
     SimulateSerializer,
 )
+from glowderma.commerce.api.webhooks.alifpay import AlifpayWebhookView
 from glowderma.commerce.api.webhooks.click import ClickCompleteView, ClickPrepareView
 from glowderma.commerce.api.webhooks.payme import PaymeView, now_ms
 from glowderma.commerce.api.webhooks.uzum import UzumWebhookView
 from glowderma.commerce.models import Order
 from glowderma.core import enums
+from glowderma.integrations.alifpay import fake as fake_alifpay
+from glowderma.integrations.alifpay import protocol as alifpay_protocol
+from glowderma.integrations.alifpay import sandbox as alifpay_sandbox
 from glowderma.integrations.click import fake as fake_click
 from glowderma.integrations.click import sandbox as click_sandbox
 from glowderma.integrations.payme import fake as fake_payme
@@ -170,6 +176,38 @@ def _uzum(order: Order, success: bool) -> list[dict[str, Any]]:
     return steps
 
 
+def _alifpay(order: Order, success: bool) -> list[dict[str, Any]]:
+    """The payer on the fake Alifpay checkout: the order's pending Alifpay payment (``pay/`` first) is paid,
+    or one attempt of it declined (the invoice stays payable, as at Alifpay), at the fake; Alifpay's signed
+    webhook is posted through the real view and the status sync it enqueues runs inline."""
+    payment = payment_selectors.active_payment(order.pk, enums.PaymentStatus.PENDING)
+    if payment is None or payment.provider != enums.PaymentProvider.ALIFPAY or not payment.transaction_id:
+        return [{"call": "invoice", "response": {"error": "no Alifpay invoice: call pay/ first"}}]
+    invoice_id = payment.transaction_id
+    if success:
+        fake_alifpay.pay(invoice_id)
+        status = alifpay_protocol.SUCCEEDED
+    else:
+        fake_alifpay.fail(invoice_id)
+        status = alifpay_protocol.DECLINED
+    body = alifpay_sandbox.invoice_body(
+        invoice_id=invoice_id,
+        price=alifpay_protocol.to_tiyin(payment.amount),
+        payment_id=str(uuid.uuid4()),
+        status=status,
+    )
+    raw, headers = alifpay_sandbox.signed(body, str(settings.ALIFPAY_WEBHOOK_SECRET))
+    request = RequestFactory().post(
+        f"/api/v1/webhooks/alifpay/?{urlencode({'ref': payment_ref.build(order.pk)})}",
+        raw,
+        content_type="application/json",
+        HTTP_SIGNATURE=headers[alifpay_protocol.SIGNATURE_HEADER],
+    )
+    steps = [{"call": "webhook", "response": _call(AlifpayWebhookView, request)}]
+    steps.append({"call": "sync", "response": {"outcome": alifpay_flow.sync_payment(payment.id)}})
+    return steps
+
+
 def _call(view: Any, request: Any) -> dict[str, Any]:
     response = view.as_view()(request)
     return cast(dict[str, Any], response.data)
@@ -192,8 +230,10 @@ class SimulatePaymentView(CustomerAPIView):
             steps = _payme(order, success)
         elif provider == enums.PaymentProvider.UZUM:
             steps = _uzum(order, success)
-        else:  # Alifpay's simulator lands with its flow (part 2)
-            steps = [{"call": "simulate", "response": {"error": f"no simulator for provider {provider!r}"}}]
+        elif provider == enums.PaymentProvider.ALIFPAY:
+            steps = _alifpay(order, success)
+        else:
+            raise ValueError(f"Unknown payment provider {provider!r}")
         return Response(
             SimulateResultSerializer({"order_id": order.pk, "provider": provider, "steps": steps}).data
         )

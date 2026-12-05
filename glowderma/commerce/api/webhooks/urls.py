@@ -2,7 +2,7 @@
 
 from django.urls import URLPattern, URLResolver, path, re_path
 
-from glowderma.commerce.api.webhooks import bts, click, payme, uzum, yandex
+from glowderma.commerce.api.webhooks import alifpay, bts, click, payme, uzum, yandex
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("click/prepare/", click.ClickPrepareView.as_view()),
@@ -13,4 +13,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     # with or without the trailing slash: Uzum's terminal is configured by hand, and APPEND_SLASH cannot
     # redirect a POST
     re_path(r"^uzum/?$", uzum.UzumWebhookView.as_view()),
+    # the per-invoice URL is built by us with the slash, but a refused webhook is a payment Alifpay reverses:
+    # tolerate its absence all the same
+    re_path(r"^alifpay/?$", alifpay.AlifpayWebhookView.as_view()),
 ]

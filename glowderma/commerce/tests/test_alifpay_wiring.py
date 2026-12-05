@@ -4,13 +4,11 @@ view, the webhook and the flow land with part 2; here nothing may raise for ``al
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
 from django.test import override_settings
-from rest_framework.test import APIClient
 
 from glowderma.accounts.models import Customer
 from glowderma.commerce import selectors, services
@@ -269,22 +267,3 @@ def test_refund_rows_name_the_invoice_and_the_manual_reason() -> None:
     assert payment_rows.provider_payment_ref(payment) == INVOICE_ID
     refund = RefundFactory.create(payment=payment, manual_required=True, manual_reason="")
     assert payment_rows.refund_manual_reason_of(refund, payment) == "alifpay_fake"
-
-
-# --- the pay view (part 2 fills it in) -------------------------------------------------------------------
-
-
-def test_paying_with_alifpay_is_a_clean_503_until_the_flow_lands(
-    customer_client: APIClient, customer: Customer, now: datetime
-) -> None:
-    order = alifpay_order(customer, now)
-    with at(now + timedelta(seconds=5)):
-        response = customer_client.post(
-            f"/api/v1/orders/{order.pk}/pay/",
-            {"provider": "alifpay"},
-            format="json",
-            HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
-        )
-    assert response.status_code == 503
-    assert response.json()["code"] == "provider_unavailable"
-    assert Payment.objects.filter(order=order).count() == 1  # no second attempt was written

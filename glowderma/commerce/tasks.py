@@ -59,7 +59,15 @@ from django.db import connection, transaction
 from django.utils.translation import gettext, gettext_lazy
 
 from glowderma.catalog import topics as catalog_topics
-from glowderma.commerce import delivery_review, selectors, services, topics, uzum_flow, yandex_flow
+from glowderma.commerce import (
+    alifpay_flow,
+    delivery_review,
+    selectors,
+    services,
+    topics,
+    uzum_flow,
+    yandex_flow,
+)
 from glowderma.commerce.billz_sales import PurchaseJournal, get_sale_port, sale_request
 from glowderma.commerce.models import Order, StockReservation
 from glowderma.core import alerts, audit, enums, integration_modes, outbox, storefront, timeutils
@@ -785,7 +793,11 @@ def submit_refund(payload: dict[str, Any]) -> None:
         raise LookupError(f"Refund {refund_id} does not exist")
     if refund.state not in (enums.RefundState.REQUESTED, enums.RefundState.SUBMITTING):
         return  # succeeded / failed / manual_required / unknown: nothing to do (unknown is never retried)
-    if refund.provider not in (enums.PaymentProvider.CLICK, enums.PaymentProvider.UZUM):
+    if refund.provider not in (
+        enums.PaymentProvider.CLICK,
+        enums.PaymentProvider.UZUM,
+        enums.PaymentProvider.ALIFPAY,
+    ):
         # Payme refunds are cabinet refunds (manual_required from the start): one that reached here is a bug
         logger.error(
             "refund.submit: refund %s of provider %s is not submitted automatically",
@@ -803,6 +815,9 @@ def submit_refund(payload: dict[str, Any]) -> None:
         return
     if refund.provider == enums.PaymentProvider.UZUM:
         uzum_flow.submit_refund(refund)
+        return
+    if refund.provider == enums.PaymentProvider.ALIFPAY:
+        alifpay_flow.submit_refund(refund)
         return
     ref = refund.provider_payment_ref
     if not ref or integration_modes.callbacks_refused("click"):
@@ -933,7 +948,9 @@ __all__ = [
     "dispatch_courier",
     "on_yandex_dispatch_dead",
     "poll_yandex",
+    "reconcile_alifpay",
     "reconcile_uzum",
+    "sync_alifpay_invoice",
     "sync_uzum_order",
     "sync_yandex_claim",
     "create_shipment",
@@ -1192,6 +1209,24 @@ def reconcile_uzum() -> dict[str, int]:
     """Uzum reconciliation (beat ``commerce-reconcile-uzum`` every 2 minutes; a no-op while the fake runs
     under the production settings): pending and recently failed Uzum payments, and submitting refunds."""
     return uzum_flow.reconcile()
+
+
+# --- Alifpay (docs/integrations/alifpay.md) ----------------------------------------------------------------
+
+
+@outbox.register(topics.ALIFPAY_SYNC_INVOICE)
+def sync_alifpay_invoice(message: OutboxMessage) -> None:
+    """``alifpay.sync_invoice``: a webhook's hint (or an accepted refund) → ``getInvoice`` → the payment's
+    and its refunds' outcome (``commerce.alifpay_flow.apply_status``)."""
+    alifpay_flow.sync_payment(int(_payload(message)["payment_id"]))
+
+
+@shared_task(name="commerce.reconcile_alifpay")  # type: ignore[untyped-decorator]
+def reconcile_alifpay() -> dict[str, int]:
+    """Alifpay reconciliation (beat ``commerce-reconcile-alifpay`` every 2 minutes; a no-op while the fake
+    runs under the production settings): pending, recently failed and recently paid Alifpay payments, and
+    submitting refunds."""
+    return alifpay_flow.reconcile()
 
 
 @shared_task(name="commerce.poll_yandex")  # type: ignore[untyped-decorator]
