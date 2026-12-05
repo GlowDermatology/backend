@@ -24789,6 +24789,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerErrorEnvelope'
           description: ''
+  /api/v1/webhooks/alifpay/:
+    post:
+      operationId: webhook_alifpay
+      description: 'Alifpay payment webhook (a signed hint): the `Signature` header
+        is the base64 HMAC-SHA256 of the raw body; `?ref=` is our payment reference.
+        Answers 200 for a verified signature (also for an order we no longer honour)
+        and re-reads the invoice asynchronously.'
+      parameters:
+      - in: query
+        name: ref
+        schema:
+          type: string
+        required: true
+      tags:
+      - webhooks
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/webhooks/bts/:
     post:
       operationId: webhook_bts_status
@@ -34677,6 +34721,25 @@ components:
       - refunds
       - status
       - transaction_id
+    PaymentLimit:
+      type: object
+      properties:
+        min:
+          type: integer
+          description: Smallest amount the provider takes per charge, in so'm.
+        max:
+          type: integer
+          description: Largest amount the provider takes per charge, in so'm.
+      required:
+      - max
+      - min
+    PaymentLimits:
+      type: object
+      properties:
+        alifpay:
+          $ref: '#/components/schemas/PaymentLimit'
+      required:
+      - alifpay
     PaymentProviderEnum:
       enum:
       - click
@@ -35739,6 +35802,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PaymentProviderEnum'
+        payment_limits:
+          allOf:
+          - $ref: '#/components/schemas/PaymentLimits'
+          description: 'Per-charge limits (so''m) of the providers that have one:
+            the apps disable such a provider with the reason, for an order outside
+            its range (pay answers 409 `amount_out_of_range`).'
         online_sales_enabled:
           type: boolean
         fulfilment_methods:
@@ -35759,6 +35828,7 @@ components:
       - instagram_url
       - min_app_version
       - online_sales_enabled
+      - payment_limits
       - payment_providers
       - pickup_address
       - privacy_policy

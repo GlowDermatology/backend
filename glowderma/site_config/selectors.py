@@ -24,6 +24,7 @@ from django.conf import settings
 from django.core.cache import cache
 
 from glowderma.core import enums, integration_modes, timeutils
+from glowderma.integrations.alifpay import protocol as alifpay_protocol
 from glowderma.site_config.models import SiteSettings
 
 logger = logging.getLogger(__name__)
@@ -165,6 +166,7 @@ def public_settings(lang: str) -> dict[str, Any]:
         "terms_updated_at": snapshot["terms_updated_at"] if _published(snapshot) else None,
         "reservation_minutes": snapshot["reservation_minutes"],
         "payment_providers": integration_modes.payable_providers(),
+        "payment_limits": payment_limits(),
         "online_sales_enabled": integration_modes.online_sales_enabled(),
         "fulfilment_methods": integration_modes.fulfilment_methods(),
         "min_app_version": {
@@ -175,6 +177,17 @@ def public_settings(lang: str) -> dict[str, Any]:
             enums.OrderChannel.IOS.value: str(settings.APP_STORE_URL),
             enums.OrderChannel.ANDROID.value: str(settings.PLAY_STORE_URL),
         },
+    }
+
+
+def payment_limits() -> dict[str, dict[str, int]]:
+    """What a provider takes per charge, in so'm (``min`` / ``max``), for the providers that have a range: the
+    apps disable such a provider for an order outside it, with the reason, instead of hiding it."""
+    return {
+        enums.PaymentProvider.ALIFPAY.value: {
+            "min": alifpay_protocol.MIN_SOM,
+            "max": alifpay_protocol.MAX_SOM,
+        }
     }
 
 

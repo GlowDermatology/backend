@@ -43,6 +43,7 @@ def test_shape_and_languages() -> None:
         "terms_updated_at",
         "reservation_minutes",
         "payment_providers",
+        "payment_limits",
         "online_sales_enabled",
         "fulfilment_methods",
         "min_app_version",
@@ -53,6 +54,7 @@ def test_shape_and_languages() -> None:
     assert data["terms"] == "Shartlar"  # ru empty → uz
     assert data["terms_version"] == "2026-10-01"
     assert data["payment_providers"] == ["click", "payme", "uzum", "alifpay"]
+    assert data["payment_limits"] == {"alifpay": {"min": 500, "max": 200000000}}
     assert data["fulfilment_methods"] == ["delivery", "pickup"]
     assert data["delivery"] == {"providers": ["yandex", "bts"], "default_provider": "yandex"}
     assert data["online_sales_enabled"] is True
