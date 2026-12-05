@@ -1,6 +1,5 @@
 """Pure helpers of the Alifpay protocol (docs/integrations/alifpay.md): amounts, the webhook signature,
-payment
-statuses, the HTTP-200 error envelope and the parsing of invoice answers and webhook bodies."""
+payment statuses, the HTTP-200 error envelope and the parsing of invoice answers and webhook bodies."""
 
 from __future__ import annotations
 
@@ -24,6 +23,9 @@ TOKEN_HEADER = "Token"  # noqa: S105 - a header name, not a secret
 # Per-charge limits in tiyin (500 so'm .. 200 000 000 so'm; the sandbox allows less, which Alifpay enforces).
 MIN_TIYIN = 50_000
 MAX_TIYIN = 20_000_000_000
+# The same limits in so'm (what the public settings show: ``payment_limits.alifpay``).
+MIN_SOM = MIN_TIYIN // 100
+MAX_SOM = MAX_TIYIN // 100
 
 # Payment statuses (``payment.status`` of an invoice, and of a webhook body).
 SUCCEEDED = "SUCCEEDED"
@@ -105,14 +107,12 @@ def som_in_range(som: object) -> bool:
     return isinstance(som, int) and not isinstance(som, bool) and amount_in_range(som * 100)
 
 
-# --- webhook signature
-# ----------------------------------------------------------------------------------------
+# --- webhook signature ------------------------------------------------------------------------------------
 
 
 def sign(secret: str, body: bytes) -> str:
-    """``Signature`` of a webhook: ``base64(HMAC-SHA256(key=secret, msg=raw body bytes))`` as text
-    (Alifpay's own
-    Python example returns bytes and misnames a variable; this is what it means)."""
+    """``Signature`` of a webhook: ``base64(HMAC-SHA256(key=secret, msg=raw body bytes))`` as text (Alifpay's
+    own Python example returns bytes and misnames a variable; this is what it means)."""
     digest = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).digest()
     return base64.b64encode(digest).decode("ascii")
 
@@ -125,8 +125,7 @@ def verify(secret: str, body: bytes, header: str | None) -> bool:
     return hmac.compare_digest(sign(secret, body).encode("ascii"), header.strip().encode("utf-8"))
 
 
-# --- ids, urls
-# ------------------------------------------------------------------------------------------------
+# --- ids, urls --------------------------------------------------------------------------------------------
 
 
 def is_uuid(value: object) -> bool:
@@ -140,8 +139,7 @@ def is_uuid(value: object) -> bool:
 
 def https_url(url: object) -> bool:
     """An https URL with a host and no credentials: Alifpay refuses any other ``redirect_url`` /
-    ``cancel_url`` /
-    ``webhook_url``."""
+    ``cancel_url`` / ``webhook_url``."""
     if not isinstance(url, str) or len(url) > 2083:
         return False
     parts = urlsplit(url)
@@ -153,8 +151,7 @@ def checkout_url(base: str, invoice_id: str) -> str:
     return f"{base.rstrip('/')}/?invoice={quote(invoice_id, safe='')}"
 
 
-# --- answers
-# --------------------------------------------------------------------------------------------------
+# --- answers ----------------------------------------------------------------------------------------------
 
 
 def _int(value: object) -> int | None:
@@ -178,9 +175,8 @@ def _instant(value: object) -> datetime | None:
 
 def error_envelope(data: Any) -> tuple[int | None, str] | None:
     """The ``{"error": {"code", "message"}}`` envelope of an answer: ``None`` when the body has none
-    (``"error":
-    null`` counts as none), else ``(code, message)`` with ``code`` ``None`` when it is not a readable integer.
-    Alifpay sends these with HTTP 200, so every answer is checked before it is trusted."""
+    (``"error": null`` counts as none), else ``(code, message)`` with ``code`` ``None`` when it is not a
+    readable integer. Alifpay sends these with HTTP 200, so every answer is checked before it is trusted."""
     if not isinstance(data, dict):
         return None
     error = data.get("error")
@@ -206,9 +202,8 @@ def parse_invoice(data: Any) -> Invoice | None:
 
 def parse_invoice_status(data: Any) -> InvoiceStatus | None:
     """``getInvoice`` / ``refundInvoice`` answer → :class:`InvoiceStatus`; ``None`` when a required field is
-    missing or of the wrong type (the caller treats that as "status unknown", never as a state).
-    ``payment`` is
-    an object or ``null``; its amount is optional (``None`` when absent)."""
+    missing or of the wrong type (the caller treats that as "status unknown", never as a state). ``payment``
+    is an object or ``null``; its amount is optional (``None`` when absent)."""
     if not isinstance(data, dict) or not is_uuid(data.get("id")):
         return None
     price = _int(data.get("price"))
@@ -235,8 +230,7 @@ def parse_invoice_status(data: Any) -> InvoiceStatus | None:
     )
 
 
-# --- webhook bodies
-# -------------------------------------------------------------------------------------------
+# --- webhook bodies ---------------------------------------------------------------------------------------
 
 # The webhook body is described both as the invoice and as the payment: read both shapes, keep only these
 # (never a PAN, phone number, receipt or any other field the body carries).

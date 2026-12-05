@@ -20,9 +20,10 @@ numeric error code as text (``"1005"``), ``http_<status>`` or one of our own pre
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 # The customer waits on create_invoice: a shorter bound than the workers' calls.
 CREATE_TIMEOUT_SECONDS = 4.0
@@ -95,9 +96,11 @@ class Alifpay(Protocol):
         cancel_url: str,
         webhook_url: str,
         timeout: int,
+        meta: Mapping[str, Any] | None = None,
     ) -> Invoice:
         """Create an invoice with one line ``title`` × 1 priced at ``amount_tiyin`` (so ``price`` is the
-        order total); ``timeout`` is in seconds, every URL must be https."""
+        order total); ``timeout`` is in seconds, every URL must be https; ``meta`` (our ids, never personal
+        data) is echoed back by Alifpay and shown in its cabinet."""
         ...
 
     def get_invoice(self, invoice_id: str) -> InvoiceStatus:

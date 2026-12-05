@@ -20,6 +20,7 @@ Nothing secret is logged: not the token, not a body (``httpclient`` logs the pat
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import httpx
@@ -122,6 +123,7 @@ class LiveAlifpay:
         cancel_url: str,
         webhook_url: str,
         timeout: int,
+        meta: Mapping[str, Any] | None = None,
     ) -> Invoice:
         if not protocol.amount_in_range(amount_tiyin):
             raise AlifpayRejected("amount_out_of_range", "amount outside what Alifpay accepts per charge")
@@ -136,7 +138,7 @@ class LiveAlifpay:
             "webhook_url": webhook_url,
             "timeout": timeout,
             "receipt": False,
-            "meta": {},
+            "meta": dict(meta) if meta else {},
         }
         data = self._post(protocol.PATH_INVOICE, body, what="Alifpay invoice", seconds=CREATE_TIMEOUT_SECONDS)
         invoice = protocol.parse_invoice(data)

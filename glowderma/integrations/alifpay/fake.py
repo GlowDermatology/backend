@@ -160,6 +160,7 @@ class FakeAlifpay:
         cancel_url: str,
         webhook_url: str,
         timeout: int,
+        meta: Mapping[str, Any] | None = None,
     ) -> Invoice:
         _record("create_invoice", title)
         outcome = self.scenario.get("create")
