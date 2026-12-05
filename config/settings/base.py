@@ -740,6 +740,24 @@ UZUM_SESSION_TIMEOUT_SECS = env_bounded_int("UZUM_SESSION_TIMEOUT_SECS", 600, mi
 UZUM_ORDER_PREFIX = env_value("UZUM_ORDER_PREFIX", "gd")
 if not re.fullmatch(r"[a-z0-9]{1,8}", UZUM_ORDER_PREFIX):
     raise ImproperlyConfigured("UZUM_ORDER_PREFIX must be 1-8 lower-case letters or digits")
+# Alifpay hosted checkout (docs/integrations/alifpay.md): an invoice per payment, a signed webhook.
+# ALIFPAY_MODE defaults to fake — never to INTEGRATIONS_MODE (same reason as UZUM_MODE above).
+ALIFPAY_MODE = env_value("ALIFPAY_MODE", "fake")
+if ALIFPAY_MODE not in {"fake", "live"}:
+    raise ImproperlyConfigured("ALIFPAY_MODE must be 'fake' or 'live'")
+# Live only (config.settings.production requires them when ALIFPAY_MODE=live). The sandbox API host is not
+# documented: set both URLs for the environment Alifpay issues the token for.
+ALIFPAY_API_BASE_URL = env_value("ALIFPAY_API_BASE_URL", "https://api.alifpay.uz/v2").rstrip("/")
+ALIFPAY_CHECKOUT_BASE_URL = env_value("ALIFPAY_CHECKOUT_BASE_URL", "https://checkout.alifpay.uz").rstrip("/")
+ALIFPAY_TOKEN = env_value("ALIFPAY_TOKEN", "")
+# The key the Signature header of a webhook is computed with (base64 HMAC-SHA256 of the raw body); the docs do
+# not say whether it is the token itself or a separate key, so it is configured separately.
+ALIFPAY_WEBHOOK_SECRET = env_value("ALIFPAY_WEBHOOK_SECRET", "")
+ALIFPAY_ALLOWED_IPS = env_networks("ALIFPAY_ALLOWED_IPS", [])
+# An invoice's lifetime (the ``timeout`` we send, in seconds); the flow shortens it to fit the reservation.
+ALIFPAY_INVOICE_TIMEOUT_SECS = env_bounded_int("ALIFPAY_INVOICE_TIMEOUT_SECS", 900, minimum=600, maximum=1800)
+# The public https base the per-invoice webhook URL is built on (https://<api host>, no path).
+ALIFPAY_WEBHOOK_BASE_URL = env_value("ALIFPAY_WEBHOOK_BASE_URL", "").rstrip("/")
 # Webhooks (C§2.13.0): stored rows per IP per minute for requests that fail provider authentication.
 WEBHOOK_REJECTED_PER_IP_PER_MIN = env_positive_int("WEBHOOK_REJECTED_PER_IP_PER_MIN", 10)
 # BTS (C§2.13.3, §2.14.3).
@@ -859,15 +877,17 @@ BOOKING_CANCEL_MIN_LEAD_MINUTES = env_non_negative_int("BOOKING_CANCEL_MIN_LEAD_
 # provider.
 FAKE_PAYMENTS_ENABLED = env_bool("FAKE_PAYMENTS_ENABLED", False)
 FAKE_SCENARIO_HEADER_ENABLED = env_bool("FAKE_SCENARIO_HEADER_ENABLED", False)
-if FAKE_PAYMENTS_ENABLED and not CLICK_MODE == PAYME_MODE == UZUM_MODE == "fake":
+if FAKE_PAYMENTS_ENABLED and not CLICK_MODE == PAYME_MODE == UZUM_MODE == ALIFPAY_MODE == "fake":
     raise ImproperlyConfigured(
-        "FAKE_PAYMENTS_ENABLED requires CLICK_MODE=fake, PAYME_MODE=fake and UZUM_MODE=fake"
+        "FAKE_PAYMENTS_ENABLED requires CLICK_MODE=fake, PAYME_MODE=fake, UZUM_MODE=fake "
+        "and ALIFPAY_MODE=fake"
     )
 SCENARIO_PROVIDER_MODES = {
     "DEVSMS_MODE": DEVSMS_MODE,
     "CLICK_MODE": CLICK_MODE,
     "PAYME_MODE": PAYME_MODE,
     "UZUM_MODE": UZUM_MODE,
+    "ALIFPAY_MODE": ALIFPAY_MODE,
     "BTS_MODE": BTS_MODE,
     "FCM_MODE": FCM_MODE,
     "YANDEX_DELIVERY_MODE": YANDEX_DELIVERY_MODE,

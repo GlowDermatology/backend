@@ -18,6 +18,10 @@ from config.storage import media_storage
 from .base import *  # noqa: F403
 from .base import (
     ADMIN_PANEL_URL,
+    ALIFPAY_API_BASE_URL,
+    ALIFPAY_CHECKOUT_BASE_URL,
+    ALIFPAY_MODE,
+    ALIFPAY_WEBHOOK_BASE_URL,
     APPLE_BUNDLE_IDS,
     APPLE_SERVICES_IDS,
     APPLE_WEB_REDIRECT_URI,
@@ -110,6 +114,7 @@ KNOWN_PLACEHOLDER_SECRETS = frozenset(
         "local-click-secret-key",
         "local-payme-key",
         "local-uzum-callback-token-at-least-32-characters",
+        "local-alifpay-webhook-secret-at-least-32-characters",
     }
 )
 KNOWN_PLACEHOLDER_JWT_KEYS = frozenset(
@@ -346,6 +351,15 @@ if UZUM_MODE == "live":
         r"[A-Za-z0-9_-]+", env_str("UZUM_CALLBACK_TOKEN", "").strip()
     ):
         raise ImproperlyConfigured("UZUM_CALLBACK_TOKEN must be at least 32 URL-safe characters")
+if ALIFPAY_MODE == "live":
+    # Required only when live (never in PROVIDER_SECRETS, like Uzum's keys). The token and the webhook key are
+    # whatever Alifpay issued, so only their presence is checked; the URLs must be https (Alifpay refuses
+    # anything else on an invoice, and the token travels to the API host).
+    _https_url("ALIFPAY_API_BASE_URL", ALIFPAY_API_BASE_URL)
+    _https_url("ALIFPAY_CHECKOUT_BASE_URL", ALIFPAY_CHECKOUT_BASE_URL)
+    _https_url("ALIFPAY_WEBHOOK_BASE_URL", ALIFPAY_WEBHOOK_BASE_URL)
+    for _name in ("ALIFPAY_TOKEN", "ALIFPAY_WEBHOOK_SECRET"):
+        _required(_name)
 if BTS_MODE == "live":
     for _name in (
         "BTS_LOGIN",
