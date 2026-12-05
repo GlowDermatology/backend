@@ -775,6 +775,9 @@ UZUM_NASIYA_UNIT_ID = env_non_negative_int("UZUM_NASIYA_UNIT_ID", 0)
 UZUM_NASIYA_SIGN_TIMEOUT_SECS = env_bounded_int(
     "UZUM_NASIYA_SIGN_TIMEOUT_SECS", 900, minimum=600, maximum=1800
 )
+# The least time the customer must have left to sign when a contract is created (the sign deadline is clamped
+# to the reservation's grace, so a contract started late in the reservation gets a shorter window).
+UZUM_NASIYA_MIN_SIGN_SECS = env_bounded_int("UZUM_NASIYA_MIN_SIGN_SECS", 300, minimum=120, maximum=900)
 # Our ``ext_order_id`` at Nasiya is <prefix>-<order id>-<nonce>: a different prefix per environment.
 UZUM_NASIYA_ORDER_PREFIX = env_value("UZUM_NASIYA_ORDER_PREFIX", "gd")
 if not re.fullmatch(r"[a-z0-9]{1,8}", UZUM_NASIYA_ORDER_PREFIX):

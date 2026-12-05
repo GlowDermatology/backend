@@ -371,11 +371,25 @@ def sign_timeout() -> timedelta:
     return timedelta(seconds=int(settings.UZUM_NASIYA_SIGN_TIMEOUT_SECS))
 
 
-def contract_window_open(order: Order, now: datetime) -> bool:
-    """Whether a contract created now would end (plus the settle margin) inside the reservation's grace."""
+def min_sign_window() -> timedelta:
+    return timedelta(seconds=int(settings.UZUM_NASIYA_MIN_SIGN_SECS))
+
+
+def sign_deadline_for(order: Order, created_at: datetime) -> datetime | None:
+    """The sign deadline of a contract created at ``created_at``: the sign timeout, clamped so that the
+    deadline plus the settle margin ends inside the reservation's grace (``None`` without a reservation)."""
     expires = order.reservation_expires_at
+    if expires is None:
+        return None
     grace = timedelta(seconds=int(settings.PAYMENT_IN_FLIGHT_GRACE_SECONDS))
-    return expires is not None and now + sign_timeout() + NASIYA_SETTLE_MARGIN <= expires + grace
+    return min(created_at + sign_timeout(), expires + grace - NASIYA_SETTLE_MARGIN)
+
+
+def contract_window_open(order: Order, now: datetime) -> bool:
+    """Whether a contract created now would leave the customer at least ``UZUM_NASIYA_MIN_SIGN_SECS`` to
+    sign (the deadline is clamped to the reservation, :func:`sign_deadline_for`)."""
+    deadline = sign_deadline_for(order, now)
+    return deadline is not None and deadline - now >= min_sign_window()
 
 
 def stored_link(payment: payment_selectors.PaymentRow, tariff: str | None, now: datetime) -> str | None:
@@ -606,6 +620,7 @@ def _create(
             and current.status == enums.PaymentStatus.PENDING
             and not current.transaction_id
             and order.status == enums.OrderStatus.AWAITING_PAYMENT
+            and (deadline := sign_deadline_for(order, created_at)) is not None
         ):
             payment_services.attach_transaction(
                 payment.id,
@@ -618,7 +633,7 @@ def _create(
                     "deposit": str(chosen.deposit) if chosen.deposit is not None else None,
                     "first_payment_date": _day(chosen.first_payment_date),
                     "contract_created_at": created_at.isoformat(),
-                    "sign_deadline": (created_at + sign_timeout()).isoformat(),
+                    "sign_deadline": deadline.isoformat(),
                     "webview_path": contract.webview_path,
                     "ext_order_id": ext_order_id,
                 },

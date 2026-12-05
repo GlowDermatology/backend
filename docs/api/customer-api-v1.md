@@ -1755,11 +1755,11 @@ Empty body. The installment plans of an `awaiting_payment` order of the customer
 ```
 **Paying.** `POST orders/{id}/pay/ {"provider": "uzum_nasiya", "tariff": "3 Default"}` creates the contract and answers the
 usual `PayLink` whose `web_url` is **Nasiya's signing WebView** and `pay_by` the earlier of the signing deadline
-(`UZUM_NASIYA_SIGN_TIMEOUT_SECS`, 15 min by default) and the reservation end; `amount` is the order total, never the
+(at most `UZUM_NASIYA_SIGN_TIMEOUT_SECS`, 15 min by default, and clamped so it ends inside the reservation's grace: a customer who starts late gets a shorter window) and the reservation end; `amount` is the order total, never the
 markup total. Open `web_url` in the system browser. One contract per payment: the same `tariff` again returns the same link
 while the window is open; another `tariff` cancels the unsigned contract and creates a new one (409 `payment_in_progress`
-when the contract is already signed or being moderated); 409 `order_expired` when the signing window would outlive the
-reservation; 503 `provider_unavailable` when Nasiya did not create the contract (retry; after a lost answer a retry waits
+when the contract is already signed or being moderated); 409 `order_expired` when less than `UZUM_NASIYA_MIN_SIGN_SECS` (5 min by default) of signing time
+would be left; 503 `provider_unavailable` when Nasiya did not create the contract (retry; after a lost answer a retry waits
 until the signing window has passed). **Nasiya never calls us**: after the customer signs, the server confirms the contract
 and the order becomes `processing` — the app polls `GET me/orders/{id}/` as in §2.7.2 (each poll also asks the server to
 check the contract, at most every 15 s). A contract that is signed but not yet confirmed or is in moderation keeps

@@ -462,6 +462,50 @@ def test_no_contract_is_created_that_could_outlive_the_reservation_grace(
     assert fake_nasiya.calls == []
 
 
+def test_the_sign_deadline_is_clamped_to_the_reservation_and_drives_the_state(
+    customer_client: APIClient, customer: Customer, now: datetime
+) -> None:
+    order = nasiya_order(customer, now)
+    grace = timedelta(seconds=settings.PAYMENT_IN_FLIGHT_GRACE_SECONDS)
+    # ten minutes of a 15-minute reservation are left: the contract is still started
+    started = expires(order) - timedelta(minutes=10)
+    payment = contracted(customer_client, order, started)
+    clamped = expires(order) + grace - NASIYA_SETTLE_MARGIN
+    assert started + uzum_nasiya_flow.sign_timeout() > clamped  # the plain timeout would overshoot
+    assert deadline(payment) == clamped
+    with at(started + timedelta(seconds=30)):
+        pay_again = pay(customer_client, order).json()
+    assert datetime.fromisoformat(pay_again["pay_by"]) == expires(order)  # earlier than the deadline
+    # in flight until the deadline plus the margin, which is the end of the reservation's grace
+    payment.refresh_from_db()
+    assert selectors.in_flight(payment, clamped + NASIYA_SETTLE_MARGIN - timedelta(seconds=1))
+    assert not selectors.in_flight(payment, clamped + NASIYA_SETTLE_MARGIN)
+    assert clamped + NASIYA_SETTLE_MARGIN == expires(order) + grace
+    # the clamped deadline cancels the unsigned contract
+    with at(clamped - timedelta(seconds=1)):
+        assert uzum_nasiya_flow.sync_payment(payment.pk) == "unchanged"
+    with at(clamped + timedelta(seconds=1)):
+        assert uzum_nasiya_flow.sync_payment(payment.pk) == "failed"
+    payment.refresh_from_db()
+    assert payment.error_code == "sign_expired"
+
+
+def test_a_contract_needs_the_minimum_sign_window(
+    customer_client: APIClient, customer: Customer, now: datetime
+) -> None:
+    order = nasiya_order(customer, now)
+    minimum = timedelta(seconds=settings.UZUM_NASIYA_MIN_SIGN_SECS)
+    grace = timedelta(seconds=settings.PAYMENT_IN_FLIGHT_GRACE_SECONDS)
+    latest = expires(order) + grace - NASIYA_SETTLE_MARGIN - minimum  # the last instant that leaves enough
+    assert uzum_nasiya_flow.contract_window_open(order, latest)
+    assert not uzum_nasiya_flow.contract_window_open(order, latest + timedelta(seconds=1))
+    with at(latest + timedelta(seconds=1)):
+        answer = pay(customer_client, order)
+    assert answer.status_code == 409 and answer.json()["code"] == "order_expired"
+    assert fake_nasiya.calls == []
+    assert deadline(contracted(customer_client, order, latest)) == latest + minimum
+
+
 def test_the_phone_of_the_account_is_needed_to_pay(
     customer_client: APIClient, customer: Customer, now: datetime
 ) -> None:

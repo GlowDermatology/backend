@@ -33,6 +33,7 @@ def test_defaults(load_fresh_local: Callable[[], ModuleType]) -> None:
     assert local.UZUM_NASIYA_TOKEN == ""
     assert local.UZUM_NASIYA_CATEGORY_ID == 0 and local.UZUM_NASIYA_UNIT_ID == 0
     assert local.UZUM_NASIYA_SIGN_TIMEOUT_SECS == 900
+    assert local.UZUM_NASIYA_MIN_SIGN_SECS == 300
     assert local.UZUM_NASIYA_ORDER_PREFIX == "gd"
 
 
@@ -182,3 +183,20 @@ def test_a_live_nasiya_needs_every_value(
         monkeypatch.setenv(name, current)
     with pytest.raises(ImproperlyConfigured, match=match):
         load_fresh_production()
+
+
+@pytest.mark.parametrize("value", ["119", "901", "abc", "-1"])
+def test_min_sign_secs_out_of_bounds_is_refused(
+    monkeypatch: pytest.MonkeyPatch, load_fresh_local: Callable[[], ModuleType], value: str
+) -> None:
+    monkeypatch.setenv("UZUM_NASIYA_MIN_SIGN_SECS", value)
+    with pytest.raises(ImproperlyConfigured, match="UZUM_NASIYA_MIN_SIGN_SECS"):
+        load_fresh_local()
+
+
+@pytest.mark.parametrize("value", ["120", "300", "900"])
+def test_min_sign_secs_in_bounds_is_read(
+    monkeypatch: pytest.MonkeyPatch, load_fresh_local: Callable[[], ModuleType], value: str
+) -> None:
+    monkeypatch.setenv("UZUM_NASIYA_MIN_SIGN_SECS", value)
+    assert load_fresh_local().UZUM_NASIYA_MIN_SIGN_SECS == int(value)
