@@ -3,7 +3,8 @@
 ``configured()`` covers the providers whose mode is ``live``: the registry must build the live adapter (one
 that refuses its settings raises ``ImproperlyConfigured`` / ``ValueError`` → not configured) and
 ``is_configured()`` must say yes (Billz: the key and the shop, cash box and payment-type ids; Payme: the
-merchant id and key; Uzum: an https Checkout base URL, the terminal id and the API key; Click: the three
+merchant id and key; Uzum: an https Checkout base URL, the terminal id and the API key; Alifpay: an https API
+base URL and the token; Click: the three
 numeric ids, not ``00000``, and the secret key; BTS: login, password, sender city code and, for a branch
 pickup, the branch code; DevSMS: the API token and a valid service name;
 e-mail (``EMAIL_MODE=smtp``): host and sender; FCM: the project id and an existing key file; Yandex Delivery:
@@ -20,6 +21,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 
 from glowderma.core import integration_modes
+from glowderma.integrations.alifpay.registry import get_alifpay
 from glowderma.integrations.billz.registry import get_billz
 from glowderma.integrations.bts.registry import get_bts
 from glowderma.integrations.click.registry import get_click
@@ -47,6 +49,7 @@ BUILDERS: dict[str, Callable[[], Iterable[object]]] = {
     "click": lambda: [get_click()],
     "payme": lambda: [get_payme()],
     "uzum": lambda: [get_uzum()],
+    "alifpay": lambda: [get_alifpay()],
     "bts": lambda: [get_bts()],
     "devsms": lambda: [get_sms_port()],
     "email": lambda: [get_email_port()],

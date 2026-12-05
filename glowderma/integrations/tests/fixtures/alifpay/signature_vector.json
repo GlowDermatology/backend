@@ -1,0 +1,6 @@
+{
+  "_source": "computed by us: base64(HMAC-SHA256(secret, body)) over the exact bytes of body (Alifpay publishes no vector)",
+  "secret": "test-webhook-secret",
+  "body": "{\"id\":\"3f2b8c1e-6d4a-4b7e-9c11-0a1b2c3d4e5f\",\"price\":25000000,\"payment\":{\"id\":\"p-1\",\"amount\":25000000,\"status\":\"SUCCEEDED\"}}",
+  "signature": "UY80KMwEjHM1i+/2dqXmGaquMHs/WYh6devyA/vGZ6c="
+}

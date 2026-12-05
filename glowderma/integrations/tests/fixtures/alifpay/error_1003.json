@@ -1,0 +1,4 @@
+{
+  "_source": "docs.alifpay.uz error envelope: HTTP 200 with {error: {code, message}}; code 1003 internal error (message text is ours: the docs show none)",
+  "error": {"code": 1003, "message": "internal error"}
+}

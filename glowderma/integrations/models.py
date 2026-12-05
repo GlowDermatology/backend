@@ -24,6 +24,7 @@ class WebhookInbox(AppendOnlyModel):
         BILLZ = "billz", "Billz"
         YANDEX = "yandex", "Yandex Delivery"
         UZUM = "uzum", "Uzum"
+        ALIFPAY = "alifpay", "Alifpay"
 
     provider = models.CharField(max_length=16, choices=Provider.choices, verbose_name="provayder")
     # provider-specific natural key of the delivery
@@ -143,6 +144,7 @@ class IntegrationState(models.Model):
         FCM = "fcm", "FCM"
         YANDEX = "yandex", "Yandex Delivery"
         UZUM = "uzum", "Uzum"
+        ALIFPAY = "alifpay", "Alifpay"
 
     provider = models.CharField(
         max_length=16, choices=Provider.choices, unique=True, verbose_name="provayder"

@@ -1,0 +1,7 @@
+{
+  "_source": "docs.alifpay.uz v2 POST /refundInvoice: the invoice with payment.status PENDING_REVERSAL; whether it is REVERTED at once is an open question to Alifpay (built from the docs, not recorded)",
+  "id": "3f2b8c1e-6d4a-4b7e-9c11-0a1b2c3d4e5f",
+  "price": 25000000,
+  "timeout": 900,
+  "payment": {"id": "7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b", "amount": 25000000, "status": "PENDING_REVERSAL"}
+}

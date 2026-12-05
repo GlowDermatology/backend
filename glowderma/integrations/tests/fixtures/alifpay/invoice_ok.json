@@ -1,0 +1,13 @@
+{
+  "_source": "docs.alifpay.uz v2 POST /invoice: the request fields echoed plus id, created_at, timeout (shape built from the docs, not recorded)",
+  "id": "3f2b8c1e-6d4a-4b7e-9c11-0a1b2c3d4e5f",
+  "items": [{"name": "Glow Derma #41", "amount": 1, "price": 25000000}],
+  "redirect_url": "https://glowderma.uz/pay/return?order_id=41",
+  "cancel_url": "https://glowderma.uz/pay/return?order_id=41",
+  "webhook_url": "https://api.glowderma.uz/api/v1/webhooks/alifpay/?ref=abc",
+  "receipt": false,
+  "meta": {},
+  "price": 25000000,
+  "created_at": "2026-12-05T10:00:00+05:00",
+  "timeout": 900
+}
