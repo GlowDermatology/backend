@@ -190,8 +190,10 @@ class SimulatePaymentView(CustomerAPIView):
             steps = _click(order, success)
         elif provider == enums.PaymentProvider.PAYME:
             steps = _payme(order, success)
-        else:
+        elif provider == enums.PaymentProvider.UZUM:
             steps = _uzum(order, success)
+        else:  # Alifpay's simulator lands with its flow (part 2)
+            steps = [{"call": "simulate", "response": {"error": f"no simulator for provider {provider!r}"}}]
         return Response(
             SimulateResultSerializer({"order_id": order.pk, "provider": provider, "steps": steps}).data
         )

@@ -102,6 +102,9 @@ class PayView(CustomerAPIView):
             )
         if provider not in integration_modes.payable_providers():
             raise field_refusal("provider", "invalid_choice")
+        if provider == enums.PaymentProvider.ALIFPAY:
+            # the Alifpay flow (invoice, stored link) lands in part 2; until then no payment row is made
+            raise ProviderUnavailable()
         payment = services.ensure_payable_payment(order.pk, provider, at=now)
         reference = payment_ref.build(order.pk)
         device = self.device

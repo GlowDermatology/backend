@@ -3,6 +3,7 @@ from collections.abc import Iterator
 import pytest
 
 from glowderma.core import timeutils
+from glowderma.integrations.alifpay import fake as fake_alifpay
 from glowderma.integrations.bts import fake as fake_bts
 from glowderma.integrations.click import fake as fake_click
 from glowderma.integrations.uzum import fake as fake_uzum
@@ -10,15 +11,17 @@ from glowderma.integrations.uzum import fake as fake_uzum
 
 @pytest.fixture(autouse=True)
 def reset_fake_providers() -> Iterator[None]:
-    """The fake BTS / Click / Uzum keep their "remote" state per process: every test starts from a clean
-    slate."""
+    """The fake BTS / Click / Uzum / Alifpay keep their "remote" state per process: every test starts from a
+    clean slate."""
     fake_bts.reset()
     fake_click.reset()
     fake_uzum.reset()
+    fake_alifpay.reset()
     yield
     fake_bts.reset()
     fake_click.reset()
     fake_uzum.reset()
+    fake_alifpay.reset()
 
 
 _REAL_NOW = timeutils.now

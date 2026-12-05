@@ -423,7 +423,8 @@ def test_every_payment_provider_is_in_every_provider_list() -> None:
         assert provider in selectors.PROVIDER_BRANDS
         assert provider in WebhookInbox.Provider.values
         assert provider in IntegrationState.Provider.values
-    assert integration_modes.PAYMENT_PROVIDERS[-1] == "uzum"  # released clients pick the first
+    # Alifpay was appended last (released clients pick the first); Uzum stays right before it
+    assert integration_modes.PAYMENT_PROVIDERS[-2:] == ("uzum", "alifpay")
 
 
 def test_the_uzum_integration_state_row_exists() -> None:

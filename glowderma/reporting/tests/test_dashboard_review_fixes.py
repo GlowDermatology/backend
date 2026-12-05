@@ -2,6 +2,7 @@
 headline agrees with the banner, one late outbox message reads the same everywhere and the nightly report is
 judged by the severity of what it found."""
 
+import re
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
@@ -118,7 +119,7 @@ def test_the_headline_counts_readiness_and_beat_rows_not_only_tiles() -> None:
     assert all(tile["state"]["key"] not in (dashboards.WARN, dashboards.CRITICAL) for tile in data["tiles"])
     assert data["overall"]["key"] == dashboards.WARN
     assert data["headline"].endswith("ta ogohlantirish") and "jiddiy" not in data["headline"]
-    assert "0 ta" not in data["headline"]
+    assert not re.search(r"(?<!\d)0 ta", data["headline"])  # a count of zero (not the tail of "10 ta")
     assert {problem["label"] for problem in data["problems"]} >= {"Click", "Payme"}
 
 

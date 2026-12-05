@@ -45,6 +45,27 @@ def uzum_session_over(provider_state: Any, now: datetime) -> bool:
     return now >= ends + UZUM_SETTLE_MARGIN
 
 
+# Alifpay (docs/integrations/alifpay.md): an invoice can still be paid until its ``timeout`` ends (Alifpay
+# has no way to cancel one); the same margin covers the clock skew and the debit finished after it ends.
+# ``provider_state`` keys: ``invoice_created_at``, ``invoice_expires_at`` (ISO instants), ``checkout_url``,
+# ``ref``.
+ALIFPAY_SETTLE_MARGIN = timedelta(seconds=120)
+
+
+def alifpay_invoice_over(provider_state: Any, now: datetime) -> bool:
+    """Whether an Alifpay payment's invoice can no longer take money (it ended more than
+    :data:`ALIFPAY_SETTLE_MARGIN` ago). A payment that never got an invoice is over."""
+    state = provider_state if isinstance(provider_state, dict) else {}
+    raw = state.get("invoice_expires_at")
+    if not isinstance(raw, str) or not raw:
+        return True
+    try:
+        ends = datetime.fromisoformat(raw)
+    except ValueError:
+        return False  # unreadable: never treat a possibly payable invoice as over
+    return now >= ends + ALIFPAY_SETTLE_MARGIN
+
+
 # Payment statuses that require a provider transaction id (the money moved under that id).
 SETTLED_PAYMENT_STATUSES: tuple[str, ...] = (enums.PaymentStatus.PAID, enums.PaymentStatus.REFUNDED)
 # Refund states that keep a refund "open" for the one-open-per-payment partial unique.

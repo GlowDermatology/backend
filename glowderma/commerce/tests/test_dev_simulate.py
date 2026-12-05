@@ -156,3 +156,21 @@ def test_simulate_uzum_without_a_form_says_so(
         f"/api/v1/dev/payments/{order.pk}/simulate/", {"outcome": "success"}, format="json"
     )
     assert response.json()["steps"][0]["call"] == "register"
+
+
+def test_simulate_alifpay_never_falls_through_to_uzum(
+    dev_routes: None, customer_client: APIClient, customer: Customer
+) -> None:
+    """Alifpay's simulator lands with its flow (part 2); until then the answer says so instead of running
+    another provider's."""
+    seed_policies()
+    order = place(customer, fulfilment="pickup", provider="alifpay")
+    response = customer_client.post(
+        f"/api/v1/dev/payments/{order.pk}/simulate/",
+        {"outcome": "success", "provider": "alifpay"},
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    assert response.json()["provider"] == "alifpay"
+    assert [step["call"] for step in response.json()["steps"]] == ["simulate"]
+    assert "alifpay" in response.json()["steps"][0]["response"]["error"]

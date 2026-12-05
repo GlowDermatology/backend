@@ -10,7 +10,7 @@ from django.db import IntegrityError, transaction
 
 from glowderma.core import enums, timeutils
 from glowderma.core.api.exceptions import Conflict, InvalidTransition
-from glowderma.payments.models import LATE_CAPTURE, Payment, uzum_session_over
+from glowderma.payments.models import LATE_CAPTURE, Payment, alifpay_invoice_over, uzum_session_over
 from glowderma.payments.services import common, results
 
 PAYME_STATE_CREATED = 1  # Payme transaction in state 1 is never failed unilaterally (02 P-2)
@@ -63,11 +63,15 @@ def confirm_payment(
 def can_fail_unilaterally(provider: str, provider_state: dict[str, Any], at: datetime | None = None) -> bool:
     """False for a Payme transaction in state 1 (only Payme's ``CancelTransaction`` fails it, 02 P-2) and
     for an Uzum payment whose hosted form may still take the money (its session is not over: Uzum's status
-    decides it, ``commerce.uzum_flow``). Click is always failable (its Complete is checked against us)."""
+    decides it, ``commerce.uzum_flow``) or an Alifpay payment whose invoice may still be paid (its timeout
+    plus the margin is not over: ``getInvoice`` decides it). Click is always failable (its Complete is
+    checked against us)."""
     if provider == enums.PaymentProvider.PAYME:
         return provider_state.get("state") != PAYME_STATE_CREATED
     if provider == enums.PaymentProvider.UZUM:
         return uzum_session_over(provider_state, at or timeutils.now())
+    if provider == enums.PaymentProvider.ALIFPAY:
+        return alifpay_invoice_over(provider_state, at or timeutils.now())
     if provider == enums.PaymentProvider.CLICK:
         return True
     raise ValueError(f"Unknown payment provider {provider!r}")
