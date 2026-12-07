@@ -758,6 +758,30 @@ ALIFPAY_ALLOWED_IPS = env_networks("ALIFPAY_ALLOWED_IPS", [])
 ALIFPAY_INVOICE_TIMEOUT_SECS = env_bounded_int("ALIFPAY_INVOICE_TIMEOUT_SECS", 900, minimum=600, maximum=1800)
 # The public https base the per-invoice webhook URL is built on (https://<api host>, no path).
 ALIFPAY_WEBHOOK_BASE_URL = env_value("ALIFPAY_WEBHOOK_BASE_URL", "").rstrip("/")
+# Uzum Nasiya (installment / BNPL) partner API: one contract per order, signed by the customer in Uzum's
+# WebView.
+# UZUM_NASIYA_MODE defaults to fake — never to INTEGRATIONS_MODE (same reason as UZUM_MODE above).
+UZUM_NASIYA_MODE = env_value("UZUM_NASIYA_MODE", "fake")
+if UZUM_NASIYA_MODE not in {"fake", "live"}:
+    raise ImproperlyConfigured("UZUM_NASIYA_MODE must be 'fake' or 'live'")
+# Live only (config.settings.production requires them when UZUM_NASIYA_MODE=live).
+UZUM_NASIYA_BASE_URL = env_value("UZUM_NASIYA_BASE_URL", "https://merchants-api.uzumnasiya.uz").rstrip("/")
+UZUM_NASIYA_TOKEN = env_value("UZUM_NASIYA_TOKEN", "")
+# Nasiya wants a product category and a unit on every cart line; we have neither on a Product yet, so one
+# configured pair is applied to every line (0 = not set; required when live).
+UZUM_NASIYA_CATEGORY_ID = env_non_negative_int("UZUM_NASIYA_CATEGORY_ID", 0)
+UZUM_NASIYA_UNIT_ID = env_non_negative_int("UZUM_NASIYA_UNIT_ID", 0)
+# How long we wait for the customer to sign the contract before the flow cancels it.
+UZUM_NASIYA_SIGN_TIMEOUT_SECS = env_bounded_int(
+    "UZUM_NASIYA_SIGN_TIMEOUT_SECS", 900, minimum=600, maximum=1800
+)
+# The least time the customer must have left to sign when a contract is created (the sign deadline is clamped
+# to the reservation's grace, so a contract started late in the reservation gets a shorter window).
+UZUM_NASIYA_MIN_SIGN_SECS = env_bounded_int("UZUM_NASIYA_MIN_SIGN_SECS", 300, minimum=120, maximum=900)
+# Our ``ext_order_id`` at Nasiya is <prefix>-<order id>-<nonce>: a different prefix per environment.
+UZUM_NASIYA_ORDER_PREFIX = env_value("UZUM_NASIYA_ORDER_PREFIX", "gd")
+if not re.fullmatch(r"[a-z0-9]{1,8}", UZUM_NASIYA_ORDER_PREFIX):
+    raise ImproperlyConfigured("UZUM_NASIYA_ORDER_PREFIX must be 1-8 lower-case letters or digits")
 # Webhooks (C§2.13.0): stored rows per IP per minute for requests that fail provider authentication.
 WEBHOOK_REJECTED_PER_IP_PER_MIN = env_positive_int("WEBHOOK_REJECTED_PER_IP_PER_MIN", 10)
 # BTS (C§2.13.3, §2.14.3).
@@ -877,10 +901,13 @@ BOOKING_CANCEL_MIN_LEAD_MINUTES = env_non_negative_int("BOOKING_CANCEL_MIN_LEAD_
 # provider.
 FAKE_PAYMENTS_ENABLED = env_bool("FAKE_PAYMENTS_ENABLED", False)
 FAKE_SCENARIO_HEADER_ENABLED = env_bool("FAKE_SCENARIO_HEADER_ENABLED", False)
-if FAKE_PAYMENTS_ENABLED and not CLICK_MODE == PAYME_MODE == UZUM_MODE == ALIFPAY_MODE == "fake":
+if (
+    FAKE_PAYMENTS_ENABLED
+    and not CLICK_MODE == PAYME_MODE == UZUM_MODE == ALIFPAY_MODE == UZUM_NASIYA_MODE == "fake"
+):
     raise ImproperlyConfigured(
-        "FAKE_PAYMENTS_ENABLED requires CLICK_MODE=fake, PAYME_MODE=fake, UZUM_MODE=fake "
-        "and ALIFPAY_MODE=fake"
+        "FAKE_PAYMENTS_ENABLED requires CLICK_MODE=fake, PAYME_MODE=fake, UZUM_MODE=fake, "
+        "ALIFPAY_MODE=fake and UZUM_NASIYA_MODE=fake"
     )
 SCENARIO_PROVIDER_MODES = {
     "DEVSMS_MODE": DEVSMS_MODE,
@@ -888,6 +915,7 @@ SCENARIO_PROVIDER_MODES = {
     "PAYME_MODE": PAYME_MODE,
     "UZUM_MODE": UZUM_MODE,
     "ALIFPAY_MODE": ALIFPAY_MODE,
+    "UZUM_NASIYA_MODE": UZUM_NASIYA_MODE,
     "BTS_MODE": BTS_MODE,
     "FCM_MODE": FCM_MODE,
     "YANDEX_DELIVERY_MODE": YANDEX_DELIVERY_MODE,

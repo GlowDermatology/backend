@@ -47,6 +47,10 @@ app.conf.beat_schedule = {
     # payments (a lost webhook, a reversal) and of submitting Alifpay refunds; Alifpay returns the money of a
     # payment whose webhook never got HTTP 200, so this is the safety net.
     "commerce-reconcile-alifpay": {"task": "commerce.reconcile_alifpay", "schedule": 120.0},
+    # Uzum Nasiya (docs/integrations/uzum-nasiya.md): contracts/check-status of pending and recently failed
+    # Nasiya payments and of submitting refunds. Nasiya never calls us, so this poll is the only way a signed
+    # contract is confirmed and paid; the return page also asks for a sync of its own order.
+    "commerce-reconcile-uzum-nasiya": {"task": "commerce.reconcile_uzum_nasiya", "schedule": 60.0},
     # Yandex Delivery (plan §3.9): self-closing delivery issues (preparation deadline in working minutes,
     # courier search > 30 min, returns while the warehouse is closed, half-done cancels) and reminders of
     # urgent issues untouched for 30 minutes.

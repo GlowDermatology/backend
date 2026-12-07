@@ -1,0 +1,53 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 orders/calculate: fields from the documentation, values invented (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": [
+    {
+      "tariff": "3 Default",
+      "tariff_name": "3 oy",
+      "period_months": 3,
+      "title_ru": "3 мес.",
+      "title_uz": "3 oy",
+      "is_promo": false,
+      "is_mini_loan": false,
+      "client_photo_upload": false,
+      "first_payment_date": "2026-01-05",
+      "total": 1090000,
+      "origin": 1000000,
+      "total_without_promo": 1090000,
+      "origin_promo": 1000000,
+      "deposit": 0,
+      "month": 363334,
+      "balance": 11000000,
+      "is_available": true,
+      "status": 0,
+      "custom_discount": null,
+      "error_message": "",
+      "products": []
+    },
+    {
+      "tariff": "12 Default",
+      "tariff_name": "12 oy",
+      "period_months": 12,
+      "title_ru": "12 мес.",
+      "title_uz": "12 oy",
+      "is_promo": false,
+      "is_mini_loan": false,
+      "client_photo_upload": true,
+      "first_payment_date": "2026-01-05",
+      "total": 1480000.5,
+      "origin": "1000000",
+      "total_without_promo": 1480000,
+      "origin_promo": 1000000,
+      "deposit": 0,
+      "month": 123334,
+      "balance": 0,
+      "is_available": false,
+      "status": 2,
+      "custom_discount": null,
+      "error_message": "Limit is not enough",
+      "products": []
+    }
+  ]
+}

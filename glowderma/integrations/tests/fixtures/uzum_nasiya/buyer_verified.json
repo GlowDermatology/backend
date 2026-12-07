@@ -1,0 +1,18 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 buyers/check-status: fields from the documentation, values invented (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": {
+    "phone": "998901234567",
+    "has_limit": true,
+    "status": 4,
+    "buyer_id": 55102,
+    "custom_discount": null,
+    "verified_at": "2026-11-20 10:15:00",
+    "available_periods": ["3", "6", "12"],
+    "is_in_black_list": false,
+    "webview": "https://nasiya.uz/register/55102",
+    "balance": "12000000.00",
+    "has_overdue_contracts": false
+  }
+}

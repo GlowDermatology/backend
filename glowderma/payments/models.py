@@ -66,6 +66,35 @@ def alifpay_invoice_over(provider_state: Any, now: datetime) -> bool:
     return now >= ends + ALIFPAY_SETTLE_MARGIN
 
 
+# Uzum Nasiya (docs/integrations/uzum-nasiya.md): a contract is a signing window, not a transaction.
+# ``provider_state`` keys: ``contract_created_at``, ``sign_deadline`` (ISO instants), ``webview_path``,
+# ``tariff`` and the last status the sync read (``nasiya_status`` = Nasiya's ``contract_status``,
+# ``nasiya_signed``); ``contract_cancelled_at`` once the contract was cancelled at Nasiya.
+NASIYA_SETTLE_MARGIN = timedelta(seconds=120)
+NASIYA_MODERATION = 2
+
+
+def nasiya_contract_over(provider_state: Any, now: datetime) -> bool:
+    """Whether an Uzum Nasiya payment's contract can no longer become active by the customer's doing: it was
+    cancelled, never created, or its signing window ended more than :data:`NASIYA_SETTLE_MARGIN` ago.
+    **Never** over while the last status read shows the contract signed and not yet confirmed or in
+    moderation (a person at Nasiya decides it: it can take hours; the sync resolves it)."""
+    state = provider_state if isinstance(provider_state, dict) else {}
+    if state.get("contract_cancelled_at"):
+        return True
+    raw = state.get("sign_deadline")
+    if not isinstance(raw, str) or not raw:
+        return True
+    known = state.get("nasiya_status")
+    if known == NASIYA_MODERATION or (state.get("nasiya_signed") is True and known in (None, 0)):
+        return False
+    try:
+        ends = datetime.fromisoformat(raw)
+    except ValueError:
+        return False  # unreadable: never treat a possibly live contract as over
+    return now >= ends + NASIYA_SETTLE_MARGIN
+
+
 # Payment statuses that require a provider transaction id (the money moved under that id).
 SETTLED_PAYMENT_STATUSES: tuple[str, ...] = (enums.PaymentStatus.PAID, enums.PaymentStatus.REFUNDED)
 # Refund states that keep a refund "open" for the one-open-per-payment partial unique.
@@ -256,7 +285,7 @@ class Refund(TimeStampedModel):
     provider_state = models.JSONField(default=dict, blank=True, verbose_name="provayder holati")
     # why the refund is (or was) manual_required: payme | no_paydoc | fake_mode; "" = never manual (M3)
     manual_reason = models.CharField(
-        max_length=16,
+        max_length=32,
         choices=enums.RefundManualReason.choices,
         blank=True,
         verbose_name="qo‘lda kiritish sababi",

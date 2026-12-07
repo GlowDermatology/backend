@@ -554,6 +554,28 @@ class AmountOutOfRange(CustomerError):
     status_code = 409
 
 
+class NasiyaRegistrationRequired(CustomerError):
+    """409 ``nasiya_registration_required``: the customer must register with Uzum Nasiya first; details
+    ``{registration_url, status}``."""
+
+    error_code = "nasiya_registration_required"
+    status_code = 409
+
+
+class NasiyaRefused(CustomerError):
+    """409 ``nasiya_refused``: Uzum Nasiya does not sell to this customer; details ``{status}``."""
+
+    error_code = "nasiya_refused"
+    status_code = 409
+
+
+class NasiyaTariffUnavailable(CustomerError):
+    """409 ``nasiya_tariff_unavailable``: the chosen installment plan is not available for this order."""
+
+    error_code = "nasiya_tariff_unavailable"
+    status_code = 409
+
+
 class AlreadyPaid(CustomerError):
     """409 ``already_paid``: The order is paid."""
 

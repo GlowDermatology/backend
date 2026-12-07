@@ -66,9 +66,10 @@ def test_every_payment_provider_is_in_every_provider_list() -> None:
         assert provider in integration_modes.CALLBACK_PROVIDERS
         assert provider in labels.PROVIDER
         assert provider in selectors.PROVIDER_BRANDS
-        assert provider in WebhookInbox.Provider.values
+        if provider != enums.PaymentProvider.UZUM_NASIYA:  # Uzum Nasiya has no inbound webhook
+            assert provider in WebhookInbox.Provider.values
         assert provider in IntegrationState.Provider.values
-    assert integration_modes.PAYMENT_PROVIDERS[-1] == "alifpay"  # released clients pick the first
+    assert integration_modes.PAYMENT_PROVIDERS[-2:] == ("alifpay", "uzum_nasiya")  # clients pick the first
 
 
 def test_the_alifpay_integration_state_row_exists() -> None:

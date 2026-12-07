@@ -18,6 +18,12 @@ class PayThrottle(CustomerRateThrottle):
     scope = "pay"
 
 
+class NasiyaThrottle(CustomerRateThrottle):
+    """``me/uzum-nasiya/eligibility/`` and ``orders/{id}/uzum-nasiya/tariffs/``: each asks Uzum Nasiya."""
+
+    scope = "nasiya"
+
+
 class DeliveryQuoteThrottle(CustomerRateThrottle):
     """``delivery/calculate/`` requests that ask the carriers (any Yandex plan §3.4 key): each may call
     Yandex check-price once per enabled class on the shared business account. The released request (none of
@@ -33,4 +39,4 @@ class DeliveryQuoteThrottle(CustomerRateThrottle):
         return super().cache_ident(request, view)
 
 
-__all__ = ["CheckoutThrottle", "DeliveryQuoteThrottle", "PayThrottle"]
+__all__ = ["CheckoutThrottle", "DeliveryQuoteThrottle", "NasiyaThrottle", "PayThrottle"]

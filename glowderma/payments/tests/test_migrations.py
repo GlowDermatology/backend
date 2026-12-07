@@ -50,6 +50,8 @@ def test_no_further_payments_migrations() -> None:
         "0007_uz_field_labels.py",  # state only: Uzbek field labels
         "0008_uzum_provider.py",  # state only: the Uzum provider and refund manual reason choices
         "0009_alifpay_provider.py",  # state only: the Alifpay provider and refund manual reason choices
+        "0010_uzum_nasiya_provider.py",  # state only: the Uzum Nasiya provider choice
+        "0011_uzum_nasiya_refund_reasons.py",  # refund manual reason: 32 characters, the Nasiya reasons
     ]
 
 
@@ -87,6 +89,8 @@ def test_migrate_zero_and_forward_again() -> None:
         "0007_uz_field_labels",
         "0008_uzum_provider",
         "0009_alifpay_provider",
+        "0010_uzum_nasiya_provider",
+        "0011_uzum_nasiya_refund_reasons",
     }
     call_command("migrate", verbosity=0)  # re-apply what depends on payments (commerce.0008, the backfill)
     refund = RefundFactory.create(payment=PaymentFactory.create())

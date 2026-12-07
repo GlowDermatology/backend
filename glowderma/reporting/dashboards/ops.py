@@ -72,6 +72,7 @@ PROVIDER_LABELS: dict[str, str] = {
     "payme": "Payme",
     "uzum": "Uzum",
     "alifpay": "Alifpay",
+    "uzum_nasiya": "Uzum Nasiya",
     "bts": "BTS",
     "devsms": "DevSMS SMS",
     "email": "SMTP email",
@@ -79,7 +80,19 @@ PROVIDER_LABELS: dict[str, str] = {
     "oauth": "OAuth (Google / Facebook)",
     "billz": "Billz",
 }
-PROVIDER_ORDER = ("click", "payme", "uzum", "alifpay", "bts", "devsms", "email", "fcm", "oauth", "billz")
+PROVIDER_ORDER = (
+    "click",
+    "payme",
+    "uzum",
+    "alifpay",
+    "uzum_nasiya",
+    "bts",
+    "devsms",
+    "email",
+    "fcm",
+    "oauth",
+    "billz",
+)
 WEBHOOK_PROVIDERS: tuple[str, ...] = tuple(WebhookInbox.Provider.values)
 JOB_LABELS: dict[str, StrOrPromise] = {enums.JobKind.BILLZ_IMPORT.value: _("Billz import")}
 JOB_STATE_LABELS: dict[str, StrOrPromise] = {

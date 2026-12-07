@@ -9,7 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from glowderma.accounts.api.customer_base import CustomerGenericViewSet
-from glowderma.commerce import selectors
+from glowderma.commerce import selectors, uzum_nasiya_flow
 from glowderma.commerce.api.customer.schemas.my_orders import MY_ORDERS_LIST, MY_ORDERS_RETRIEVE
 from glowderma.commerce.api.customer.serializers import (
     CustomerOrderScopeQuerySerializer,
@@ -39,7 +39,10 @@ class MyOrdersViewSet(CustomerGenericViewSet):
 
     @MY_ORDERS_RETRIEVE
     def retrieve(self, request: Request, pk: int) -> Response:
-        return order_detail_response(own_order(signed_in_customer(request), int(pk)), self.language)
+        order = own_order(signed_in_customer(request), int(pk))
+        # Uzum Nasiya never calls us: the return page's poll asks for a status sync (deduped per payment)
+        uzum_nasiya_flow.poll_order(order)
+        return order_detail_response(order, self.language)
 
 
 __all__ = [

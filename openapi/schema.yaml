@@ -9323,6 +9323,7 @@ paths:
           - payme
           - uzum
           - alifpay
+          - uzum_nasiya
           type: string
           minLength: 1
         description: |-
@@ -9330,6 +9331,7 @@ paths:
           * `payme` - payme
           * `uzum` - uzum
           * `alifpay` - alifpay
+          * `uzum_nasiya` - uzum_nasiya
       - in: query
         name: refund_state
         schema:
@@ -23184,6 +23186,97 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerErrorEnvelope'
           description: ''
+  /api/v1/me/uzum-nasiya/eligibility/:
+    get:
+      operationId: customer_uzum_nasiya_eligibility
+      description: Signed-in customer routes (**C**).
+      parameters:
+      - in: header
+        name: X-GD-App-Version
+        schema:
+          type: string
+          pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+        description: App version, required with `ios`/`android` (below the platform's
+          minimum → 426 `app_update_required`); optional for `web`, where no minimum
+          applies.
+      - in: header
+        name: X-GD-Device-Id
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,128}$
+        description: Firebase installation id of this app install (an identifier,
+          not a secret).
+        required: true
+      - in: header
+        name: X-GD-Platform
+        schema:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        description: Device platform (`OrderChannel` literals); `web` = the website's
+          server-side BFF.
+        required: true
+      tags:
+      - me
+      security:
+      - CustomerJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UzumNasiyaEligibility'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
   /api/v1/me/wishlist/:
     get:
       operationId: customer_me_wishlist_list
@@ -23876,6 +23969,102 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomerCart'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerErrorEnvelope'
+          description: ''
+  /api/v1/orders/{id}/uzum-nasiya/tariffs/:
+    post:
+      operationId: customer_orders_uzum_nasiya_tariffs
+      description: Signed-in customer routes (**C**).
+      parameters:
+      - in: header
+        name: X-GD-App-Version
+        schema:
+          type: string
+          pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+        description: App version, required with `ios`/`android` (below the platform's
+          minimum → 426 `app_update_required`); optional for `web`, where no minimum
+          applies.
+      - in: header
+        name: X-GD-Device-Id
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,128}$
+        description: Firebase installation id of this app install (an identifier,
+          not a secret).
+        required: true
+      - in: header
+        name: X-GD-Platform
+        schema:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        description: Device platform (`OrderChannel` literals); `web` = the website's
+          server-side BFF.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - orders
+      security:
+      - CustomerJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UzumNasiyaTariffs'
           description: ''
         '400':
           content:
@@ -29339,6 +29528,13 @@ components:
           oneOf:
           - $ref: '#/components/schemas/PaymentProviderEnum'
           - $ref: '#/components/schemas/NullEnum'
+        tariff:
+          type: string
+          nullable: true
+          minLength: 1
+          description: Required for `uzum_nasiya` (an available `tariff` id of `orders/{id}/uzum-nasiya/tariffs/`),
+            rejected for any other provider.
+          maxLength: 64
     CustomerProductImage:
       type: object
       properties:
@@ -32086,6 +32282,8 @@ components:
       - fake_mode
       - uzum_fake
       - alifpay_fake
+      - uzum_nasiya_fake
+      - uzum_nasiya_cancel_refused
       type: string
       description: |-
         * `payme` - payme
@@ -32093,6 +32291,8 @@ components:
         * `fake_mode` - fake_mode
         * `uzum_fake` - uzum_fake
         * `alifpay_fake` - alifpay_fake
+        * `uzum_nasiya_fake` - uzum_nasiya_fake
+        * `uzum_nasiya_cancel_refused` - uzum_nasiya_cancel_refused
     Me:
       type: object
       properties:
@@ -34746,12 +34946,14 @@ components:
       - payme
       - uzum
       - alifpay
+      - uzum_nasiya
       type: string
       description: |-
         * `click` - click
         * `payme` - payme
         * `uzum` - uzum
         * `alifpay` - alifpay
+        * `uzum_nasiya` - uzum_nasiya
     PaymentStatusEnum:
       enum:
       - pending
@@ -35692,6 +35894,8 @@ components:
           $ref: '#/components/schemas/IntegrationModeEnum'
         alifpay:
           $ref: '#/components/schemas/IntegrationModeEnum'
+        uzum_nasiya:
+          $ref: '#/components/schemas/IntegrationModeEnum'
         bts:
           $ref: '#/components/schemas/IntegrationModeEnum'
         devsms:
@@ -35716,6 +35920,7 @@ components:
       - oauth
       - payme
       - uzum
+      - uzum_nasiya
       - vault
       - yandex
     ProviderReadiness:
@@ -36115,13 +36320,15 @@ components:
         manual_reason:
           nullable: true
           description: |-
-            Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` (Alifpay fake under the production settings); `null` for a refund that was never manual.
+            Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` (Alifpay fake under the production settings), `uzum_nasiya_fake` (Uzum Nasiya fake under the production settings), `uzum_nasiya_cancel_refused` (Nasiya refused to cancel the contract: settle it in its cabinet); `null` for a refund that was never manual.
 
             * `payme` - payme
             * `no_paydoc` - no_paydoc
             * `fake_mode` - fake_mode
             * `uzum_fake` - uzum_fake
             * `alifpay_fake` - alifpay_fake
+            * `uzum_nasiya_fake` - uzum_nasiya_fake
+            * `uzum_nasiya_cancel_refused` - uzum_nasiya_cancel_refused
           oneOf:
           - $ref: '#/components/schemas/ManualReasonEnum'
           - $ref: '#/components/schemas/NullEnum'
@@ -38862,6 +39069,112 @@ components:
           type: integer
       required:
       - unread_count
+    UzumNasiyaEligibility:
+      type: object
+      properties:
+        category:
+          allOf:
+          - $ref: '#/components/schemas/UzumNasiyaEligibilityCategoryEnum'
+          description: |-
+            `verified`: may buy; `needs_registration`: register in Nasiya's WebView first (`registration_url`); `refused`: Nasiya does not sell to this customer.
+
+            * `verified` - verified
+            * `needs_registration` - needs_registration
+            * `refused` - refused
+        status:
+          type: integer
+          description: Uzum Nasiya's own buyer status code (for support).
+        can_buy:
+          type: boolean
+        balance:
+          type: integer
+          nullable: true
+          description: The available installment limit in so'm, as Uzum Nasiya reports
+            it.
+        registration_url:
+          type: string
+          nullable: true
+          description: Nasiya's registration WebView; only for `needs_registration`.
+      required:
+      - balance
+      - can_buy
+      - category
+      - registration_url
+      - status
+    UzumNasiyaEligibilityCategoryEnum:
+      enum:
+      - verified
+      - needs_registration
+      - refused
+      type: string
+      description: |-
+        * `verified` - verified
+        * `needs_registration` - needs_registration
+        * `refused` - refused
+    UzumNasiyaTariff:
+      type: object
+      properties:
+        tariff:
+          type: string
+          description: The id to send as `tariff` to `orders/{id}/pay/`.
+        name:
+          type: string
+        title_uz:
+          type: string
+        title_ru:
+          type: string
+        period_months:
+          type: integer
+        available:
+          type: boolean
+        error_message:
+          type: string
+          description: Why the plan is not available (empty when it is); show it,
+            never hide the plan.
+        month:
+          type: integer
+          nullable: true
+          description: The monthly payment in so'm.
+        total:
+          type: integer
+          nullable: true
+          description: What the customer pays Nasiya in total (with markup), in so'm.
+        deposit:
+          type: integer
+          nullable: true
+          description: The first payment in so'm.
+        first_payment_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - available
+      - deposit
+      - error_message
+      - first_payment_date
+      - month
+      - name
+      - period_months
+      - tariff
+      - title_ru
+      - title_uz
+      - total
+    UzumNasiyaTariffs:
+      type: object
+      properties:
+        order_id:
+          type: integer
+        amount:
+          type: integer
+          description: The order total in so'm (what the shop receives).
+        tariffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/UzumNasiyaTariff'
+      required:
+      - amount
+      - order_id
+      - tariffs
     Verification:
       type: object
       properties:

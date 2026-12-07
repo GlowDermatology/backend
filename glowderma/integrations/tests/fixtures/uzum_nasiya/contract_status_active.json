@@ -1,0 +1,17 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 contracts/check-status: fields from the documentation, values invented (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": {
+    "id": 9001,
+    "contract_id": 880021,
+    "type": 1,
+    "myid_attempts": 0,
+    "created_at": "2026-12-05 10:00:00",
+    "updated_at": "2026-12-05 10:05:00",
+    "contract_status": 1,
+    "status": 1,
+    "qr_status": 0,
+    "is_signed": true
+  }
+}

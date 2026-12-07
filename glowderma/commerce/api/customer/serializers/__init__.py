@@ -28,6 +28,11 @@ from glowderma.commerce.api.customer.serializers.delivery_quotes import (
     CustomerDeliveryQuoteBaseSerializer,
     CustomerDeliveryQuoteSerializer,
 )
+from glowderma.commerce.api.customer.serializers.nasiya import (
+    UzumNasiyaEligibilitySerializer,
+    UzumNasiyaTariffSerializer,
+    UzumNasiyaTariffsSerializer,
+)
 from glowderma.commerce.api.customer.serializers.orders import (
     CustomerCancellationSerializer,
     CustomerDetailItemSerializer,
@@ -76,4 +81,7 @@ __all__ = [
     "CustomerShipmentSerializer",
     "CustomerSummaryPaymentSerializer",
     "CustomerTimelineEntrySerializer",
+    "UzumNasiyaEligibilitySerializer",
+    "UzumNasiyaTariffSerializer",
+    "UzumNasiyaTariffsSerializer",
 ]

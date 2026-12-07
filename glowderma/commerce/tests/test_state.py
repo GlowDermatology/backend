@@ -175,6 +175,7 @@ def test_outbox_topic_registry() -> None:
         "yandex.sync_claim",  # Yandex Delivery plan §3.7
         "uzum.sync_order",  # docs/integrations/uzum.md
         "alifpay.sync_invoice",  # docs/integrations/alifpay.md
+        "uzum_nasiya.sync_contract",  # docs/integrations/uzum-nasiya.md
     )
     assert topics.PRODUCED_TOPICS == (
         "billz.push_sale",
@@ -184,7 +185,9 @@ def test_outbox_topic_registry() -> None:
         "yandex.sync_claim",
         "uzum.sync_order",
         "alifpay.sync_invoice",
+        "uzum_nasiya.sync_contract",
     )
+    assert topics.uzum_nasiya_sync_contract_key(41, "release") == "uzum_nasiya.sync_contract:41:release"
     assert topics.uzum_sync_order_key(41, "a:b") == "uzum.sync_order:41:a:b"
     assert topics.alifpay_sync_invoice_key(41, "a:b") == "alifpay.sync_invoice:41:a:b"
     assert topics.yandex_dispatch_key("0d6f6c1e") == "yandex.dispatch:0d6f6c1e"

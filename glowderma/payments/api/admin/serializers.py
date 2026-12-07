@@ -34,7 +34,9 @@ class RefundSerializer(serializers.Serializer[RefundRow]):
         help_text="Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), "
         "`no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the "
         "production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` "
-        "(Alifpay fake under the production settings); `null` for a refund that was never manual.",
+        "(Alifpay fake under the production settings), `uzum_nasiya_fake` (Uzum Nasiya fake under the "
+        "production settings), `uzum_nasiya_cancel_refused` (Nasiya refused to cancel the contract: "
+        "settle it in its cabinet); `null` for a refund that was never manual.",
     )
 
 

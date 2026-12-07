@@ -1,0 +1,11 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2 POST /api/v1/orders: paymart_client contents are undocumented, the contract_id key inside it is an assumption (not recorded)",
+  "status": "success",
+  "error": [],
+  "data": {
+    "paymart_client": {"contract_id": 880021, "order_id": 77123, "name": "Test Buyer"},
+    "cart": [{"name": "Serum", "price": 250000, "amount": 2}],
+    "client_act_pdf": "https://nasiya.uz/act/880021.pdf",
+    "webview_path": "https://nasiya.uz/sign/880021"
+  }
+}

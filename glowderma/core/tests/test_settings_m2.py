@@ -338,11 +338,11 @@ def test_production_process_with_every_provider_fake_boots_and_warns(
     assert result.returncode == 0, result.stderr
     assert (
         "integrations running in fake mode in production: oauth, billz, fcm, click, payme, uzum, alifpay, "
-        "bts, devsms" in (result.stdout + result.stderr)
+        "uzum_nasiya, bts, devsms" in (result.stdout + result.stderr)
     )
     assert (
         "MODES ['ai', 'alifpay', 'billz', 'bts', 'click', 'devsms', 'email', 'fcm', 'oauth', 'payme', "
-        "'uzum', 'vault', 'yandex']" in result.stdout
+        "'uzum', 'uzum_nasiya', 'vault', 'yandex']" in result.stdout
     )
 
 

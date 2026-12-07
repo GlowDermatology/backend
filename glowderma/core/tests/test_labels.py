@@ -15,7 +15,13 @@ CONTRACT_LABELS: dict[str, dict[str, str]] = {
         "failed": "Muvaffaqiyatsiz",
         "refunded": "Qaytarilgan",
     },
-    "PROVIDER": {"click": "Click", "payme": "Payme", "uzum": "Uzum", "alifpay": "Alifpay"},
+    "PROVIDER": {
+        "click": "Click",
+        "payme": "Payme",
+        "uzum": "Uzum",
+        "alifpay": "Alifpay",
+        "uzum_nasiya": "Uzum Nasiya",
+    },
     "FULFILMENT": {"delivery": "Yetkazib berish", "pickup": "Olib ketish"},
     "CANCELLATION_REASON": {
         "reservation_expired": "Band muddati tugadi",

@@ -6319,6 +6319,19 @@ msgstr "The status of BTS shipments that have not been updated for a long time i
 msgid "Uzum"
 msgstr "Uzum"
 
+#: glowderma.core.labels.PROVIDER
+#: model metadata
+msgid "Uzum Nasiya"
+msgstr "Uzum Nasiya"
+
+#: model metadata
+msgid "Uzum Nasiya shartnomani bekor qilmadi"
+msgstr "Uzum Nasiya refused to cancel the contract"
+
+#: model metadata
+msgid "Uzum Nasiya sinov rejimida"
+msgstr "Uzum Nasiya test mode"
+
 #: model metadata
 msgid "Uzum sinov rejimida"
 msgstr "Uzum test mode"

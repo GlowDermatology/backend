@@ -104,11 +104,16 @@ def refund_row(refund: Refund, payment: Payment | None = None) -> RefundRow:
 
 def provider_payment_ref(payment: Payment) -> str:
     """The id a provider's refund call is keyed by: Click's ``click_paydoc_id`` (never ``click_trans_id``),
-    Uzum's order id and Alifpay's invoice id (the payment's provider transaction id); ``""`` for Payme
+    Uzum's order id, Alifpay's invoice id and Uzum Nasiya's contract id (the payment's provider transaction
+    id); ``""`` for Payme
     (cabinet refunds)."""
     if payment.provider == enums.PaymentProvider.CLICK:
         return click_paydoc_id(payment.provider_state)
-    if payment.provider in (enums.PaymentProvider.UZUM, enums.PaymentProvider.ALIFPAY):
+    if payment.provider in (
+        enums.PaymentProvider.UZUM,
+        enums.PaymentProvider.ALIFPAY,
+        enums.PaymentProvider.UZUM_NASIYA,
+    ):
         return str(payment.provider_txn_id or "")
     return ""
 
@@ -128,6 +133,9 @@ def refund_manual_reason_of(refund: Refund, payment: Payment) -> str | None:
         return enums.RefundManualReason.UZUM_FAKE.value  # the only reason an Uzum refund is manual
     if payment.provider == enums.PaymentProvider.ALIFPAY:
         return enums.RefundManualReason.ALIFPAY_FAKE.value  # the only reason an Alifpay refund is manual
+    if payment.provider == enums.PaymentProvider.UZUM_NASIYA:
+        # a refused cancel is stored with its reason; without one the fake is the only other cause
+        return enums.RefundManualReason.UZUM_NASIYA_FAKE.value
     if not click_paydoc_id(payment.provider_state):
         return enums.RefundManualReason.NO_PAYDOC.value
     return enums.RefundManualReason.FAKE_MODE.value

@@ -58,6 +58,10 @@ from .base import (
     STOREFRONT_REVALIDATE_URL,
     UZUM_CHECKOUT_BASE_URL,
     UZUM_MODE,
+    UZUM_NASIYA_BASE_URL,
+    UZUM_NASIYA_CATEGORY_ID,
+    UZUM_NASIYA_MODE,
+    UZUM_NASIYA_UNIT_ID,
     VAULT_AI_PREFIX,
     VAULT_MODE,
     YANDEX_DELIVERY_BASE_URL,
@@ -360,6 +364,18 @@ if ALIFPAY_MODE == "live":
     _https_url("ALIFPAY_WEBHOOK_BASE_URL", ALIFPAY_WEBHOOK_BASE_URL)
     for _name in ("ALIFPAY_TOKEN", "ALIFPAY_WEBHOOK_SECRET"):
         _required(_name)
+if UZUM_NASIYA_MODE == "live":
+    # Required only when live (never in PROVIDER_SECRETS, like Uzum's and Alifpay's keys). The token is
+    # whatever Uzum Nasiya issued, so only its presence is checked; it travels in a Bearer header, so the
+    # base URL must be https. Every cart line needs a category and a unit id (one configured pair for now).
+    _https_url("UZUM_NASIYA_BASE_URL", UZUM_NASIYA_BASE_URL)
+    _required("UZUM_NASIYA_TOKEN")
+    for _id_name, _id_value in (
+        ("UZUM_NASIYA_CATEGORY_ID", UZUM_NASIYA_CATEGORY_ID),
+        ("UZUM_NASIYA_UNIT_ID", UZUM_NASIYA_UNIT_ID),
+    ):
+        if _id_value <= 0:
+            raise ImproperlyConfigured(f"{_id_name} is required when UZUM_NASIYA_MODE=live")
 if BTS_MODE == "live":
     for _name in (
         "BTS_LOGIN",

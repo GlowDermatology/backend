@@ -1,0 +1,7 @@
+{
+  "_source": "Uzum Nasiya Partner API 1.0.2: a business error carries response_code 4009 (contract in an incorrect status); the error text is invented (not recorded)",
+  "status": "error",
+  "error": [{"type": "contract_status", "text": "Contract is in an incorrect status", "sub_text": "status 5"}],
+  "data": [],
+  "response_code": 4009
+}

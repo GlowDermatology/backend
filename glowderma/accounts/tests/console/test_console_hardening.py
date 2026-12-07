@@ -98,6 +98,7 @@ TOPIC_PAYLOADS: dict[str, dict[str, Any]] = {
     },
     "uzum.sync_order": {"payment_id": 41},
     "alifpay.sync_invoice": {"payment_id": 41},
+    "uzum_nasiya.sync_contract": {"payment_id": 41},
     "yandex.sync_claim": {
         "order_id": 27,
         "claim_id": "7f5c2a9b1d3e4f60a1b2c3d4e5f60718",
